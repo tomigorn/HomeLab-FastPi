@@ -36,7 +36,7 @@ cat > "$c/reports/2026-11-22.md" <<'EOF'
 ### ❓ Your decisions
 
 - ❓ Rename the row? ⭐ yes
-- ❓ Wake beefy at 22:05?
+- ❓ Wake beefy at 22:05? [Research](../../topic.md) · [shot](2026-11-22-shots/a.png) · [web](https://example.com/y)
 
 ### ✋ By hand
 
@@ -94,6 +94,9 @@ check "open q: roadmap source link" "$q" "(roadmaps/alpha.md)"
 check "open q: latest report decisions, all runs" "$q" "Keep the night slot?"
 check "open q: latest report second run" "$q" "Wake beefy at 22:05?"
 check "open q: report source link" "$q" "(reports/2026-11-22.md)"
+check "open q: report link up one level" "$q" "\\[Research\\](../topic.md)"
+check "open q: report-local link gets reports/" "$q" "\\[shot\\](reports/2026-11-22-shots/a.png)"
+check "open q: report web link kept" "$q" "\\[web\\](https://example.com/y)"
 check "open q: not the by-hand list" "$q" "Not a question" absent
 check "open q: older report left out" "$q" "2026-11-21.md" absent
 check "open q: reminder decision" "$q" "renew on Black Friday"

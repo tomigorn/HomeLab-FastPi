@@ -71,7 +71,7 @@ latest=$(ls -r "$c"/reports/20*.md 2>/dev/null | head -1 || true)
   for n in "${found[@]}"; do q=$(section_items "$c/roadmaps/$n.md" '^#+ Open questions')
     [ -n "$q" ] && printf '\n## Roadmap: %s\n\nSource: [roadmap](roadmaps/%s.md)\n\n%s\n' "$n" "$n" "$q"
   done
-  if [ -n "$latest" ]; then b=$(basename "$latest" .md); q=$(section_items "$latest" '^#+ ❓')
+  if [ -n "$latest" ]; then b=$(basename "$latest" .md); q=$(section_items "$latest" '^#+ ❓' | perl -pe 's{(!?\[[^\]]*\]\()(?!https?:|mailto:|#|/)(\.\./)?}{$1 . ($2 ? "" : "reports/")}ge')
     [ -n "$q" ] && printf '\n## Latest batch report\n\nSource: [%s](reports/%s.md)\n\n%s\n' "$b" "$b" "$q"
   fi
   if [ -f "$c/reminders.md" ]; then
