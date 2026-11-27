@@ -225,10 +225,11 @@ CUSTOM_CSS = """\
 .pf-c-page__main:has(> main [part="app-list"]) {
   --hg-head-height: 76px;
   --hg-head-gap: 8px;
+  --hg-head-scroll: 0px;
   overflow: clip;
 }
 .pf-c-page__main:has(> main [part="app-list"]) > .pf-c-page__header {
-  position: sticky; top: 0; z-index: 10;
+  position: sticky; top: calc(-1 * var(--hg-head-scroll)); z-index: 10;
   box-sizing: border-box; min-height: 0; height: calc(var(--hg-head-height) + var(--hg-head-gap));
   border-bottom: var(--hg-head-gap) solid transparent; margin-bottom: calc(-1 * var(--hg-head-gap));
   flex-wrap: nowrap;
@@ -246,10 +247,11 @@ CUSTOM_CSS = """\
 .pf-c-page__main:has(> main [part="app-list"]) > .pf-c-page__header > search { flex: 1 1 100%; }
 }
 @media (width < 768px) {
-.pf-c-page__main:has(> main [part="app-list"]) { --hg-head-height: 83px; }
+/* phones: the title (31px + 16px row gap) scrolls away, the search stays pinned with 8px above it */
+.pf-c-page__main:has(> main [part="app-list"]) { --hg-head-height: 83px; --hg-head-scroll: 39px; }
 .pf-c-page__main:has(> main [part="app-list"]) > .pf-c-page__header > h1 { min-height: 0; }
 }
-#hg-vpn-banner { position: sticky; top: calc(var(--hg-head-height) + var(--hg-head-gap)); z-index: 11; }
+#hg-vpn-banner { position: sticky; top: calc(var(--hg-head-height) + var(--hg-head-gap) - var(--hg-head-scroll)); z-index: 11; }
 
 /* Login, enrollment and recovery flow pages: logo and card scale with the window height so username, password and the button stay on screen.
    Only matches the flow executor's own login card (.pf-c-login__main > [part="branding"]), not the dashboard. */
