@@ -608,7 +608,7 @@ filenames), and `logo_data()` is `lru_cache`d (hence a restart).
 
 ## VPN hint on the app page
 
-From outside, LAN/VPN-only apps stay visible: grey, a line across the tile, a VPN badge, not clickable, with a banner on top. Login pages are not touched.
+From outside, LAN/VPN-only apps stay visible: grey, a line across the tile, a VPN badge, not clickable, with a banner on top. The banner scrolls away with the list; then a `⚠ VPN` tag (VPN crossed out) in the search bar stands in for it. Tapping the tag or a greyed tile scrolls back up to the banner. Login pages are not touched.
 
 | What | Where |
 |---|---|
@@ -679,7 +679,7 @@ Both scripts are idempotent.
   publisher, so `meta_publisher` is cleared on every app. The CSS keeps the `\n` as a line break (description, then the wake note) and hides the blank first line the template whitespace
   would produce, with a one-line negative margin (`-1lh`, calc fallback). Lines after
   the first can't be styled separately there, so the note is not smaller in list view.
-- **Sticky header** (grid and list): the title, view toggle, search and the VPN banner stay on top while the list scrolls, below the top bar. Opaque: the navy page gradient (fixed, so it blends in), white in light theme. The header gets fixed heights (76 px one row from 1000 px, 88 px two rows, 83 px under 768 px without the toggle); the banner sticks right under it. Under 768 px only the search stays: the title scrolls away (`--hg-head-scroll` 39 px). `.pf-c-page__main` gets `overflow: clip` instead of the stock `hidden`, which would stop sticky.
+- **Sticky header** (grid and list): the title, view toggle and search stay on top while the list scrolls, below the top bar. Opaque: the navy page gradient (fixed, so it blends in), white in light theme. The header gets fixed heights (76 px one row from 1000 px, 88 px two rows, 83 px under 768 px without the toggle). Under 768 px only the search stays: the title scrolls away (`--hg-head-scroll` 39 px). `.pf-c-page__main` gets `overflow: clip` instead of the stock `hidden`, which would stop sticky.
 - **The custom CSS relies on undocumented internal selectors** (`[part=app-list]`,
   `.pf-c-page__header`, `[part=card]`, `[part=card-header-actions-menu]`, `[data-group-id]`,
   `[part=background-wrapper]`, `:host([theme=dark])`), read from the 2026.8.4 source. **Re-check the dashboard after

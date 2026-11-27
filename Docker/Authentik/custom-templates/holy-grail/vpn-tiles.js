@@ -21,6 +21,11 @@
     "#hg-vpn-banner{display:flex;gap:10px;align-items:center;margin:0 0 16px;padding:9px 12px;border:1px solid #e9b949;border-radius:8px;background:#3a2d0c;color:#ffe7a3;font-size:14px}" +
     "#hg-vpn-banner b{color:#fff}" +
     "#hg-vpn-banner.hg-pulse{animation:hg-vpn-pulse .9s}" +
+    ".pf-c-page__header > search{position:relative}" +
+    "#hg-vpn-tag{display:none;position:absolute;top:50%;right:4px;transform:translateY(-50%);z-index:1;align-items:center;gap:4px;margin:0;padding:2px 8px;font-weight:700;font-size:12px;line-height:18px;font-family:inherit;color:#ffe7a3;background:#3a2d0c;border:1px solid #e9b949;border-radius:6px;cursor:pointer}" +
+    "#hg-vpn-tag.hg-show{display:inline-flex}" +
+    ".pf-c-page__header > search:has(#hg-vpn-tag.hg-show) input{padding-right:72px}" +
+    "#hg-vpn-tag s{text-decoration-thickness:2px}" +
     "@keyframes hg-vpn-pulse{50%{box-shadow:0 0 0 4px #e9b949}}";
 
   function isLocalOnly(href) {
@@ -50,6 +55,8 @@
 
   var network = "unknown";
   var libraryRoot = null;
+  var scroller = null;
+  var TAG_LABEL = "Outside your home network: greyed apps need the VPN. Show details";
 
   function findLibraryRoot(root) {
     if (root.querySelector('[part="app-list"]')) return root;
@@ -115,6 +122,47 @@
     list.parentNode.insertBefore(banner, list);
   }
 
+  function findScroller(el) {
+    while (el) {
+      if (el.nodeType === 1 && /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight) return el;
+      el = el.parentNode || el.host;
+    }
+    return null;
+  }
+
+  function revealBanner() {
+    var banner = libraryRoot && libraryRoot.querySelector("#hg-vpn-banner");
+    if (!banner) return;
+    if (scroller) scroller.scrollTo({ top: 0, behavior: "smooth" });
+    banner.classList.remove("hg-pulse");
+    void banner.offsetWidth;
+    banner.classList.add("hg-pulse");
+  }
+
+  // The banner scrolls away with the list; once it is behind the pinned header, a small tag in the search bar stands in for it.
+  function updateTag() {
+    if (!libraryRoot) return;
+    var search = libraryRoot.querySelector(".pf-c-page__header > search");
+    var banner = libraryRoot.querySelector("#hg-vpn-banner");
+    var tag = libraryRoot.querySelector("#hg-vpn-tag");
+    if (!search || !banner) {
+      if (tag) tag.remove();
+      return;
+    }
+    if (!tag) {
+      tag = document.createElement("button");
+      tag.id = "hg-vpn-tag";
+      tag.type = "button";
+      tag.setAttribute("aria-label", TAG_LABEL);
+      tag.title = TAG_LABEL;
+      tag.innerHTML = "<span aria-hidden=\"true\">⚠</span><s>VPN</s>";
+      tag.addEventListener("click", revealBanner);
+      search.appendChild(tag);
+    }
+    var hidden = banner.getBoundingClientRect().bottom <= search.getBoundingClientRect().bottom;
+    tag.classList.toggle("hg-show", hidden);
+  }
+
   function scan() {
     if (!libraryRoot || !libraryRoot.host || !libraryRoot.host.isConnected) libraryRoot = findLibraryRoot(document);
     if (!libraryRoot) return;
@@ -130,6 +178,12 @@
       if (off) greyed++;
     }
     showBanner(libraryRoot, list, greyed > 0);
+    var next = findScroller(list);
+    if (next && next !== scroller) {
+      scroller = next;
+      scroller.addEventListener("scroll", updateTag, { passive: true });
+    }
+    updateTag();
   }
 
   function probe() {
@@ -147,13 +201,7 @@
         if (path.some(function (n) { return n.tagName === "A"; })) {
           event.preventDefault();
           event.stopImmediatePropagation();
-          var banner = libraryRoot && libraryRoot.querySelector("#hg-vpn-banner");
-          if (banner) {
-            banner.classList.remove("hg-pulse");
-            void banner.offsetWidth;
-            banner.classList.add("hg-pulse");
-            banner.scrollIntoView({ block: "nearest" });
-          }
+          revealBanner();
         }
         return;
       }

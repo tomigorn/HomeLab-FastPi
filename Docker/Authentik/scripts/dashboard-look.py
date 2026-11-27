@@ -218,10 +218,10 @@ CUSTOM_CSS = """\
 [part="app-list"] [data-group-id="homelab"] { order: 99; }
 [part="app-list"] [data-group-id="testing"] { order: 100; }
 
-/* Title, view toggle, search and the VPN banner stay on top while the list scrolls (in the router outlet, under the top bar).
-   overflow: clip instead of the stock hidden, which would trap sticky. Fixed header heights (one row 76px, two rows 88px,
-   83px without the toggle) are the banner's offset; the transparent bottom border, taken back by the margin, is backdrop
-   between search and banner. */
+/* Title, view toggle and search stay on top while the list scrolls (in the router outlet, under the top bar).
+   overflow: clip instead of the stock hidden, which would trap sticky. Fixed header heights: one row 76px, two rows 88px,
+   83px without the toggle; the transparent bottom border, taken back by the margin, is backdrop under the search.
+   The VPN banner scrolls away; vpn-tiles.js then shows a tag in the search bar. */
 .pf-c-page__main:has(> main [part="app-list"]) {
   --hg-head-height: 76px;
   --hg-head-gap: 8px;
@@ -251,7 +251,6 @@ CUSTOM_CSS = """\
 .pf-c-page__main:has(> main [part="app-list"]) { --hg-head-height: 83px; --hg-head-scroll: 39px; }
 .pf-c-page__main:has(> main [part="app-list"]) > .pf-c-page__header > h1 { min-height: 0; }
 }
-#hg-vpn-banner { position: sticky; top: calc(var(--hg-head-height) + var(--hg-head-gap) - var(--hg-head-scroll)); z-index: 11; }
 
 /* Login, enrollment and recovery flow pages: logo and card scale with the window height so username, password and the button stay on screen.
    Only matches the flow executor's own login card (.pf-c-login__main > [part="branding"]), not the dashboard. */
