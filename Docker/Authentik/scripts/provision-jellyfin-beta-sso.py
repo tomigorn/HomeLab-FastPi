@@ -38,7 +38,7 @@ p.property_mappings.set(src.property_mappings.all())
 
 app, _ = Application.objects.update_or_create(slug=SLUG, defaults={
     "name": NAME, "provider": p, "meta_launch_url": BETA_HOST + "/",
-    "meta_description": "Beta channel of Jellyfin: try things before prod", "group": prod_app.group, "policy_engine_mode": prod_app.policy_engine_mode})
+    "meta_description": "Beta channel of Jellyfin: try things before prod", "group": "Testing", "policy_engine_mode": prod_app.policy_engine_mode})
 other = PolicyBinding.objects.filter(target=prod_app, group__isnull=True).count()
 for b in PolicyBinding.objects.filter(target=prod_app, group__isnull=False):
     PolicyBinding.objects.update_or_create(target=app, group=b.group, defaults={"order": b.order, "negate": b.negate, "enabled": b.enabled, "timeout": b.timeout})
