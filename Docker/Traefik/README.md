@@ -181,3 +181,12 @@ Cloudflare Tunnel (`192.168.1.2:443`, HTTPS, No-TLS-Verify) → Traefik → here
 This is a vanilla Authentik install (login + outbound email only). There is no
 forward-auth middleware and no pre-provisioned OIDC wiring in Traefik; apps that
 use Authentik are configured directly in the Authentik web UI.
+
+### Unlink blocked
+`dynamic/sso-unlink-block.yml`: every "unlink account" call answers 403, for admins too (an unlinked SSO-only user is locked out). Break-glass: a shell on the host. Spec: `docs/working/specs/sso-unlink-block.md`.
+
+| App | Blocked call |
+|---|---|
+| Jellyfin, Jellyfin beta (OIDC plugin) | `DELETE /oidc/link`, `DELETE /oidc/admin/users/{id}/link` |
+| Seerr (`requests`) | `DELETE /api/v1/user/{id}/settings/linked-accounts/*` |
+| Audiobookshelf | `PATCH /api/users/{id}/openid-unlink` |
