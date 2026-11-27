@@ -53,7 +53,10 @@ async function run(where, ip, inject) {
   await login(ctx);
   await ctx.route("**/api/v3/core/applications/**", async (route) => {
     const res = await route.fetch(), j = await res.json();
-    if (j.results && j.results[0]) j.results.unshift(fake(j.results[0], "Grafana", "fake-grafana", "https://grafana.holy-grail.ch"), fake(j.results[0], "Jellyfin", "fake-jellyfin", "https://jellyfin.holy-grail.ch"));
+    if (j.results && j.results[0]) {
+      const filler = Array.from({ length: 12 }, (_, i) => fake(j.results[0], `Filler ${i}`, `fake-filler-${i}`, `https://filler-${i}.example.org`));
+      j.results.unshift(fake(j.results[0], "Grafana", "fake-grafana", "https://grafana.holy-grail.ch"), fake(j.results[0], "Jellyfin", "fake-jellyfin", "https://jellyfin.holy-grail.ch"), ...filler);
+    }
     await route.fulfill({ response: res, json: j });
   });
   if (inject) {
@@ -88,7 +91,38 @@ async function run(where, ip, inject) {
     return !!root(document).querySelector("#hg-vpn-banner");
   });
   state.banner = state.banner && bannerStays;
-  await page.screenshot({ path: path.join(OUT, `vpn-tiles-${where}-${process.env.SCHEME || "dark"}${process.env.MOBILE ? "-phone" : ""}.png`) });
+  const shot = (s) => page.screenshot({ path: path.join(OUT, `vpn-tiles-${where}${s}-${process.env.SCHEME || "dark"}${process.env.MOBILE ? "-phone" : ""}.png`) });
+  await shot("");
+  // the banner scrolls away and a tag in the search bar stands in for it; the tag scrolls back to the banner
+  const tag = () => page.evaluate(() => {
+    function root(r) {
+      if (r.querySelector('[part="app-list"]')) return r;
+      for (const e of r.querySelectorAll("*")) if (e.shadowRoot) { const f = root(e.shadowRoot); if (f) return f; }
+      return null;
+    }
+    const t = root(document).querySelector("#hg-vpn-tag");
+    return !!t && getComputedStyle(t).display !== "none";
+  });
+  state.tagAtTop = await tag();
+  await page.evaluate(() => {
+    function root(r) {
+      if (r.querySelector('[part="app-list"]')) return r;
+      for (const e of r.querySelectorAll("*")) if (e.shadowRoot) { const f = root(e.shadowRoot); if (f) return f; }
+      return null;
+    }
+    for (let el = root(document).querySelector('[part="app-list"]'); el; el = el.parentNode || el.host) {
+      if (el.nodeType === 1 && el.scrollHeight > el.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(el).overflowY)) { el.scrollTop = 1500; return; }
+    }
+  });
+  await page.waitForTimeout(800);
+  state.tagScrolled = await tag();
+  await shot("-scrolled");
+  if (state.tagScrolled) {
+    await page.locator("#hg-vpn-tag").click();
+    await page.waitForTimeout(1500);
+    state.tagBack = !(await tag());
+    await shot("-tag-tapped");
+  }
   let opened = null;
   if (state.grafana) {
     ctx.on("page", () => { opened = true; });
@@ -108,7 +142,9 @@ async function run(where, ip, inject) {
   const home = await run("home", "192.168.1.2", inject);
   console.log(JSON.stringify({ outside, home }));
   const ok = outside.banner && outside.grafana === true && outside.jellyfin === false && outside.opened === false && !outside.errors.length
-    && !home.banner && home.grafana === false && home.jellyfin === false && !home.errors.length;
+    && outside.tagAtTop === false && outside.tagScrolled === true && outside.tagBack === true
+    && !home.banner && home.grafana === false && home.jellyfin === false && !home.errors.length
+    && home.tagAtTop === false && home.tagScrolled === false;
   console.log(ok ? "VPN_TILES_OK" : "VPN_TILES_FAIL");
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(String(e).slice(0, 400)); process.exit(1); });
