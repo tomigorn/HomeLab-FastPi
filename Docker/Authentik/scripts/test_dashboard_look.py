@@ -60,6 +60,12 @@ class Sections(unittest.TestCase):
         self.assertIn("<circle", svg)
         self.assertNotIn("rx=", svg)
 
+    def test_testing_section_holds_beta_and_mockups_and_sorts_last(self):
+        for slug in ("jellyfin-beta", "claude-mockups"):
+            self.assertEqual(re.search(rf'"{slug}":\s*\("(\w+)"', SOURCE).group(1), "Testing", slug)
+        self.assertIn("order: 99", rule(r'\[part="app-list"\] \[data-group-id="homelab"\]'))
+        self.assertIn("order: 100", rule(r'\[part="app-list"\] \[data-group-id="testing"\]'))
+
     def test_report_app_is_named_report(self):
         prov = (Path(__file__).resolve().parent / "provision-report-sso.py").read_text()
         self.assertRegex(prov, r'SLUG, NAME, PROVIDER, HOST = "report", "Report", ')

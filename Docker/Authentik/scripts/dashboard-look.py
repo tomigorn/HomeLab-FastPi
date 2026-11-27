@@ -23,7 +23,7 @@ ICON_DIR = "/data/media/public"  # = Docker/Authentik/data/media/public on the h
 #   note for apps that wake a sleeping host, shown under the caption and in the menu.
 #   icon: None = apps/<slug>-*.svg from fetch-app-icons.sh (downloaded, or bundled in
 #   icons/), otherwise a literal meta_icon value (fa://, https://, /static/...).
-# Sections sort A to Z in authentik; the custom CSS below orders them Media, Downloads (Beefy, then FastPi), Account, Utilities, Homelab.
+# Sections sort A to Z in authentik; the custom CSS below orders them Media, Downloads (Beefy, then FastPi), Account, Utilities, Homelab, Testing.
 BEEFY = "\nwakes Beefy · ~55 s"
 TOWER = "\nwakes Tower · ~110 s"
 APPS = {
@@ -33,6 +33,7 @@ APPS = {
     "report":            ("Media", "Report a broken film" + BEEFY, None),
     "audiobookshelf":    ("Media", "Audiobook streaming", None),
     "music":             ("Media", "Music streaming", "fa://fa-music"),
+    "jellyfin-beta":     ("Testing", "Beta channel of Jellyfin: try things before prod", None),
     "books":             ("Media", "Request audiobooks", "fa://fa-headphones"),
     "activity":          ("Media", "Who is watching & downloading", "fa://fa-signal"),
     "tech-radar":        ("Utilities", "My tech stack", "fa://fa-layer-group"),
@@ -55,7 +56,7 @@ APPS = {
     "wg-easy":           ("Homelab", "VPN clients", None),
     "home-assistant":    ("Homelab", "Smart home", None),
     "cup":               ("Homelab", "Container updates", None),
-    "claude-mockups":    ("Homelab", "UI mockups", "fa://fa-palette"),
+    "claude-mockups":    ("Testing", "UI mockups", "fa://fa-palette"),
     "server-specs":      ("Homelab", "Our machines & hardware", "fa://fa-server"),
     "dt":                ("Homelab", "CVE overview" + BEEFY, None),
     "notes":             ("Utilities", "Private research notes", "fa://fa-sticky-note"),
@@ -209,12 +210,13 @@ CUSTOM_CSS = """\
 }
 
 /* Section order, grid and list (sections otherwise sort A-Z):
-   Media, Downloads · Beefy, Downloads · FastPi, Account, Homelab (infrastructure admin tools) last.
+   Media, Downloads · Beefy, Downloads · FastPi, Account, Homelab (infrastructure admin tools), Testing (betas, mockups) last.
    The list container is display:block in authentik, so make it a flex column for order. */
 [part="app-list"][data-view-mode="list"][data-anchor-strategy] { display: flex; flex-direction: column; }
 [part="app-list"] [data-group-id="media"] { order: -2; }
 [part="app-list"] [data-group-id^="downloads"] { order: -1; }
 [part="app-list"] [data-group-id="homelab"] { order: 99; }
+[part="app-list"] [data-group-id="testing"] { order: 100; }
 
 /* Title, view toggle, search and the VPN banner stay on top while the list scrolls (in the router outlet, under the top bar).
    overflow: clip instead of the stock hidden, which would trap sticky. Fixed header heights (one row 76px, two rows 88px,
