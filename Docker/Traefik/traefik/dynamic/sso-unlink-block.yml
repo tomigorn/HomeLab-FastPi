@@ -1,0 +1,43 @@
+# Unlinking an account from the Holy Grail locks out an SSO-only user, so every unlink call is 403 here, for admins too (owner 2026-11-27). Break-glass: a shell on the host.
+# Spec: docs/working/specs/sso-unlink-block.md. Smoke test: "… unlink 403" checks in Docker/_global/scripts/smoke-test.sh.
+http:
+  routers:
+    # Jellyfin OIDC plugin 0.3.5: DELETE /oidc/link (profile "Unlink account") and DELETE /oidc/admin/users/{id}/link (admin). Never reaches the wake gate.
+    jellyfin-sso-unlink-block:
+      rule: "(Host(`jellyfin.holy-grail.ch`) || Host(`jellyfin-beta.holy-grail.ch`)) && Method(`DELETE`) && PathRegexp(`(?i)^(/emby|/mediabrowser)?/oidc/(admin/users/[^/]+/)?link/?$`)"
+      entryPoints: ["websecure"]
+      priority: 31
+      service: jellyfin
+      middlewares:
+        - sso-unlink-deny
+      tls:
+        certResolver: cloudflare
+
+    # Seerr: DELETE /api/v1/user/{id}/settings/linked-accounts/{plex|jellyfin|oidc account id}.
+    requests-sso-unlink-block:
+      rule: "Host(`requests.holy-grail.ch`) && Method(`DELETE`) && PathRegexp(`(?i)^/api/v1/user/[^/]+/settings/linked-accounts(/|$)`)"
+      entryPoints: ["websecure"]
+      priority: 31
+      service: requests
+      middlewares:
+        - sso-unlink-deny
+      tls:
+        certResolver: cloudflare
+
+    # Audiobookshelf: PATCH /api/users/{id}/openid-unlink (admin user edit).
+    audiobookshelf-sso-unlink-block:
+      rule: "Host(`audiobookshelf.holy-grail.ch`) && PathRegexp(`(?i)^/api/users/[^/]+/openid-unlink/?$`)"
+      entryPoints: ["websecure"]
+      priority: 31
+      service: audiobookshelf
+      middlewares:
+        - sso-unlink-deny
+      tls:
+        certResolver: cloudflare
+
+  middlewares:
+    # Hard deny (same pattern as nextcloud-deny): only loopback allowed, so every request through Traefik gets 403.
+    sso-unlink-deny:
+      ipAllowList:
+        sourceRange:
+          - "127.0.0.1/32"
