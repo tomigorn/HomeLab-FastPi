@@ -84,6 +84,11 @@ check "portainer oauth validate"   'Unable to authenticate through OAuth' "$(cur
 check "portainer not on LAN :9443" '^000$' "$(http -k https://192.168.1.2:9443/api/status)"
 check "portainer auth = oauth"     '"AuthenticationMethod":3' "$(curl -sk -m 5 https://127.0.0.1:9443/api/settings/public | tr -d ' ')"
 check "portainer oauth -> sso"     'sso\.holy-grail\.ch/application/o/authorize/\?.*redirect_uri=https://portainer\.holy-grail\.ch/' "$(curl -sk -m 5 https://127.0.0.1:9443/api/settings/public)"
+# SSO unlink is refused at the edge for everyone (break-glass = shell on the host).
+unlink() { curl -sk -m 10 -o /dev/null -w '%{http_code} ' -X "$1" --resolve "$2:443:192.168.1.2" "https://$2$3"; }
+check "jellyfin sso unlink 403"    '^403 403 403 403 403 $' "$(for h in jellyfin jellyfin-beta; do unlink DELETE $h.holy-grail.ch '/oidc/link?version=1'; unlink DELETE $h.holy-grail.ch /OIDC/Admin/Users/x/Link?version=1; done; unlink DELETE jellyfin.holy-grail.ch /emby/oidc/link)"
+check "seerr linked-account del 403" '^403 403 $' "$(unlink DELETE requests.holy-grail.ch /api/v1/user/1/settings/linked-accounts/jellyfin; unlink DELETE requests.holy-grail.ch /api/v1/user/1/settings/linked-accounts/7)"
+check "abs openid-unlink 403"      '^403 $' "$(unlink PATCH audiobookshelf.holy-grail.ch /api/users/x/openid-unlink)"
 # AdGuard: forward auth + injected Basic creds (user authentik-proxy, the only user; no human login).
 # beefy media stack behind forward auth (sonarr: streaming-admins, requests/Seerr: streaming-users).
 for a in sonarr requests; do check "$a -> sso"               'sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve $a.holy-grail.ch:443:192.168.1.2 https://$a.holy-grail.ch/ | cut -c1-60)"; done
