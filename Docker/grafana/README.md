@@ -53,7 +53,7 @@ Two sources, rules in `prometheus/rules/job-heartbeat.yml`, tests `prometheus/te
 
 | Metric (labels `host`, `scope`, `unit`) | Meaning |
 |---|---|
-| `systemd_job_last_success_timestamp_seconds` | finish of the last run with result success and exit 0; kept in `~/.local/state/job-heartbeat/state.json` because systemd forgets it at reboot |
+| `systemd_job_last_success_timestamp_seconds` | finish of the last run with result success and exit 0; kept in `~/.local/state/job-heartbeat/state.json` because systemd forgets it at reboot. A job still running when sampled is waited for up to 10 s (timers with the same `AccuracySec` start in the same second, so 1-min jobs were sampled mid-run for 25 min and paged, 2026-11-30); the heartbeat's own unit counts as succeeding while it runs |
 | `systemd_job_last_result` | 1 if the last run failed, else 0 |
 | `systemd_job_first_seen_timestamp_seconds` | age base for a timer that never succeeded yet |
 | `systemd_job_max_age_seconds` | allowed age: longest gap between the timer's next elapses (`systemd-analyze calendar`, or `OnUnitActiveSec`) + max(15 min, a quarter of it) + `RandomizedDelaySec`; none for boot-only timers |
