@@ -14,6 +14,31 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 **Fixed:** **Continue watching** showed its heading twice after you removed the last title.
 
+## 29 November 2026
+
+**Older series in 4K from disc.** If a series has no 4K stream release, a 4K Blu-ray encode is now taken, still after a 4K stream and before 1080p. Full disc copies (remuxes) are still not taken.
+<!-- only: streaming-requesters -->
+[Which version gets downloaded](apps/requests.md#which-version-gets-downloaded)
+<!-- /only -->
+
+## 27 November 2026
+
+<!-- only: streaming-requesters -->
+**New: My library.** Requests menu → **My library** lists every title on the server and what happens to it. From there you can mark a title **⭐ fan favourite**, delete it early (one or several at once) or restore it from the recycle bin. [My library](apps/retention.md#my-library)
+<!-- /only -->
+
+<!-- only: streaming-requesters -->
+**Keep forever is now a fan favourite mark.** Anyone who may request can mark any title, 5 per week; only you can remove your own mark. Deleting early a title someone marked asks that person first. Titles kept by default can no longer be deleted early. [Keep forever](apps/retention.md#keep-forever)
+<!-- /only -->
+
+**Unlink button gone.** The button that unlinks your Holy Grail login is no longer shown in Jellyfin and Requests settings (it is blocked as well).
+
+**Login dashboard on a phone.** The title scrolls away, so more apps fit on the screen. The search stays on top.
+
+## 24 November 2026
+
+**Login page fits small windows.** Username, password and button fit without scrolling, also on a small phone.
+
 ## 22 November 2026
 
 **Rows by region on the home.** After **Hidden Gems**: Nordic, Spanish-language, French, Swiss & German-language films and series, plus Anime and Japanese, on the Jellyfin website and in Moonfin. New regions appear by themselves once there are 4 titles. [Jellyfin home screen](apps/jellyfin-home.md#rows-top-to-bottom)
