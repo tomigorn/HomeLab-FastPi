@@ -40,3 +40,43 @@ tests:
       - eval_time: 40h
         alertname: TowerWakeLoop
         exp_alerts: []
+
+  - name: tower awake 6 h since its boot names what keeps it awake
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-tower",instance="tower"}'
+        values: '1+0x480'
+      - series: 'tower_boot_time_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '3600+0x480'
+      - series: 'tower_idle_updated_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0+60x480'
+      - series: 'tower_idle_busy{instance="node-exporter:9100",job="raspberry-pi",reason="nextcloud_requests"}'
+        values: '1+0x480'
+      - series: 'tower_idle_busy{instance="node-exporter:9100",job="raspberry-pi",reason="inhibit"}'
+        values: '1+0x480'
+    alert_rule_test:
+      - eval_time: 6h59m
+        alertname: TowerAwakeLong
+        exp_alerts: []
+      - eval_time: 7h
+        alertname: TowerAwakeLong
+        exp_alerts:
+          - exp_labels: {severity: warning, notify: digest, instance: tower, job: blackbox-tower}
+            exp_annotations:
+              summary: "tower has been awake for 6 h"
+              awake_by: "• inhibit\n• nextcloud_requests\n"
+              description: "tower has been up for 6 hours or more since its last boot. Kept awake by: inhibit nextcloud_requests. Check on tower: <code>grep idle-shutdown /var/log/syslog | tail</code> (ssh tower-direct); inhibit = /boot/config/no-autoshutdown is left over."
+
+  - name: no tower awake alert when the idle verdict is stale or missing
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-tower",instance="tower"}'
+        values: '1+0x480'
+      - series: 'tower_boot_time_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '3600+0x480'
+      - series: 'tower_idle_updated_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0+60x300 18000+0x180'
+    alert_rule_test:
+      - eval_time: 7h30m
+        alertname: TowerAwakeLong
+        exp_alerts: []
