@@ -11,8 +11,10 @@ Since v2.0.0 the waker is Rust (`rust/`, static binary in a `scratch` image, uid
 
 | Path | What |
 |---|---|
-| `rust/` | the waker (`src/main.rs` routes + Nextcloud policy, `web.rs` HTTP layer, `wol.rs` magic packet; `web.rs`/`wol.rs` are identical copies of Beefy-Waker's) |
-| `tests/blackbox/` | black-box suite (34 tests, fakes for tower and the WoL broadcast, network-less `ctest.sh` container): `tests/blackbox/run.sh old` (Python) / `run.sh new` (binary from `tower-waker:local`) |
+| `rust/` | the waker (`src/main.rs` routes + Nextcloud policy + wake failure state, `alert.rs` Alertmanager POST and `tower_wake.prom`, `web.rs` HTTP layer, `wol.rs` magic packet; `web.rs`/`wol.rs` are identical copies of Beefy-Waker's) |
+| `tests/blackbox/` | black-box suite (39 tests, fakes for tower, the WoL broadcast and Alertmanager, network-less `ctest.sh` container): `tests/blackbox/run.sh old` (Python) / `run.sh new` (binary from `tower-waker:local`) |
+| `scripts/tower-idle-pull.*` | user timer: tower's idle verdict into Prometheus (see Idle verdict) |
+| `tests/check_tower_routes.py` | every Traefik router to tower has a wake gate or a deny (post-update check `tower-waker.routes`); test: `python3 tests/test_check_tower_routes.py` |
 | `app/` | legacy Python app + `VERSION` (mounted at `/app/VERSION`, shown in the pages) |
 
 ## How tower sleeps and wakes (the beefy logic, Unraid flavour)
@@ -20,7 +22,9 @@ Since v2.0.0 the waker is Rust (`rust/`, static binary in a `scratch` image, uid
 | Part | beefy | tower |
 |---|---|---|
 | Idle → power off | systemd watcher, 15 min | User Scripts cron `*/5`, **30 min** idle (`idle-shutdown` on the flash) |
-| Busy signals | SSH, VS Code, inbound service conns, CPU/net/disk | SSH/SMB/NFS conns, Nextcloud requests + in-flight uploads, backup jobs, parity/scrub/SMART jobs, disk writes |
+| Busy signals | SSH, VS Code, inbound service conns, CPU/net/disk | SSH/SMB/NFS conns, Nextcloud requests (not probes, not Nextcloud's own crawler) + in-flight uploads, new user files (not `appdata_*`, logs), backup jobs, parity/scrub/SMART jobs, disk writes |
+| What keeps it awake, in Prometheus | `beefy-idle-pull` → `beefy_idle_busy{reason}`, `BeefyAwakeLong` | `tower-idle-pull` → `tower_idle_busy{reason}`, `TowerAwakeLong` (digest) |
+| Wake fails | plug power-cycle, then `BeefyWakeFailed` | `TowerWakeFailed` only: the 60 s plug cut needs the owner |
 | Pause auto-off | `touch /run/beefy-keep-awake` | `touch /boot/config/no-autoshutdown` (survives reboots) |
 | WoL armed | netplan `wakeonlan: true` | NIC `Wake-on: g`; the script re-arms it right before `powerdown` |
 | Wake on request | `beefy-wake` → `:9001` | `tower-wake` → `:9002`, chained behind a rate limit (Nextcloud is public) |
@@ -35,6 +39,48 @@ window before power is cut.
 has started. If the array cannot start (missing/expired licence, bad disk),
 the idle-shutdown never runs and tower stays on at full power until someone
 powers it off.
+
+## Parity with Beefy-Waker (2026-11-30)
+
+| Beefy-Waker | Tower-Waker | Note |
+|---|---|---|
+| gate on every beefy route | gate (or deny) on every tower router: only Nextcloud (`cloud.holy-grail.ch`) is routed | `tests/check_tower_routes.py`, post-update check |
+| wake page while booting | `waking.html`, `nc.html`, `nc-signin.html` | same |
+| Jellyfin cold-start holds (app timeouts 20–30 s, boot ~50 s) | none: boot ~107 s outlasts any hold; sync clients get 503 + `Retry-After: 5` and retry | by design |
+| idle watcher + busy metrics + `BeefyAwakeLong` | `idle-shutdown` + `tower_idle_busy` + `TowerAwakeLong` | added 2.1.0; two bugs fixed that kept tower always on (below) |
+| keep-awake `/run/beefy-keep-awake` (gone after reboot) | `/boot/config/no-autoshutdown` (survives reboots) | shows as `tower_idle_busy{reason="inhibit"}` |
+| night window 03:55–04:45 | none: no nightly tower jobs need it awake; fastpi jobs skip a sleeping tower | |
+| failed wake: plug cut + alert | alert only (`TowerWakeFailed`) | owner rule: plug cut needs a yes |
+| no-UA / scanner filter | same routers in `nextcloud.yml`; gate wakes only for Nextcloud clients | |
+
+## Wake failure alert (v2.1.0)
+
+| When | What |
+|---|---|
+| a wake campaign (`WAKE_RETRY_WINDOW`, 300 s) ends and Nextcloud does not answer | `TowerWakeFailed` 🆘 to Alertmanager (route `telegram-power`), label `reason`: `no_boot` (nothing answers: hard power-off, WoL does not work then) or `service_down` (ssh answers, Nextcloud not); once per 6 h |
+| tower answers after an alerted failure (next wake, or the 30 s poll while broken) | `TowerWakeRecovered` ✅ |
+| always | never switches the plug: recovery = plug off ≥ 60 s, then on (owner) |
+
+Metrics (`/var/lib/node-exporter/textfile/tower_wake.prom`, rewritten on every change): `tower_wake_phase{phase=idle|waking|broken}`, `tower_wake_campaigns_total`, `tower_wake_failures_total{reason}`, `tower_wake_recoveries_total`, `tower_wake_last_event_timestamp_seconds{event=campaign|up|failure|recovery}`. Alert times are UTC (scratch image, no zone data).
+
+```
+cat /var/lib/node-exporter/textfile/tower_wake.prom
+docker logs tower-waker | grep 'wake failed'
+```
+
+## Idle verdict (what keeps tower awake)
+
+| Step | Where |
+|---|---|
+| `idle-shutdown` (tower, every 5 min) writes `/var/local/tower-idle.prom`: `tower_idle_busy{reason}`, `tower_idle_checks` (of 6), `tower_boot_time_seconds`, `tower_idle_powerdown_timestamp_seconds` | `HomeLab-Unraid-Tower` `boot/config/plugins/user.scripts/scripts/idle-shutdown/script`, test `bin/test_idle_shutdown.sh` |
+| `tower-idle-pull.timer` (fastpi user timer, `*:02/5:30`, between the checks so its ssh never counts) copies it to `tower_idle.prom`, removes it while tower is down | `scripts/tower-idle-pull.sh`, test `bash tests/test-idle-pull.sh` |
+| `TowerAwakeLong` (6 h up, digest) | `grafana/prometheus/rules/tower-power.yml` |
+
+Reasons: `inhibit`, `ssh`, `smb`, `nfs`, `console`, `data_job`, `nextcloud_requests`, `nextcloud_cron`, `nextcloud_upload`, `resync`, `scrub`, `balance`, `smart_test`, `hdd_writes`, `ssd_writes`, `user_data`.
+
+Fixed 2026-11-30 (tower had not slept since the burn-in ended): blackbox-exporter 0.29 sends `Blackbox-Exporter/…` (the filter wanted `Blackbox Exporter`), and `btrfs subvolume find-new` is inclusive, so the last generation's extents (Nextcloud's app store cache) counted as new user data on every check.
+
+Install the timer: `cp scripts/tower-idle-pull.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now tower-idle-pull.timer`
 
 ## Cold boot timing (measured 2026-10-14)
 
