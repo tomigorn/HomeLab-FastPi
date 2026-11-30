@@ -93,9 +93,6 @@ class StickyHeader(unittest.TestCase):
     def test_stock_overflow_hidden_no_longer_traps_sticky(self):
         self.assertIn("overflow: clip", rule(r'\n\.pf-c-page__main:has\(> main \[part="app-list"\]\)'))
 
-    def test_banner_scrolls_away_with_the_list(self):
-        self.assertNotRegex(CSS, r"#hg-vpn-banner[^{]*\{[^}]*sticky")
-
     def test_phone_title_scrolls_away_search_stays(self):
         self.assertEqual(re.findall(r"--hg-head-scroll: (\d+)px", CSS), ["0", "39"])
 

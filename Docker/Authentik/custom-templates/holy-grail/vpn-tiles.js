@@ -9,7 +9,9 @@
   var PROBE = "/if/admin/";
   var PROBE_EVERY_MS = 30000;
   var SCAN_EVERY_MS = 1500;
+  var NOTE_MS = 2500;
   var MARK = "data-hg-vpn";
+  var NOTE = "Only works on the VPN or at home";
   var LINE = "linear-gradient(to top right,transparent calc(50% - 1px),#8592a8 calc(50% - 1px),#8592a8 calc(50% + 1px),transparent calc(50% + 1px))";
   var CSS = "[" + MARK + "],[" + MARK + "]:hover{box-shadow:none!important;border-color:#8592a8!important;cursor:not-allowed}" +
     "[" + MARK + "] a{cursor:not-allowed}" +
@@ -18,15 +20,9 @@
     ":host([theme=\"dark\"]) .hg-vpn-veil{background-color:rgba(13,21,36,.8)}" +
     ".hg-vpn-badge{position:absolute;top:6px;left:6px;z-index:4;font-size:12px;font-weight:700;line-height:18px;padding:0 6px;color:#ffe7a3;background-color:#3a2d0c;border:1px solid #e9b949;border-radius:6px;pointer-events:none}" +
     "[part=\"row\"] .hg-vpn-badge{top:50%;left:auto;right:48px;transform:translateY(-50%)}" +
-    "#hg-vpn-banner{display:flex;gap:10px;align-items:center;margin:0 0 16px;padding:9px 12px;border:1px solid #e9b949;border-radius:8px;background:#3a2d0c;color:#ffe7a3;font-size:14px}" +
-    "#hg-vpn-banner b{color:#fff}" +
-    "#hg-vpn-banner.hg-pulse{animation:hg-vpn-pulse .9s}" +
-    ".pf-c-page__header > search{position:relative}" +
-    "#hg-vpn-tag{display:none;position:absolute;top:50%;right:4px;transform:translateY(-50%);z-index:1;align-items:center;gap:4px;margin:0;padding:2px 8px;font-weight:700;font-size:12px;line-height:18px;font-family:inherit;color:#ffe7a3;background:#3a2d0c;border:1px solid #e9b949;border-radius:6px;cursor:pointer}" +
-    "#hg-vpn-tag.hg-show{display:inline-flex}" +
-    ".pf-c-page__header > search:has(#hg-vpn-tag.hg-show) input{padding-right:72px}" +
-    "#hg-vpn-tag s{text-decoration-thickness:2px}" +
-    "@keyframes hg-vpn-pulse{50%{box-shadow:0 0 0 4px #e9b949}}";
+    ".hg-vpn-badge s{text-decoration-thickness:2px}" +
+    ".hg-vpn-note{position:absolute;left:50%;top:50%;z-index:5;display:none;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;transform:translate(-50%,-50%);padding:6px 10px;font-size:13px;font-weight:600;line-height:18px;text-align:center;color:#ffe7a3;background-color:#3a2d0c;border:1px solid #e9b949;border-radius:6px;pointer-events:none}" +
+    ".hg-vpn-note.hg-show{display:block}";
 
   function isLocalOnly(href) {
     var host;
@@ -55,8 +51,6 @@
 
   var network = "unknown";
   var libraryRoot = null;
-  var scroller = null;
-  var TAG_LABEL = "Outside your home network: greyed apps need the VPN. Show details";
 
   function findLibraryRoot(root) {
     if (root.querySelector('[part="app-list"]')) return root;
@@ -87,18 +81,22 @@
         veil.className = "hg-vpn-veil";
         var badge = document.createElement("span");
         badge.className = "hg-vpn-badge";
-        badge.textContent = "VPN";
+        badge.innerHTML = "<span aria-hidden=\"true\">⚠</span> <s>VPN</s>";
+        var note = document.createElement("span");
+        note.className = "hg-vpn-note";
+        note.setAttribute("role", "status");
         card.appendChild(veil);
         card.appendChild(badge);
+        card.appendChild(note);
       }
       if (link) {
         link.setAttribute("aria-disabled", "true");
         link.setAttribute("tabindex", "-1");
-        link.setAttribute("title", "Needs the VPN or your home network");
+        link.setAttribute("title", NOTE);
       }
     } else if (card.hasAttribute(MARK)) {
       card.removeAttribute(MARK);
-      var added = card.querySelectorAll(".hg-vpn-veil,.hg-vpn-badge");
+      var added = card.querySelectorAll(".hg-vpn-veil,.hg-vpn-badge,.hg-vpn-note");
       for (var i = 0; i < added.length; i++) added[i].remove();
       if (link) {
         link.removeAttribute("aria-disabled");
@@ -108,59 +106,16 @@
     }
   }
 
-  function showBanner(root, list, show) {
-    var banner = root.querySelector("#hg-vpn-banner");
-    if (!show) {
-      if (banner) banner.remove();
-      return;
-    }
-    if (banner) return;
-    banner = document.createElement("div");
-    banner.id = "hg-vpn-banner";
-    banner.setAttribute("role", "status");
-    banner.innerHTML = "<span>🔒</span><span><b>You are outside your home network.</b> Greyed apps only work on the VPN or at home. Turn on the VPN, this page updates by itself.</span>";
-    list.parentNode.insertBefore(banner, list);
-  }
-
-  function findScroller(el) {
-    while (el) {
-      if (el.nodeType === 1 && /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight) return el;
-      el = el.parentNode || el.host;
-    }
-    return null;
-  }
-
-  function revealBanner() {
-    var banner = libraryRoot && libraryRoot.querySelector("#hg-vpn-banner");
-    if (!banner) return;
-    if (scroller) scroller.scrollTo({ top: 0, behavior: "smooth" });
-    banner.classList.remove("hg-pulse");
-    void banner.offsetWidth;
-    banner.classList.add("hg-pulse");
-  }
-
-  // The banner scrolls away with the list; once it is behind the pinned header, a small tag in the search bar stands in for it.
-  function updateTag() {
-    if (!libraryRoot) return;
-    var search = libraryRoot.querySelector(".pf-c-page__header > search");
-    var banner = libraryRoot.querySelector("#hg-vpn-banner");
-    var tag = libraryRoot.querySelector("#hg-vpn-tag");
-    if (!search || !banner) {
-      if (tag) tag.remove();
-      return;
-    }
-    if (!tag) {
-      tag = document.createElement("button");
-      tag.id = "hg-vpn-tag";
-      tag.type = "button";
-      tag.setAttribute("aria-label", TAG_LABEL);
-      tag.title = TAG_LABEL;
-      tag.innerHTML = "<span aria-hidden=\"true\">⚠</span><s>VPN</s>";
-      tag.addEventListener("click", revealBanner);
-      search.appendChild(tag);
-    }
-    var hidden = banner.getBoundingClientRect().bottom <= search.getBoundingClientRect().bottom;
-    tag.classList.toggle("hg-show", hidden);
+  function showNote(card) {
+    var note = card.querySelector(".hg-vpn-note");
+    if (!note) return;
+    clearTimeout(note.hgTimer);
+    note.textContent = NOTE;
+    note.classList.add("hg-show");
+    note.hgTimer = setTimeout(function () {
+      note.classList.remove("hg-show");
+      note.textContent = "";
+    }, NOTE_MS);
   }
 
   function scan() {
@@ -170,20 +125,10 @@
     if (!list) return;
     addStyle(libraryRoot);
     var cards = list.querySelectorAll('[part="card"],[part="row"]');
-    var greyed = 0;
     for (var i = 0; i < cards.length; i++) {
       var link = cards[i].querySelector("a[href]");
-      var off = network === "outside" && !!link && isLocalOnly(link.href);
-      markCard(cards[i], off);
-      if (off) greyed++;
+      markCard(cards[i], network === "outside" && !!link && isLocalOnly(link.href));
     }
-    showBanner(libraryRoot, list, greyed > 0);
-    var next = findScroller(list);
-    if (next && next !== scroller) {
-      scroller = next;
-      scroller.addEventListener("scroll", updateTag, { passive: true });
-    }
-    updateTag();
   }
 
   function probe() {
@@ -201,8 +146,8 @@
         if (path.some(function (n) { return n.tagName === "A"; })) {
           event.preventDefault();
           event.stopImmediatePropagation();
-          revealBanner();
         }
+        showNote(path[i]);
         return;
       }
     }

@@ -63,7 +63,7 @@ async function run(where, ip, inject) {
     await ctx.addInitScript({ path: JS });
     await ctx.route("**/if/user/", async (route) => {
       const res = await route.fetch();
-      await route.fulfill({ response: res, body: (await res.text()).replace(/<script>\(function \(\) \{\s*"use strict";[\s\S]*?hg-vpn-banner[\s\S]*?<\/script>/, "") });
+      await route.fulfill({ response: res, body: (await res.text()).replace(/<script>\(function \(\) \{\s*"use strict";[\s\S]*?data-hg-vpn[\s\S]*?<\/script>/, "") });
     });
   }
   const page = await ctx.newPage();
@@ -71,64 +71,37 @@ async function run(where, ip, inject) {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(SSO + "/if/user/");
   await page.waitForTimeout(7000);
-  const state = await page.evaluate(() => {
-    function root(r) {
-      if (r.querySelector('[part="app-list"]')) return r;
-      for (const e of r.querySelectorAll("*")) if (e.shadowRoot) { const f = root(e.shadowRoot); if (f) return f; }
-      return null;
-    }
-    const r = root(document);
-    const tile = (h) => { const a = r.querySelector(`[part="app-list"] a[href*="${h}"]`); return a ? a.closest('[part="card"],[part="row"]').hasAttribute("data-hg-vpn") : null; };
-    return { banner: !!r.querySelector("#hg-vpn-banner"), grafana: tile("grafana."), jellyfin: tile("jellyfin.") };
+  const look = () => page.evaluate(() => {
+    const roots = [];
+    (function walk(r) { roots.push(r); for (const e of r.querySelectorAll("*")) if (e.shadowRoot) walk(e.shadowRoot); })(document);
+    const anywhere = (sel) => roots.some((r) => r.querySelector(sel));
+    const r = roots.find((x) => x.querySelector('[part="app-list"]'));
+    const card = (h) => { const a = r.querySelector(`[part="app-list"] a[href*="${h}"]`); return a ? a.closest('[part="card"],[part="row"]') : null; };
+    const g = card("grafana."), j = card("jellyfin.");
+    const badge = g && g.querySelector(".hg-vpn-badge");
+    const note = roots.map((x) => x.querySelector(".hg-vpn-note.hg-show")).find(Boolean);
+    return {
+      banner: anywhere("#hg-vpn-banner"), tag: anywhere("#hg-vpn-tag"),
+      grafana: g ? g.hasAttribute("data-hg-vpn") : null, jellyfin: j ? j.hasAttribute("data-hg-vpn") : null,
+      marked: r.querySelectorAll("[data-hg-vpn]").length,
+      badge: badge ? badge.textContent.replace(/\s+/g, " ").trim() : null,
+      badgeStruck: !!(badge && badge.querySelector("s") && badge.querySelector("s").textContent === "VPN"),
+      note: note ? note.textContent : null,
+    };
   });
-  await page.waitForTimeout(2300);
-  const bannerStays = await page.evaluate(() => {
-    function root(r) {
-      if (r.querySelector('[part="app-list"]')) return r;
-      for (const e of r.querySelectorAll("*")) if (e.shadowRoot) { const f = root(e.shadowRoot); if (f) return f; }
-      return null;
-    }
-    return !!root(document).querySelector("#hg-vpn-banner");
-  });
-  state.banner = state.banner && bannerStays;
   const shot = (s) => page.screenshot({ path: path.join(OUT, `vpn-tiles-${where}${s}-${process.env.SCHEME || "dark"}${process.env.MOBILE ? "-phone" : ""}.png`) });
+  await page.waitForTimeout(2300);
+  const state = await look();
   await shot("");
-  // the banner scrolls away and a tag in the search bar stands in for it; the tag scrolls back to the banner
-  const tag = () => page.evaluate(() => {
-    function root(r) {
-      if (r.querySelector('[part="app-list"]')) return r;
-      for (const e of r.querySelectorAll("*")) if (e.shadowRoot) { const f = root(e.shadowRoot); if (f) return f; }
-      return null;
-    }
-    const t = root(document).querySelector("#hg-vpn-tag");
-    return !!t && getComputedStyle(t).display !== "none";
-  });
-  state.tagAtTop = await tag();
-  await page.evaluate(() => {
-    function root(r) {
-      if (r.querySelector('[part="app-list"]')) return r;
-      for (const e of r.querySelectorAll("*")) if (e.shadowRoot) { const f = root(e.shadowRoot); if (f) return f; }
-      return null;
-    }
-    for (let el = root(document).querySelector('[part="app-list"]'); el; el = el.parentNode || el.host) {
-      if (el.nodeType === 1 && el.scrollHeight > el.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(el).overflowY)) { el.scrollTop = 1500; return; }
-    }
-  });
-  await page.waitForTimeout(800);
-  state.tagScrolled = await tag();
-  await shot("-scrolled");
-  if (state.tagScrolled) {
-    await page.locator("#hg-vpn-tag").click();
-    await page.waitForTimeout(1500);
-    state.tagBack = !(await tag());
-    await shot("-tag-tapped");
-  }
   let opened = null;
   if (state.grafana) {
     ctx.on("page", () => { opened = true; });
-    const a = page.locator('[part="app-list"] a[href*="grafana."]').first();
-    await a.click({ force: true }).catch(() => {});
-    await page.waitForTimeout(1500);
+    await page.locator('[part="app-list"] a[href*="grafana."]').first().click({ force: true }).catch(() => {});
+    await page.waitForTimeout(400);
+    state.noteAfterTap = (await look()).note;
+    await shot("-tapped");
+    await page.waitForTimeout(3500);
+    state.noteLater = (await look()).note;
     opened = !!opened;
   }
   await browser.close();
@@ -141,10 +114,11 @@ async function run(where, ip, inject) {
   const outside = await run("outside", process.env.PUBLIC_IP || publicIp, inject);
   const home = await run("home", "192.168.1.2", inject);
   console.log(JSON.stringify({ outside, home }));
-  const ok = outside.banner && outside.grafana === true && outside.jellyfin === false && outside.opened === false && !outside.errors.length
-    && outside.tagAtTop === false && outside.tagScrolled === true && outside.tagBack === true
-    && !home.banner && home.grafana === false && home.jellyfin === false && !home.errors.length
-    && home.tagAtTop === false && home.tagScrolled === false;
+  const NOTE = "Only works on the VPN or at home";
+  const ok = !outside.banner && !outside.tag && outside.grafana === true && outside.jellyfin === false && outside.marked >= 1
+    && outside.badge === "⚠ VPN" && outside.badgeStruck && outside.opened === false
+    && outside.note === null && outside.noteAfterTap === NOTE && outside.noteLater === null && !outside.errors.length
+    && !home.banner && !home.tag && home.grafana === false && home.jellyfin === false && home.marked === 0 && home.note === null && !home.errors.length;
   console.log(ok ? "VPN_TILES_OK" : "VPN_TILES_FAIL");
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(String(e).slice(0, 400)); process.exit(1); });
