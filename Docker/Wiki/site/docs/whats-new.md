@@ -2,6 +2,18 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 30 November 2026
+
+**Two new series lists.** **Intriguing shows** (crime, thriller, mystery, drama, sci-fi) and **Horror & thriller series**, 50 well-rated series each, newest first. At the end of **Popular shows** in Jellyfin, and under **Collections & Trending** on the TV and in Moonfin; 🌙 / ⚡ download a whole series. [Popular movies and shows](apps/jellyfin-home.md#what-the-lists-show)
+
+<!-- only: streaming-requesters -->
+**Status on every poster in Requests.** A band at the bottom of each requested poster says where it stands: **✓ In library**, **◐ 3 of 10**, **📅 Out 1 Feb**, **🔍 Searching…**. In Jellyfin? **▶ Play on Jellyfin** opens it (Moonfin on the phone). On the Discover page, **Recent Requests** shows the newest requests first again. [Status on every poster](apps/requests.md#status-on-every-poster)
+<!-- /only -->
+
+**Burnt-in subtitles and logos replaced.** A new download with subtitles or a channel logo burnt into the picture is replaced by itself when a clean version exists. [Burnt-in subtitles and logos](audio-subtitles.md#burnt-in-subtitles-and-logos)
+
+**Fixed:** **Continue watching** showed its heading twice after you removed the last title.
+
 ## 22 November 2026
 
 **Rows by region on the home.** After **Hidden Gems**: Nordic, Spanish-language, French, Swiss & German-language films and series, plus Anime and Japanese, on the Jellyfin website and in Moonfin. New regions appear by themselves once there are 4 titles. [Jellyfin home screen](apps/jellyfin-home.md#rows-top-to-bottom)

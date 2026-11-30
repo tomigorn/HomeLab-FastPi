@@ -36,6 +36,8 @@ The page comes in groups. The wide rows (Studios, Networks, genres) and the colo
 | Top 10 Movies (or Shows) in Switzerland | Netflix's official weekly Top 10 for Switzerland (new every Tuesday) |
 | Netflix, Prime Video, Disney+, Apple TV+, Sky, Play Suisse, Paramount+, blue TV | most popular on that service in Switzerland (TMDB, data by JustWatch) |
 | Action, Comedy, Drama, … | most popular of the genre on those services (Horror and Romance: films only) |
+| Intriguing shows (Spannende Serien) | series only: crime, thriller, mystery, drama, sci-fi & fantasy, IMDb 6.4 or more with at least 5,000 votes, newest first (50) |
+| Horror & thriller series (Horror- & Thriller-Serien) | series only: horror, mystery, thriller, IMDb 6.0 or more with at least 2,000 votes, newest first (50) |
 
 ### The cards
 Every rank is shown; the card says what you can do:
