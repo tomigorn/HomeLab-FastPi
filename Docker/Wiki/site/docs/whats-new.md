@@ -4,9 +4,11 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 30 November 2026
 
+**Pick the seasons you want.** On the Popular pages and the Top 10 rows, 🌙 / ⚡ on a series now asks which seasons: tick one or more, each season counts as 1 of your 10 requests per 7 days. Very long seasons (e.g. 1,000 episodes) come in parts of 25 episodes, each part counts as 1. Films stay one press. On the TV and in Moonfin the season shown on the card is requested, as before. [Requesting from here](apps/jellyfin-home.md#requesting-from-here)
+
 **Series lists on your home.** **Intriguing shows** and **Horror & thriller series** now sit right after **Top 10 Shows** on the Jellyfin home and in Moonfin, with 🌙 / ⚡ like the Top 10. Don't want them? Settings → Home, untick the row. [Home screen](apps/jellyfin-home.md#hide-the-suggestion-rows)
 
-**Two new series lists.** **Intriguing shows** (crime, thriller, mystery, drama, sci-fi) and **Horror & thriller series**, 50 well-rated series each, newest first. At the end of **Popular shows** in Jellyfin, and under **Collections & Trending** on the TV and in Moonfin; 🌙 / ⚡ download a whole series. [Popular movies and shows](apps/jellyfin-home.md#what-the-lists-show)
+**Two new series lists.** **Intriguing shows** (crime, thriller, mystery, drama, sci-fi) and **Horror & thriller series**, 50 well-rated series each, newest first. At the end of **Popular shows** in Jellyfin, and under **Collections & Trending** on the TV and in Moonfin; 🌙 / ⚡ ask which seasons. [Popular movies and shows](apps/jellyfin-home.md#what-the-lists-show)
 
 <!-- only: streaming-requesters -->
 **Status on every poster in Requests.** A band at the bottom of each requested poster says where it stands: **✓ In library**, **◐ 3 of 10**, **📅 Out 1 Feb**, **🔍 Searching…**. In Jellyfin? **▶ Play on Jellyfin** opens it (Moonfin on the phone). On the Discover page, **Recent Requests** shows the newest requests first again. [Status on every poster](apps/requests.md#status-on-every-poster)
