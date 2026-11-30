@@ -6,7 +6,7 @@ services:
 # Navidrome ###############################################
 # #########################################################
   navidrome:
-    image: navidrome/navidrome:0.64.2   # pinned; release notes: github.com/navidrome/navidrome/releases
+    image: navidrome/navidrome:0.65.0   # pinned; release notes: github.com/navidrome/navidrome/releases
     container_name: navidrome
     user: "65062:65062"
     mem_limit: 768m

@@ -9,3 +9,6 @@
 # Navidrome database, cache and cover art (runtime data)
 # ───────────────────────────────
 /data/
+
+# DB backups before an image bump (README "Update and rollback")
+/backups/
