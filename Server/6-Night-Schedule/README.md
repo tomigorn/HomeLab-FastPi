@@ -25,6 +25,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 |---|---|---|
 | 22:05 | `beefy-night-downloads-wake` | wakes beefy for waiting night downloads (`Docker/Beefy-Waker`) |
 | 22:30 | `clamav-hostscan` | whole-host ClamAV, resumable (`Docker/antivirus`) |
+| Sun 00:47 | `version-bump` | newer tags, digest pins, own base images, lockfiles with checks and rollback (`Server/4-Security-Monitoring/auto-updates.md` "Version bumps") |
 | 03:10 | `auto-update` | tiered image updates with rollback (`Docker/_global/UPDATE-RUNBOOK.md`) |
 | 03:35 / 05:15 / 05:25 / 05:28 | `apt-daily` / `apt-daily-upgrade` / `man-db` / `systemd-tmpfiles-clean` | drop-ins in `dropins/` |
 | 03:40 | `security-code-scan` | SBOMs (`Server/4-Security-Monitoring`) |

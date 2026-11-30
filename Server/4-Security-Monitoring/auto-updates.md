@@ -31,7 +31,7 @@
 | `edge-auto` | cloudflared, adguard (owner 2026-10-25) | like auto, check = canary / DNS / public route; failed rollback → OOB page |
 | not listed | LoyaltyCards, LoyaltyCards-Sync; tower has its own updater (HomeLab-Unraid-Tower `docs/updates.md`) | untouched; `test_auto_update.py` fails when a compose project is neither in the conf nor in its `UNMANAGED` list |
 
-Only the digest behind the tag written in the repo moves, so the repo stays the truth: the ref checked is the one compose declares, not the container's own (a container left on `:latest` while compose pins a digest is `drift`, not an update). Version bumps of pinned tags (`v3.15.1` → `v3.16.0`) stay with Cup + the Monday digest: they need a repo edit.
+Only the digest behind the tag written in the repo moves, so the repo stays the truth: the ref checked is the one compose declares, not the container's own (a container left on `:latest` while compose pins a digest is `drift`, not an update). Version bumps of pinned tags (`v3.15.1` → `v3.16.0`) need a repo edit: the weekly version bump (below) does them.
 
 ## Local builds (rebuild-local)
 
@@ -48,7 +48,26 @@ Only the digest behind the tag written in the repo moves, so the repo stays the 
 | Test | `python3 Docker/_global/scripts/test_rebuild_local.py` |
 | beefy | same script, own list `Docker/_global/rebuild-local.conf` in the beefy repo, timer 04:27 in the maintenance window (Mon Antivirus, Fri Subtitle-Translate = libretranslate-local, Sat Jellyfin); Seerr and FlareSolverr keep their own rebuild timers; results come to fastpi as `rebuild_local_beefy.prom` (security-av pull 04:20, so the next morning) |
 | Updates shown | Cup cannot check a local image: `security_scan.py cup` (subject `localbase-<host>`, fastpi + beefy) checks each local build's Dockerfile bases against their registry: `base` = a pinned base tag points to a new digest (the next weekly rebuild moves it), `upstream` = a newer `X.Y.Z` release of a versioned base (e.g. `libretranslate/libretranslate:v1.9.6` → v1.9.7). Dashboard Updates: 'Images to update', columns base / upstream, rows 'base image update' / 'upstream release'; Monday digest lists them |
-| Not covered | LoyaltyCards-Sync (parked); pinned version bumps (`erikvl87/languagetool:6.8` → 6.9, `v1.9.6` → v1.9.7) stay manual: shown as `upstream` |
+| Not covered | LoyaltyCards-Sync (parked). Newer base tags (`rust:1.91-alpine` → 1.92) and lockfiles: the weekly version bump (below) |
+
+## Version bumps (weekly)
+
+| | |
+|---|---|
+| What | `auto_update.py --bump` (code in `scripts/version_bump.py`): newer version tags in `Docker/*/docker-compose.yaml` (literal, `${VAR:-default}`, or `.env` + `.env.example`), moved digest pins (`tag@sha256:…`), newer base tags in the Dockerfiles of `rebuild-local.conf`, lockfiles (`Cargo.lock`, `package-lock.json`, `uv.lock`) in those build contexts |
+| Newer | same tag shape (digits replaced: `vN.N.N`, `N.N-alpine`, `N.N.N.N-lsN`), no pre-releases |
+| Release age | `BUMP_MIN_AGE_DAYS` (3): image created date (newest tag first, at most 3 probed); a moved digest pin counts from when the tool first saw it; lockfiles use the tools' own gates: cargo `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE` (cargo 1.100+), npm `--min-release-age` (npm 11.10+), uv `--exclude-newer "3 days"` (uv 0.9.17+); an older tool fails that lockfile, nothing changes |
+| Applied | compose bump of an `auto` row, same major: snapshot, edit, `update-project.sh pull` (backups, checks, post-update check, rollback) → commit (compose file or `.env.example`, never pushed). Own build (base tag, lockfile), same major, this repo: edit, `rebuild_local.py <project>` (build, tests, recreate, checks, rollback) → commit |
+| Prepared only | edge (Traefik, Authentik, CrowdSec, AdGuard, cloudflared, WireGuard; tiers `edge`, `edge-auto`), `notify` rows, projects not in `auto-update.conf`, other repos (Stonks): logged and in the metric with the file and line to edit |
+| Reported only | a major version (`result="major"`) |
+| Failure | files back, the bump held back until a newer version appears (`/var/lib/version-bump/state.json`), Telegram (`oob-alert.sh`); a file with uncommitted changes is left alone (`dirty`) |
+| When | fastpi Sun 00:47 (`version-bump.timer`; waits up to 1 h for a running rebuild-local; no apply starts after `BUMP_DEADLINE` 02:30); beefy Sun 04:27 in the maintenance window |
+| Metric | `version_bump_result{project,kind,name,from,to,age_days,result}` in `version_bump.prom` (not in the digest yet) |
+| Registries | tag lists with `skopeo list-tags` (Docker Hub anonymous: skopeo cannot use the docker CLI's login, `--no-creds` fallback), age and digest with `docker buildx imagetools inspect`; Docker Hub's anonymous pull limit is shared by fastpi and beefy (one IP): one weekly run per host is far below it, repeated dry runs are not. A registry that does not answer = `error`, nothing changes. beefy builds the lockfiles with `BUMP_BUILD_NETWORK=host` (bridge builds have no DNS there) |
+| Dry run | `python3 Docker/_global/scripts/auto_update.py --bump --dry-run [project]`: lists every bump with its age and what would happen; lockfile updates run in a throwaway build, the repo is not touched |
+| Install | `sudo install -m 0644 Docker/_global/systemd/version-bump.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now version-bump.timer` (needs `skopeo`) |
+| Pause | `sudo systemctl disable --now version-bump.timer` |
+| Test | `python3 Docker/_global/scripts/test_version_bump.py` |
 
 ## Switches
 
@@ -143,4 +162,4 @@ Same `auto_update.py`, `test_auto_update.py`, `update-project.sh`, `test_update_
 ## Not covered yet
 
 - Auto rows without a customization check yet (`post-update.d`): M4b-Merge-Dashboard, DDNS, sbb-easyride-taxreport (`NO_CHECK_YET` in the test); they roll back on the `CHECK` command only.
-- Pinned version bumps: Cup + Monday digest, by hand.
+- Version bumps: the weekly bump's results are not in the 19:00 / Monday digest yet (`version_bump.prom` only).
