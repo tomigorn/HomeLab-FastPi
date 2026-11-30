@@ -62,3 +62,22 @@ groups:
             nextcloud-no-user-agent / nextcloud-scanner-paths routers in
             Traefik/traefik/dynamic/nextcloud.yml - without them scanners wake
             tower ~20x a day.
+
+      # tower up 6 h since its own boot (tower_boot_time_seconds, so a Prometheus restart cannot fire it early) with a fresh idle-shutdown verdict (< 15 min,
+      # pulled by Tower-Waker scripts/tower-idle-pull.sh). Names what keeps it awake from tower_idle_busy{reason}. INFO: daily digest only.
+      - alert: TowerAwakeLong
+        expr: |-
+          probe_success{job="blackbox-tower"} == 1
+            and on() (time() - tower_boot_time_seconds >= 6 * 3600)
+            and on() (time() - tower_idle_updated_timestamp_seconds < 900)
+        labels:
+          severity: warning
+          notify: digest
+        annotations:
+          summary: "tower has been awake for 6 h"
+          awake_by: |-
+            {{ range query `tower_idle_busy == 1` | sortByLabel "reason" }}• {{ .Labels.reason | html }}
+            {{ end }}
+          description: >-
+            tower has been up for 6 hours or more since its last boot. Kept awake by:{{ range query `tower_idle_busy == 1` | sortByLabel "reason" }} {{ .Labels.reason | html }}{{ end }}.
+            Check on tower: <code>grep idle-shutdown /var/log/syslog | tail</code> (ssh tower-direct); inhibit = /boot/config/no-autoshutdown is left over.

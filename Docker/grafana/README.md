@@ -153,6 +153,7 @@ blackbox jobs in `prometheus/prometheus.yml`, rules in `prometheus/rules/public-
 |---|---|
 | `BeefyWakeLoop` | > 60 up/down changes in 24 h (planned wakes give 7-41), holds 6 h after it drops below; one message per episode |
 | `BeefyAwakeLong` | up 6 h since beefy's own boot time (`beefy_boot_time_seconds`, so a Prometheus restart cannot fire it early) with fresh idle metrics (< 15 min) (warning). Not new between 03:58 and 04:45 local; one already firing carries on. No message of its own since 2026-11-25 (INFO, see Alert routing): listed in the 19:00 daily digest with the hours awake per day. Says what keeps it awake from `beefy_idle_busy{reason}` / `beefy_idle_info{detail}`: the idle watcher on beefy writes them, `Server/4-Security-Monitoring/beefy-idle-pull.timer` copies them every 5 min to `beefy_idle.prom` (removed while beefy is down) |
+| `TowerAwakeLong` | up 6 h since tower's own boot (`tower_boot_time_seconds`) with a fresh idle-shutdown verdict (< 15 min) (warning, `notify: digest`: 19:00 digest only). Names what keeps it awake from `tower_idle_busy{reason}`: tower's `idle-shutdown` User Script writes `/var/local/tower-idle.prom` every 5 min, `Tower-Waker/scripts/tower-idle-pull.timer` copies it 2.5 min later to `tower_idle.prom` (removed while tower is down) |
 
 ## Jellyfin Popular movies and shows
 
@@ -328,7 +329,7 @@ sudo systemctl start library-exporter.service && cat /var/lib/node-exporter/text
 | `ContainerDown` of traefik, cloudflared, crowdsec, adguard*, authentik* | Telegram + email, no resolved | at once, any time |
 | Intrusion signs: `SshLoginOutsideLan` (unknown source), `SshLoginUnexpectedUser`, `SecurityFileChanged`, `BeefyBackupSnapshotInFuture` | Telegram + email, no resolved | at once, any time (never muted) |
 | `PlugSwitchedUnexpectedly`, `ServerPowerLost` (POSTed by Home Assistant, `Home-Assistant/config/packages/plug_watch.yaml`) | `telegram-power` (layout `tg.power`), no resolved | at once, any time, one message per event (label `at`) |
-| `BeefyWakeFailed` 🆘 (critical), `BeefyWakeRecovered` ✅ (info) (POSTed by Beefy-Waker, `Beefy-Waker/app/recovery.py`) | `telegram-power` (layout `tg.power`), no resolved | at once, any time, one message per event (label `at`) |
+| `BeefyWakeFailed` 🆘 (critical), `BeefyWakeRecovered` ✅ (info) (POSTed by Beefy-Waker, `Beefy-Waker/app/recovery.py`); `TowerWakeFailed` 🆘 (critical, label `reason` `no_boot`/`service_down`, once per 6 h), `TowerWakeRecovered` ✅ (info) (POSTed by Tower-Waker, `Tower-Waker/rust/src/alert.rs`, no power-cycle) | `telegram-power` (layout `tg.power`), no resolved | at once, any time, one message per event (label `at`) |
 | `AlertingHeartbeat` | email | every 28 days |
 | `DeadMansSwitch` | healthchecks.io webhook (it alerts by Telegram + email) | every 4 min |
 | other warnings | Telegram, no resolved | at once, muted 22:00-07:00, once per episode (the digest lists it daily while it lasts) |
