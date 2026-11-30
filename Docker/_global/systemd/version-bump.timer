@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly version bump, Sunday 00:47 (after Saturday's 23:23 rebuilds, done before the 03:10 auto-update)
+
+[Timer]
+OnCalendar=Sun *-*-* 00:47:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target
