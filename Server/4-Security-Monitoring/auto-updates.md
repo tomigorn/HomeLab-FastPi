@@ -17,6 +17,7 @@
 | shared tags (end of every run) | after the updates | containers left on the old image of a tag another project pulled: recreated via `update-project.sh <dir> recreate` for `auto`/`edge-auto` rows (same deadline, `MAX_APPLY`, resource floor, major-jump hold), else logged; `container_image_stale.prom` → `ContainerImageStale` (`grafana/prometheus/rules/image-drift.yml`); details `Docker/_global/scripts/README.md` "Shared tags" | **enabled** |
 | `AutoUpdateRollbackFailed` | at once | email + Telegram; the script also pages via `oob-alert.sh` (bypasses the edge) | **enabled** |
 | unattended-upgrades + `os-update-report.sh` | fastpi 05:15, beefy 04:34 | all origins except the Docker engine, majors pinned, needrestart for an allowlist, report → digest; see [OS packages](#os-packages) | **enabled** |
+| tower: `tower-update.timer` (fastpi user timer, repo HomeLab-Unraid-Tower `bin/tower-update.sh`) | hourly 22:41–05:41, once a day while tower is awake | plugins + Cup agent images (24 h cool-down, check, rollback), Nextcloud and Unraid OS reported; results `auto_update_result{host="tower"}` → same digest section; tower is left out of `AutoUpdateNotRunning` (it sleeps for days) | **enabled** |
 | `crowdsec-autoupdate.timer` | 05:07 | CrowdSec engine patch/minor + hub, own verify/rollback | existed |
 
 ## Tiers (`Docker/_global/auto-update.conf`)
@@ -28,7 +29,7 @@
 | `notify`, custom builds | Avatar-Picker, M4b-Auto-Merge, BackdropCarousel, Stonks, LanguageTool/Raspi | never pulled (`build:` or a local tag): reported as `local_build` (quiet); rebuilt weekly by `rebuild-local`, see "Local builds" |
 | `edge` | Authentik (backs up `authentik_database-pg18`), Traefik, WireguardVPN (backs up `./wg-easy-v15`), CrowdSec (backs up both volumes; engine/hub also by `crowdsec-autoupdate`), Beefy-Waker, Tower-Waker | like notify (machine.md: owner's yes) |
 | `edge-auto` | cloudflared, adguard (owner 2026-10-25) | like auto, check = canary / DNS / public route; failed rollback → OOB page |
-| not listed | LoyaltyCards, LoyaltyCards-Sync, tower | untouched; `test_auto_update.py` fails when a compose project is neither in the conf nor in its `UNMANAGED` list |
+| not listed | LoyaltyCards, LoyaltyCards-Sync; tower has its own updater (HomeLab-Unraid-Tower `docs/updates.md`) | untouched; `test_auto_update.py` fails when a compose project is neither in the conf nor in its `UNMANAGED` list |
 
 Only the digest behind the tag written in the repo moves, so the repo stays the truth: the ref checked is the one compose declares, not the container's own (a container left on `:latest` while compose pins a digest is `drift`, not an update). Version bumps of pinned tags (`v3.15.1` → `v3.16.0`) stay with Cup + the Monday digest: they need a repo edit.
 
