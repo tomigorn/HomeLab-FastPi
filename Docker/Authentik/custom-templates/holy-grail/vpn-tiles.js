@@ -18,11 +18,14 @@
     "[part=\"row\"][" + MARK + "]{position:relative}" +
     ".hg-vpn-veil{position:absolute;inset:0;z-index:3;pointer-events:none;background-color:rgba(226,229,235,.8);background-image:" + LINE + "}" +
     ":host([theme=\"dark\"]) .hg-vpn-veil{background-color:rgba(13,21,36,.8)}" +
+    "[" + MARK + "] [part=\"card-title\"],[" + MARK + "] [part=\"row-title\"]{position:relative;z-index:4;color:#4f596b!important}" +
+    ":host([theme=\"dark\"]) [" + MARK + "] [part=\"card-title\"],:host([theme=\"dark\"]) [" + MARK + "] [part=\"row-title\"]{color:#b4bdcc!important}" +
     ".hg-vpn-badge{position:absolute;top:6px;left:6px;z-index:4;font-size:12px;font-weight:700;line-height:18px;padding:0 6px;color:#ffe7a3;background-color:#3a2d0c;border:1px solid #e9b949;border-radius:6px;pointer-events:none}" +
     "[part=\"row\"] .hg-vpn-badge{top:50%;left:auto;right:48px;transform:translateY(-50%)}" +
     ".hg-vpn-badge s{text-decoration-thickness:2px}" +
     ".hg-vpn-note{position:absolute;left:50%;top:50%;z-index:5;display:none;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;transform:translate(-50%,-50%);padding:6px 10px;font-size:13px;font-weight:600;line-height:18px;text-align:center;color:#ffe7a3;background-color:#3a2d0c;border:1px solid #e9b949;border-radius:6px;pointer-events:none}" +
-    ".hg-vpn-note.hg-show{display:block}";
+    ".hg-vpn-note.hg-show{display:block}" +
+    ".hg-vpn-note.hg-show~.hg-vpn-badge{visibility:hidden}";
 
   function isLocalOnly(href) {
     var host;
@@ -86,8 +89,8 @@
         note.className = "hg-vpn-note";
         note.setAttribute("role", "status");
         card.appendChild(veil);
-        card.appendChild(badge);
         card.appendChild(note);
+        card.appendChild(badge);
       }
       if (link) {
         link.setAttribute("aria-disabled", "true");
