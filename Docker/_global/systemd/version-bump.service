@@ -1,0 +1,24 @@
+[Unit]
+Description=Weekly version bump: tags, digest pins, own base images, lockfiles, with tests, checks and rollback (Docker/_global/scripts/version_bump.py)
+Documentation=file:///home/pi/Projects/Server/4-Security-Monitoring/auto-updates.md
+After=network-online.target docker.service rebuild-local.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+Group=pi
+SupplementaryGroups=docker
+StateDirectory=version-bump
+Environment=HOME=/home/pi
+Environment=BUMP_MIN_AGE_DAYS=3
+Environment=BUMP_DEADLINE=02:30
+Environment=BUMP_BUILD_LOCK=/home/pi/.cache/claude-work/rust-build.lock
+ExecStart=/usr/bin/python3 /home/pi/Projects/Docker/_global/scripts/auto_update.py --bump
+# waits up to 1 h for a running rebuild-local, then registry checks, lockfile builds and a few update-project / rebuild_local runs
+TimeoutStartSec=4h
+Nice=10
+IOSchedulingClass=idle
+# Edits and commits the repo, builds and drives docker, which is root-equivalent anyway: no ProtectHome.
+NoNewPrivileges=true
+PrivateTmp=true

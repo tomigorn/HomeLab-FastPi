@@ -612,6 +612,15 @@ def test_a_timeout_in_one_row_still_saves_state_and_metrics():
     assert 'project="P2"' in prom, prom
 
 
+def test_bump_flag_hands_over_to_version_bump():
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = auto_update.main(["--bump", "--help"])
+    assert rc == 0 and "Weekly version bump" in out.getvalue(), out.getvalue()
+
+
 if __name__ == "__main__":
     import traceback
     fns = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
