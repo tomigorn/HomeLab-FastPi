@@ -16,7 +16,7 @@
 | drift (every row, before its update check) | during the run | a container whose image ref (or, for a digest pin, image id) differs from what the compose file declares (`docker compose config`, with `.env`): result `drift` (🔁 recreate needed, with the `SERVICES=… update-project.sh <dir> recreate` command), never `available`/`updated`; no registry check for it. `auto`/`edge-auto` rows recreate it through `update-project.sh` (checks, rollback; result `recreated` ♻️, same deadline, `MAX_APPLY`, resource floor); a rolled-back drift recreate is not retried (state `drift_bad`); `notify`/`edge` rows only report | **enabled** |
 | shared tags (end of every run) | after the updates | containers left on the old image of a tag another project pulled: recreated via `update-project.sh <dir> recreate` for `auto`/`edge-auto` rows (same deadline, `MAX_APPLY`, resource floor, major-jump hold), else logged; `container_image_stale.prom` → `ContainerImageStale` (`grafana/prometheus/rules/image-drift.yml`); details `Docker/_global/scripts/README.md` "Shared tags" | **enabled** |
 | `AutoUpdateRollbackFailed` | at once | email + Telegram; the script also pages via `oob-alert.sh` (bypasses the edge) | **enabled** |
-| unattended-upgrades | daily (apt timers) | Debian + Debian-Security only, no reboot | existed |
+| unattended-upgrades + `os-update-report.sh` | fastpi 05:15, beefy 04:34 | all origins except the Docker engine, majors pinned, needrestart for an allowlist, report → digest; see [OS packages](#os-packages) | **enabled** |
 | `crowdsec-autoupdate.timer` | 05:07 | CrowdSec engine patch/minor + hub, own verify/rollback | existed |
 
 ## Tiers (`Docker/_global/auto-update.conf`)
@@ -97,17 +97,32 @@ A tag in the code is not a version: `:latest` / `:stable` resolve to whatever th
 
 ## OS packages
 
-| Host | Now | Recommendation |
+| | fastpi (Debian 13) | beefy (Ubuntu 26.04) |
 |---|---|---|
-| fastpi (Debian 13 trixie, since 2026-10-25) | unattended-upgrades on, Debian + Debian-Security + Raspberry Pi archive (installed 2026-10-25, `/etc/apt/apt.conf.d/52unattended-upgrades-local`), no reboot | a new kernel/firmware waits for the next attended reboot; keep Docker/HashiCorp/OpenTofu manual |
-| beefy | unattended-upgrades installed (Debian/Ubuntu defaults) | review in the beefy repo |
+| Origins | Debian, -security, -updates, Raspberry Pi archive (kernel, firmware), Docker, HashiCorp, OpenTofu, CISOfy | Ubuntu, -security, -updates, ESM, Docker, CISOfy |
+| Never unattended | Docker engine (`docker-ce`, `docker-ce-rootless-extras`, `containerd.io`, blacklisted): its upgrade restarts the daemon, on fastpi with it the edge | same (restarts every container) |
+| Majors | `homelab-hold-majors.pref` pins Docker, compose, buildx, containerd, tofu, Lynis to their major (u-u respects the pin, tested 2026-11-30); a newer one is reported | same file |
+| Services | `needrestart` restarts only an allowlist of stateless host daemons (ssh, cron, exim4, journald, udevd, …); Docker, containerd, network, own units and running jobs are reported | same |
+| Kernel | installs, never reboots: reported (`OsRebootPending`), reboot attended | nightly power-off activates it; `kernel-reboot.timer` 04:40 reboots when the flag is older than 12 h (beefy did not power off since), nobody streams (Jellyfin sessions), no keep-awake hold and no window job runs; else deferred to the next night |
+| After each run | `os-update-report.sh` (ExecStopPost of `apt-daily-upgrade.service`, also on failure): `dpkg --audit`, Docker client check (`docker`, `compose`, `buildx`) → on failure downgrade to the old version + `apt-mark hold`; writes `os_updates.prom` | same script (`/usr/local/sbin/os-update-report`), file `/var/lib/os-updates/os_updates.prom`, copied by `beefy-idle-pull` |
+| Release upgrade (trixie → forky, 26.04 → 28.04) | attended | attended |
 
-Install the prepared file (attended, does not run apt):
+Alerts (`Docker/grafana/prometheus/rules/os-updates.yml`):
 
-```bash
-sudo install -m 0644 Server/4-Security-Monitoring/apt/52unattended-upgrades-local /etc/apt/apt.conf.d/
-sudo unattended-upgrade --dry-run --debug 2>&1 | grep -i 'allowed origins'
-```
+| Alert | Route |
+|---|---|
+| `OsUpdateFailed` (run failed, dpkg half-configured, Docker client rolled back) | Telegram (warning, once, muted at night) |
+| `OsUpdatesInstalled`, `OsUpdateWaiting` (engine / major / other), `OsRebootPending`, `OsServicesRestartPending`, `OsUpdateReportStale` | 19:00 digest only |
+
+| Action | Command |
+|---|---|
+| Install / update (fastpi) | `Server/4-Security-Monitoring/apt/install.sh` (backs up the replaced files to `/var/backups/os-updates/<date>/`) |
+| Dry run | `apt/install.sh --check` (= `sudo unattended-upgrade --dry-run --debug`) |
+| Test | `bash apt/test_os_update_report.sh` |
+| Docker engine by hand | `sudo apt-get install docker-ce docker-ce-rootless-extras containerd.io`; fastpi afterwards: restart the containers that mount docker.sock (Security README) |
+| New major | upgrade by hand, then raise its pattern in `apt/homelab-hold-majors.pref` and re-run install (beefy repo copy too) |
+| Rollback | restore `/var/backups/os-updates/<date>/etc/…`, `sudo rm /etc/apt/preferences.d/homelab-hold-majors.pref /etc/needrestart/conf.d/50-homelab.conf /etc/systemd/system/apt-daily-upgrade.service.d/os-update-report.conf && sudo systemctl daemon-reload` |
+| beefy | its repo `Server/11-OS-Updates.md`; `os-update-report.sh` and its test are verbatim copies of `apt/` here (change here, test, copy) |
 
 ## beefy
 

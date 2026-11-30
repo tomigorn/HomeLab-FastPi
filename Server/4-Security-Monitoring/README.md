@@ -275,20 +275,9 @@ Trivy runs as `TRIVY_IMAGE` in `security_scan.py` (tag + multi-arch index digest
 - **No real-time intrusion detection.** rkhunter, chkrootkit and Lynis run weekly on fastpi and beefy (not tower: Unraid has no apt). Nothing watches continuously: no auditd or AIDE.
 - **beefy and tower are only read when awake.** beefy is up 03:55 to about 04:45 (maintenance wake, then the window hold, then its idle watcher), so everything reading beefy runs between 04:00 and 04:45 (window: Server/6-Night-Schedule). When it is missed, its subjects go stale (`SecurityScanStale`: 48 h daily, 14 d for weekly subjects and Cup). tower subjects (and `ClamavScanStale` for tower) count only after tower was awake for a whole scan slot in the last 24 h (`tower:awake_for_scan`: 03:55-04:15 for logins/patches, 04:55-05:59 for av) and still have no result for 26 h, so a sleeping tower is silent.
 
-## unattended-upgrades covers less than it looks like
+## unattended-upgrades: what it covers
 
-Prepared, not installed: `apt/52unattended-upgrades-local` adds the Raspberry Pi archive (see [auto-updates.md](auto-updates.md#os-packages)).
-
-Installed on both hosts, but its allowed origins are Debian/Debian-Security
-only. fastpi also pulls from **Docker**, Raspberry Pi Foundation, Artifactory and
-packagecloud/OpenTofu, and **none of those are auto-upgraded**.
-
-This is deliberate: upgrading `docker-ce` restarts the Docker daemon and with it
-every container on the host, which is not something to do unattended at 06:30.
-The gap is covered by measurement rather than automation — `apt list
---upgradable` counts *all* origins, so `security_pending_updates` includes the
-packages unattended-upgrades will never touch, and `PendingSecurityUpdates`
-fires if they sit for three days. Auto-patch what is safe; alert on the rest.
+Since 2026-11-30 all origins on both hosts, except the Docker engine (blacklisted: its upgrade restarts the daemon and every container, on fastpi the edge too), with majors pinned and a report into the digest: [auto-updates.md](auto-updates.md#os-packages), files in `apt/`. `PendingSecurityUpdates` still counts every upgradable package, so a Docker engine release left for three days shows there too.
 
 **Upgrading `docker-ce` by hand on fastpi:** `live-restore` keeps the containers running across the daemon restart, but the ones that bind-mount `docker.sock` keep the old, dead socket: the socket proxies answer 503 (telegraf, Cup, Trivy, autoheal, Portainer). Afterwards restart them (2026-11-24):
 `docker restart $(docker ps -q --filter volume=/var/run/docker.sock)`
@@ -349,14 +338,14 @@ option — an `auth.log` on disk is required.
 | `security-scan.{service,timer}` | daily 04:05: secrets, patches (incl. tower Unraid), logins, cup |
 | `security-av.{service,timer}` | daily 04:20 (beefy) + 05:40 + 05:50: av (with avhits), media, updates |
 | `security-av-hits.{service,timer}` | every 15 min: avhits |
-| `beefy-idle-pull.{sh,service,timer}` | every 5 min: copies beefy's `/run/beefy-idle.prom` (idle-watcher reasons) to `beefy_idle.prom`, removes it when beefy is down; feeds `BeefyAwakeLong`. Also copies beefy's weekly database restore test result (`/var/lib/beefy-restore-test/restore-test.prom` -> `beefy_restore_test.prom`, `db_restore_test_*`, kept while beefy sleeps, host label required, no HELP/TYPE). Also copies beefy's queue-watchdog digest events (`~/.local/state/movie-downloads/watchdog-digest.prom`) to `beefy_watchdog.prom`, kept while beefy sleeps, for the daily digest. Also copies `storage.prom` -> `beefy_storage.prom` and the mover's `/var/lib/beefy-mover/mover.prom` -> `beefy_mover.prom` (same keep-while-asleep rule; feed the `Beefy*Filling/Full` and `BeefyMover*` alerts). Same rule for `/var/lib/smart-exporter/smart_beefy.prom` -> `smart_beefy.prom` (SMART alerts), `~/.local/state/movie-downloads/media-metrics.prom` -> `beefy_media.prom` (requests, downloads, indexers, `beefy_retention_*`, `beefy_library_*` for dashboard `storage`) and, once the popular job writes it, `~/.local/state/jellyfin-popular.prom` -> `beefy_jellyfin_popular.prom` and `~/.local/state/jellyfin-playback/playback.prom` -> `beefy_playback.prom` (`JellyfinPlayback*` alerts, dashboard `homelab-morning`, `Docker/grafana/README.md`). Also `~/.local/state/job-heartbeat/job_heartbeat.prom` -> `job_heartbeat_beefy.prom` (beefy's per-timer heartbeat, `systemd_job_*` / `systemd_unit_failed` for `JobHeartbeatStale` and `SystemdUnitFailed`; removed while beefy sleeps like the idle file, host label required, no HELP/TYPE; `Docker/grafana/README.md` "Job heartbeat"). Also `~/.local/state/repo-drift/drift.prom` -> `repo_drift_beefy.prom` (`drift_*`, repo-vs-live counts, kept while beefy sleeps, host label required, no HELP/TYPE; `Docker/_global/scripts/README.md` "repo-drift"). Every copy is validated (at most 256 KiB, only that file's metric names, any `host` label must be `beefy`, `smart_*`/`indexer_*` need `host="beefy"`, no HELP/TYPE for them); one bad line rejects the file and the old copy stays. Test: `./test_beefy_idle_pull.sh` |
+| `beefy-idle-pull.{sh,service,timer}` | every 5 min: copies beefy's `/var/lib/os-updates/os_updates.prom` -> `os_updates_beefy.prom` (`os_updates_*`, host label required, no HELP/TYPE, kept while beefy sleeps) and `/run/beefy-idle.prom` (idle-watcher reasons) to `beefy_idle.prom`, removes it when beefy is down; feeds `BeefyAwakeLong`. Also copies beefy's weekly database restore test result (`/var/lib/beefy-restore-test/restore-test.prom` -> `beefy_restore_test.prom`, `db_restore_test_*`, kept while beefy sleeps, host label required, no HELP/TYPE). Also copies beefy's queue-watchdog digest events (`~/.local/state/movie-downloads/watchdog-digest.prom`) to `beefy_watchdog.prom`, kept while beefy sleeps, for the daily digest. Also copies `storage.prom` -> `beefy_storage.prom` and the mover's `/var/lib/beefy-mover/mover.prom` -> `beefy_mover.prom` (same keep-while-asleep rule; feed the `Beefy*Filling/Full` and `BeefyMover*` alerts). Same rule for `/var/lib/smart-exporter/smart_beefy.prom` -> `smart_beefy.prom` (SMART alerts), `~/.local/state/movie-downloads/media-metrics.prom` -> `beefy_media.prom` (requests, downloads, indexers, `beefy_retention_*`, `beefy_library_*` for dashboard `storage`) and, once the popular job writes it, `~/.local/state/jellyfin-popular.prom` -> `beefy_jellyfin_popular.prom` and `~/.local/state/jellyfin-playback/playback.prom` -> `beefy_playback.prom` (`JellyfinPlayback*` alerts, dashboard `homelab-morning`, `Docker/grafana/README.md`). Also `~/.local/state/job-heartbeat/job_heartbeat.prom` -> `job_heartbeat_beefy.prom` (beefy's per-timer heartbeat, `systemd_job_*` / `systemd_unit_failed` for `JobHeartbeatStale` and `SystemdUnitFailed`; removed while beefy sleeps like the idle file, host label required, no HELP/TYPE; `Docker/grafana/README.md` "Job heartbeat"). Also `~/.local/state/repo-drift/drift.prom` -> `repo_drift_beefy.prom` (`drift_*`, repo-vs-live counts, kept while beefy sleeps, host label required, no HELP/TYPE; `Docker/_global/scripts/README.md` "repo-drift"). Every copy is validated (at most 256 KiB, only that file's metric names, any `host` label must be `beefy`, `smart_*`/`indexer_*` need `host="beefy"`, no HELP/TYPE for them); one bad line rejects the file and the old copy stays. Test: `./test_beefy_idle_pull.sh` |
 | `~/.ssh/config` `beefy-direct`, `tower-direct` (not in git) | same hosts without the WoL `Match` block; scans use them so an asleep host stays asleep. Plain `beefy` (may wake) only inside 04:00–04:30 (`BEEFY_WAKE_WINDOW`) |
 | `security-image-scan.{service,timer}` | daily 04:10: images |
 | `security-code-scan.{service,timer}` | daily 03:40: code |
 | `security-dt.{service,timer}` | daily 04:02: dt |
 | `../../Docker/_global/systemd/auto-update.{service,timer}` | daily 03:10: `auto_update.py` (installed by `install.sh`) |
 | `auto-updates.md` | auto-update tiers, switches, risks, costs |
-| `apt/52unattended-upgrades-local` | prepared unattended-upgrades addition |
+| `apt/` | unattended-upgrades origins + blacklist, major pins, needrestart allowlist, `os-update-report.sh` (+ test, drop-in), `install.sh` ([auto-updates.md](auto-updates.md#os-packages)) |
 | `security-audit.{service,timer}` | weekly Sun 04:05: audit (beefy first) |
 | `install.sh` | idempotent installer |
 | `install-audit-tools.sh` | rkhunter, chkrootkit, Lynis (CISOfy repo), rkhunter baseline |
@@ -379,9 +368,10 @@ Reports written for the alerts to point at, in `/var/lib/security-scan/`:
 ```bash
 python3 test_security_scan.py
 bash test_gitleaks_config.sh
+bash apt/test_os_update_report.sh
 python3 ../../Docker/_global/scripts/test_auto_update.py
 systemctl list-timers 'security-*' auto-update.timer
 docker exec prometheus wget -qO- http://node-exporter:9100/metrics | grep -E '^(security|clamav)_'
 docker exec prometheus wget -qO- http://node-exporter:9100/metrics | grep '^node_textfile_scrape_error'   # must be 0
-cd ../../Docker/grafana/prometheus && docker run --rm --entrypoint promtool -v "$PWD":/w -w /w/tests prom/prometheus:latest test rules antivirus_test.yml security_test.yml auto-updates_test.yml weekly-digest_test.yml weekly-digest-dst_test.yml
+cd ../../Docker/grafana/prometheus && docker run --rm --entrypoint promtool -v "$PWD":/w -w /w/tests prom/prometheus:latest test rules antivirus_test.yml security_test.yml auto-updates_test.yml os-updates_test.yml weekly-digest_test.yml weekly-digest-dst_test.yml
 ```

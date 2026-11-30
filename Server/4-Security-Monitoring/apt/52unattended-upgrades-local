@@ -1,8 +1,18 @@
-// Installed 2026-10-25 as /etc/apt/apt.conf.d/52unattended-upgrades-local. Adds the Raspberry Pi Foundation archive (kernel, firmware, raspi tools) to the Debian + Debian-Security origins of 50unattended-upgrades.
-// Docker, HashiCorp, OpenTofu, CISOfy stay manual: a docker-ce upgrade restarts the daemon. No automatic reboot: fastpi must never reboot unattended; a new kernel waits for the next attended reboot.
-// Install: see Server/4-Security-Monitoring/auto-updates.md "OS packages".
+// /etc/apt/apt.conf.d/52unattended-upgrades-local (fastpi). Adds to the Debian + Debian-Security origins of 50unattended-upgrades: Debian stable-updates, the Raspberry Pi archive (kernel, firmware), Docker (client tools), HashiCorp, OpenTofu, CISOfy.
+// The Docker engine (docker-ce, containerd.io) stays attended: its upgrade restarts the daemon and with it the edge. Majors are held by homelab-hold-majors.pref. No automatic reboot: fastpi never reboots unattended; a new kernel is reported in the digest.
+// Install and docs: Server/4-Security-Monitoring/auto-updates.md "OS packages".
 Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-updates,label=Debian";
         "origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation";
+        "origin=Docker,archive=${distro_codename},label=Docker CE";
+        "origin=Artifactory,codename=${distro_codename},label=Artifactory";
+        "origin=packagecloud.io/opentofu/tofu,codename=any,label=tofu";
+        "origin=CISOfy,codename=stable";
+};
+Unattended-Upgrade::Package-Blacklist {
+        "docker-ce$";
+        "docker-ce-rootless-extras$";
+        "containerd\.io$";
 };
 Unattended-Upgrade::Automatic-Reboot "false";
 Unattended-Upgrade::Remove-Unused-Dependencies "false";
