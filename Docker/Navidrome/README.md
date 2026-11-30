@@ -51,7 +51,7 @@ Deleting the player under Settings → Players does not revoke the token (tokens
 | Navidrome | `https://music.holy-grail.ch/` |
 | Feishin (nicer player, `Docker/Feishin`) | `https://music.holy-grail.ch/feishin/` (first time: Holy Grail username + any text as password) |
 
-Phone browser → "Add to home screen" for an app icon; playback goes on with the screen locked. Subsonic apps (Symfonium, Amperfy, …) can't log in: no app passwords, `/rest` without a Holy Grail session gets the login redirect. Removing a user from `music-users` stops new logins at once; a session already open keeps working until it expires (up to 24 h).
+Phone browser → "Add to home screen" for an app icon; playback goes on with the screen locked. Subsonic apps (Symfonium, Amperfy, …) can't log in: no app passwords, `/rest` without a Holy Grail session gets the login redirect. Removing a user from `music-users` stops new logins at once; a session already open keeps working until it expires (up to 1 h, `music-proxy` in Authentik; re-login is silent while the Holy Grail login lives).
 
 ## Operate
 | Task | Command (fastpi, `~/Projects/Docker`) |

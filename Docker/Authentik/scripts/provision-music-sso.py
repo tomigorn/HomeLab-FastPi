@@ -1,4 +1,4 @@
-# Idempotent Authentik setup for Navidrome (music.holy-grail.ch): forward auth, group music-users. Browser only: Basic auth (app passwords) is not intercepted, so /rest without a Holy Grail session gets the login redirect.
+# Idempotent Authentik setup for Navidrome (music.holy-grail.ch): forward auth, group music-users, web session 1 h (as session-ttl.sh). Browser only: Basic auth (app passwords) is not intercepted, so /rest without a Holy Grail session gets the login redirect.
 #   cd Docker/Authentik && docker compose exec -T server ak shell < scripts/provision-music-sso.py
 # Delete the leftover PoC canary app password: -e CANARY_TOKEN=remove. Remove everything: -e REMOVE=1.
 import os
@@ -28,7 +28,7 @@ else:
     print("GROUP ok")
     src = ProxyProvider.objects.get(name="radarr-proxy")  # flows to copy
     p, _ = ProxyProvider.objects.update_or_create(name="music-proxy", defaults={
-        "mode": ProxyMode.FORWARD_SINGLE, "external_host": HOST, "access_token_validity": "hours=24",
+        "mode": ProxyMode.FORWARD_SINGLE, "external_host": HOST, "access_token_validity": "hours=1",
         "intercept_header_auth": False,
         "authorization_flow": src.authorization_flow,
         "invalidation_flow": src.invalidation_flow})
