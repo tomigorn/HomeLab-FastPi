@@ -1,0 +1,11 @@
+[Unit]
+Description=Notes site: Telegram alert for a failed build (one per failure streak)
+Documentation=file:///home/pi/Projects/Docker/Notes/README.md
+
+[Service]
+Type=oneshot
+User=pi
+Group=pi
+ExecStart=/home/pi/Projects/Docker/Notes/build-alert.sh fail
+NoNewPrivileges=true
+PrivateTmp=true
