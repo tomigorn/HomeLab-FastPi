@@ -70,12 +70,12 @@ Closes the gap that `post-update-check.sh` and `smoke-test.sh` only run by hand:
 ## image-cleanup
 | | |
 |---|---|
-| What | `image-cleanup.sh`: removes images no container (running or stopped) uses, and build cache, both after 14 days. Never volumes, networks or containers. |
+| What | `image-cleanup.sh`: removes images no container (running or stopped) uses, and build cache, both after 14 days; then caps the build cache at `BUILD_CACHE_MAX` (5GB disk space, least recently used first: a cache record stays while a newer child uses it, so the age prune alone lets it grow). Never volumes, networks or containers. |
 | When | weekly `image-cleanup.timer`: fastpi Sun 05:30, beefy Sun 04:20 (inside the maintenance wake, never a wake of its own). Install: `_global/install-image-cleanup.sh` |
 | Unused clock | own state `/var/lib/image-cleanup/first-seen` (image ID, first seen unused). `prune --filter until` dates by build time, which would delete an image the day it was superseded |
-| Rollback | `update-project.sh` tags the previous image `rollback.invalid/<repo>:<date>-<project>` (UPDATE-RUNBOOK.md "Rollback tags"), so a superseded image stays 14 days. Those tags (and old `<repo>:rollback-*` ones): kept 14 days from the date in the tag (else the tag time), then cleaned; only the newest `ROLLBACK_KEEP` (3, as in update-project.sh) per repo and project. Kept always: images of any container, other tags containing `rollback`, images referenced in the repo's compose files and scripts. First run: dangling images and older tags of a repo in use start their 14 days then |
+| Rollback | `update-project.sh` tags the previous image `rollback.invalid/<repo>:<date>-<project>` (UPDATE-RUNBOOK.md "Rollback tags"), so the previous version stays. Of those tags only the newest `ROLLBACK_KEEP` (1) per repo and project on an unused image stays, whatever its age (a tag on a running image is no previous version); older ones go at once. Old `<repo>:rollback-*` tags: kept 14 days from the date in the tag (else the tag time), then cleaned. Kept always: images of any container, other tags containing `rollback`, images referenced in the repo's compose files and scripts. First run: dangling images and older tags of a repo in use start their 14 days then |
 | Referenced | whole word only (`influxdb:2.9` is not `influxdb:2.9.1`). `repo:${VAR}` and a bare repo name (for `:latest`) only protect repositories no container uses (scanners, on-demand tools); for a repository in use its other tags are old tags and go |
-| Metrics | `docker_image_cleanup_{freed_bytes,removed_images,rollback_window_images,failed_images,last_run_timestamp_seconds}` in `image_cleanup.prom` |
+| Metrics | `docker_image_cleanup_{freed_bytes,removed_images,rollback_window_images,failed_images,build_cache_bytes,last_run_timestamp_seconds}` in `image_cleanup.prom` |
 | By hand | `scripts/image-cleanup.sh --dry-run` lists what would go and, as `pending`, what goes later with its date; `systemctl start image-cleanup.service` runs it (`KEEP_DAYS=7` env to change the age) |
 | Test | `scripts/test_image_cleanup.sh` (fake docker) |
 

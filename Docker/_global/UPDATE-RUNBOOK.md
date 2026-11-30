@@ -152,7 +152,7 @@ Rollback safety:
 | What | How |
 |---|---|
 | compose + `.env` | snapshot of the files that define the image refs (`snapshot` mode before your edit, used within 12 h; else taken at the start) -> `~/backups/pre-update/<date>/<project>/compose-snapshot-*`; the rollback restores them |
-| old image | tagged `rollback.invalid/<repo>:<date>-<project>` before any pull/build/recreate, so `docker image prune` cannot take it; the newest `ROLLBACK_KEEP` (3) per repo and project stay; `image-cleanup.sh` keeps them 14 days (see Rollback tags) |
+| old image | tagged `rollback.invalid/<repo>:<date>-<project>` before any pull/build/recreate, so `docker image prune` cannot take it; the newest `ROLLBACK_KEEP` (3) per repo and project stay; `image-cleanup.sh` keeps the newest one per repo and project on an unused image, whatever its age (see Rollback tags) |
 | tag ref | old tag re-pointed at the old image id |
 | digest ref (`@sha256:`) | restored compose names the old digest again; never re-tagged |
 | edited without `snapshot` | compose still names the new ref: the service is pinned to its rollback tag (`rollback-override.yaml`) and a `WARN` says to revert the edit, else the next `up -d` moves it |

@@ -41,7 +41,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | 05:00 | `clamav-scan` | new-files scan (`Docker/antivirus`) |
 | 05:07 | `beefy-repo-maint` | `Server/5-Backup` |
 | 05:07 (+≤10 min) | `crowdsec-autoupdate` | `Docker/CrowdSec` |
-| Sun 05:30 | `image-cleanup` | old images, rollback tags kept 14 d (`Docker/_global/UPDATE-RUNBOOK.md`) |
+| Sun 05:30 | `image-cleanup` | unused images after 14 d, newest rollback tag per repo and project kept, build cache capped at 5GB disk space (`Docker/_global/UPDATE-RUNBOOK.md`) |
 | 05:32 / 05:44 / 05:46 | cron daily / weekly / monthly | `/etc/crontab` |
 | 05:37 | `subscription-alerts` | Telegram warnings for the due dates (`Docker/Due-Dates`) |
 | 05:43 | `mam-points` | `Docker/_global/scripts/README.md` |
