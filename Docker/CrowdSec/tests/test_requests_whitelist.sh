@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the live CrowdSec parsers on sample Traefik lines: signed-in Seerr traffic is whitelisted, everything else is not.
+# Runs the live CrowdSec parsers on sample Traefik lines: signed-in Seerr and Tech Stack traffic is whitelisted, everything else is not.
 set -uo pipefail
 fail=0
 CS_CONTAINER=${CS_CONTAINER:-crowdsec}
@@ -20,4 +20,8 @@ expect counted "seerr answered by a middleware (no session, ban, wake gate)" \
   "$ip - - [$ts] \"GET /api/v1/request/42 HTTP/2.0\" 403 9 \"-\" \"-\" 3 \"requests@file\" \"-\" 0ms"
 expect counted "other router" \
   "$ip - - [$ts] \"GET /api/v1/request/42 HTTP/2.0\" 200 900 \"-\" \"-\" 4 \"jellyfin@file\" \"http://192.168.1.102:8096\" 12ms"
+expect whitelisted "tech stack prefetch reached the backend" \
+  "$ip - - [$ts] \"GET /_next/data/abc/devops/grafana.json?quadrant=devops&id=grafana HTTP/1.1\" 200 31 \"-\" \"-\" 5 \"tech-radar@file\" \"http://tech-radar:80\" 621ms"
+expect counted "tech stack answered by a middleware" \
+  "$ip - - [$ts] \"GET /_next/data/abc/devops/grafana.json HTTP/1.1\" 302 0 \"-\" \"-\" 6 \"tech-radar@file\" \"-\" 0ms"
 exit $fail
