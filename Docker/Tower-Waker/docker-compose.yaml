@@ -16,6 +16,8 @@ services:
     env_file: .env
     volumes:
       - ./app/VERSION:/app/VERSION:ro        # app version shown in the page footer
+      # node-exporter textfile dir: wake metrics (tower_wake.prom)
+      - /var/lib/node-exporter/textfile:/textfile
       # No /history key: Unraid has no journal, /history always answers "history key not installed".
     # Liveness probe for observability (docker ps shows healthy/unhealthy). NOTE:
     # plain compose does NOT auto-restart on unhealthy — restart:unless-stopped only
@@ -29,6 +31,7 @@ services:
     # Non-root + no capabilities: it binds :9002 (>1024), sends a broadcast UDP
     # packet (SO_BROADCAST is unprivileged) — neither needs root or any capability.
     user: "65006:65006"      # dedicated uid (not pi's 1000)
+    group_add: ["65046"]     # textfile dir group (setgid), so the metrics file can be written
     read_only: true
     cap_drop:
       - ALL

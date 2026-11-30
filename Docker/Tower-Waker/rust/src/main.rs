@@ -1,6 +1,7 @@
 //! Tower-Waker: Wake-on-LAN gate + manual LAN wake page for tower (Traefik forwardAuth on fastpi :9002).
 #![forbid(unsafe_code)]
 
+mod alert;
 mod web;
 mod wol;
 
@@ -13,6 +14,8 @@ use web::{log, py_int, qs_first, take_chars, Req, Resp};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
 const SSH_PORT: u16 = 22;
+/// One failure alert per episode; after this long without tower answering, the next failure alerts again.
+const FAIL_LATCH: Duration = Duration::from_secs(6 * 3600);
 
 const WAKE_PAGE: &str = include_str!("pages/wake.html");
 const NC_PAGE: &str = include_str!("pages/nc.html");
@@ -36,6 +39,18 @@ struct App {
     countdown: u64,
     giveup: Duration,
     clock: Mutex<WakeClock>,
+    alert_url: String,
+    metrics_path: String,
+    recovery_poll: Duration,
+    stats: Mutex<alert::Stats>,
+    episode: Mutex<Episode>,
+    watching: AtomicBool,
+}
+
+/// A failure episode: since when an alert went out (None = no alert sent).
+#[derive(Default)]
+struct Episode {
+    alerted: Option<Instant>,
 }
 
 /// When the current wake started; a wake with no campaign left that is older than the give-up time is over.
@@ -131,19 +146,136 @@ impl App {
         if self.campaign.swap(true, Ordering::SeqCst) {
             return Ok(());
         }
+        self.update(|s| {
+            s.campaigns += 1;
+            s.phase = 1;
+            s.last.insert("campaign", alert::now());
+        });
         let app = self.clone();
         tokio::spawn(async move {
             let deadline = Instant::now() + app.retry_window;
+            let mut up = false;
             while Instant::now() < deadline {
                 tokio::time::sleep(app.retry_interval).await;
                 if app.probe(app.probe_port).await {
+                    up = true;
                     break;
                 }
                 let _ = app.send_wol();
             }
+            up = up || app.probe(app.probe_port).await;
             app.campaign.store(false, Ordering::SeqCst);
+            if up {
+                app.on_up().await;
+            } else {
+                app.on_failed().await;
+            }
         });
         Ok(())
+    }
+
+    fn update(&self, f: impl FnOnce(&mut alert::Stats)) {
+        let mut s = self.stats.lock().unwrap_or_else(|e| e.into_inner());
+        f(&mut s);
+        alert::write_textfile(&self.metrics_path, &s);
+    }
+
+    async fn send_alert(&self, a: alert::Alert<'_>) {
+        if self.alert_url.is_empty() {
+            return;
+        }
+        if !alert::post(&self.alert_url, &a).await {
+            println!("alert {} could not be sent to {}", a.name, self.alert_url);
+        }
+    }
+
+    /// Nextcloud answers: the wake is over; after an alerted failure say it is back.
+    async fn on_up(&self) {
+        let alerted = self.episode.lock().unwrap_or_else(|e| e.into_inner()).alerted.take().is_some();
+        self.update(|s| {
+            s.phase = 0;
+            s.last.insert("up", alert::now());
+            if alerted {
+                s.recoveries += 1;
+                s.last.insert("recovery", alert::now());
+            }
+        });
+        if alerted {
+            println!("tower answers again after a failed wake");
+            self.send_alert(alert::Alert {
+                name: "TowerWakeRecovered",
+                severity: "info",
+                reason: "",
+                summary: "tower answers again after a failed wake",
+                details: "Nextcloud answers again.",
+                description: "If it needed a plug cut, look for the cause in /var/log/syslog-previous on tower (Unraid keeps the last boot's log there when the syslog server mirrors to the flash).",
+            })
+            .await;
+        }
+    }
+
+    /// The campaign ended without Nextcloud: count it, alert once per episode, watch for tower coming back.
+    async fn on_failed(self: &Arc<Self>) {
+        let ssh = is_up(&self.probe_host, SSH_PORT).await;
+        let (reason, details) = if ssh {
+            ("service_down", "tower answers on ssh but Nextcloud does not: array not started, Docker or Nextcloud broken.")
+        } else {
+            ("no_boot", "No answer from tower at all: it did not power on (Wake-on-LAN does not work after a hard power-off) or it hangs in the BIOS.")
+        };
+        let idx = usize::from(ssh);
+        self.update(|s| {
+            s.failures[idx] += 1;
+            s.phase = 2;
+            s.last.insert("failure", alert::now());
+        });
+        println!("wake failed ({reason}) - Nextcloud {}:{} did not answer within {} s", self.probe_host, self.probe_port, self.retry_window.as_secs());
+        let send = {
+            let mut e = self.episode.lock().unwrap_or_else(|e| e.into_inner());
+            let fresh = e.alerted.map_or(true, |t| t.elapsed() >= FAIL_LATCH);
+            if fresh {
+                e.alerted = Some(Instant::now());
+            }
+            fresh
+        };
+        if send {
+            self.send_alert(alert::Alert {
+                name: "TowerWakeFailed",
+                severity: "critical",
+                reason,
+                summary: "tower did not start after a wake",
+                details,
+                description: "Power-cycle by hand (needs your decision, no automatic cut): tower's plug off for at least 60 s, then on; the BIOS powers on after AC loss. ssh: on fastpi ssh tower-direct; Grafana row tower. One message per 6 h.",
+            })
+            .await;
+        }
+        self.watch();
+    }
+
+    /// While broken, poll Nextcloud so a recovery is seen without a new request; ends when up, after a successful wake, or after FAIL_LATCH.
+    fn watch(self: &Arc<Self>) {
+        if self.watching.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let app = self.clone();
+        tokio::spawn(async move {
+            let end = Instant::now() + FAIL_LATCH;
+            while Instant::now() < end {
+                tokio::time::sleep(app.recovery_poll).await;
+                if app.stats.lock().unwrap_or_else(|e| e.into_inner()).phase != 2 {
+                    break;
+                }
+                if !app.wake_in_progress() && app.probe(app.probe_port).await {
+                    app.on_up().await;
+                    break;
+                }
+            }
+            app.update(|s| {
+                if s.phase == 2 {
+                    s.phase = 0;
+                }
+            });
+            app.watching.store(false, Ordering::SeqCst);
+        });
     }
 
     fn wake_in_progress(&self) -> bool {
@@ -372,9 +504,16 @@ fn main() {
         countdown,
         giveup: Duration::from_secs((retry_window + 60).max(0) as u64),
         clock: Mutex::new(WakeClock::default()),
+        alert_url: env_or("ALERTMANAGER_URL", ""),
+        metrics_path: env_or("WAKE_METRICS", ""),
+        recovery_poll: Duration::from_secs(env_int("WAKE_RECOVERY_POLL", "30").max(1) as u64),
+        stats: Mutex::new(alert::Stats::default()),
+        episode: Mutex::new(Episode::default()),
+        watching: AtomicBool::new(false),
         mac_str,
         probe_host,
     });
+    app.update(|_| {});
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap_or_else(|e| fail(&format!("runtime: {e}")));
     rt.block_on(async move {
         let listener = TcpListener::bind((bind.as_str(), port)).await.unwrap_or_else(|e| fail(&format!("bind {bind}:{port}: {e}")));
