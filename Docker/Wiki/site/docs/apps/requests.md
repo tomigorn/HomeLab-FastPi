@@ -121,6 +121,24 @@ Every requested title that is not in Jellyfin yet shows an icon next to the stat
 | ✅📅 | series complete so far: everything released is there, the next episode or season is not out yet (status **Available so far**) |
 | ⚠️ | a download or import problem; hover or tap for the reason, e.g. **Wrong film downloaded (release from 2002, film is 1999), being replaced** or **Needs a manual import**. It also shows next to the spinning ring. An admin has a look (Requests / Activity) |
 
+### Status on every poster
+Every requested or downloaded title shows its status in a band at the bottom of the poster, on every device, without hovering:
+
+| Band | Means |
+|---|---|
+| ✓ In library | in Jellyfin, ready to watch |
+| ◐ 3 of 10 | series: that many episodes are in Jellyfin |
+| 📅 Out 1 Feb | not released yet (with the year if not this year) |
+| 🌙 Tonight | downloads tonight |
+| ⬇ On its way | downloading now |
+| ⏳ Waiting for OK | waiting for an admin |
+| 🔍 Searching… | being searched |
+
+- Titles that are neither requested nor in Jellyfin have no band. Requests by others show for everyone.
+- Pointing at a poster (computer) shows the status instead of **Request**; for a title in Jellyfin a green **▶ Play on Jellyfin**.
+- On a title page the status sits next to **Watch Trailer**, e.g. **📅 Waiting for release · requested 15 Nov**; hover or tap it for who requested it and when.
+- **▶ Play on Jellyfin** opens the Jellyfin website on a computer and the Moonfin app on a phone or tablet.
+
 ### Download now
 Open a title **you requested** → **⚡ Download now** (next to the request button). It starts the waiting download at once, at the higher daytime power price. Titles other people requested have no button; admins see it on every title.
 

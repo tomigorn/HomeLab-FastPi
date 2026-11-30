@@ -67,6 +67,9 @@ Missing German or English subtitles? If no human-made subtitle turns up within a
 - A human subtitle always wins: as soon as one is found, it replaces the translation (the translated track disappears the next morning).
 - Forced subtitles are never translated.
 
+### Burnt-in subtitles and logos
+Some downloads have subtitles or a channel logo burnt into the picture, so they can't be switched off. New downloads are checked: such a version is replaced by a clean one by itself, even if that is a lower resolution. A clean version is looked for a few times; if none exists, the old one stays.
+
 ## Switching audio or subtitles
 | Where | Audio | Subtitles |
 |---|---|---|
