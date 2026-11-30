@@ -99,8 +99,10 @@ a = Application.objects.filter(slug="audiobookshelf").first()
 out("abs", f"profile={ScopeMapping.objects.filter(name='Audiobookshelf Profile').exists()} bound={bool(a) and PolicyBinding.objects.filter(target=a.pk, enabled=True).exists()}")
 s = UserLoginStage.objects.get(name="default-authentication-login")
 out("session", f"{s.session_duration} {s.remember_me_offset}")
-short = sorted(p.name for p in ProxyProvider.objects.exclude(access_token_validity="hours=24"))
-out("proxy-ttl", f"{ProxyProvider.objects.count() - len(short)}/{ProxyProvider.objects.count()} at 24h {' '.join(short)}")
+rest = ProxyProvider.objects.exclude(name="music-proxy")
+short = sorted(p.name for p in rest.exclude(access_token_validity="hours=24"))
+music = ProxyProvider.objects.filter(name="music-proxy").values_list("access_token_validity", flat=True).first()
+out("proxy-ttl", f"{rest.count() - len(short)}/{rest.count()} at 24h music={music} {' '.join(short)}")
 w = UserWriteStage.objects.filter(name="invitation-enrollment-user-write-enrollment").first()
 out("enroll", w.create_users_group.name if w and w.create_users_group else None)
 out("notify", NotificationRule.objects.filter(name="notify-admins-user-created").exists())
@@ -146,7 +148,7 @@ PY
   check authentik.wg-easy-email '^attached=True$' "$(akv wg-email)"
   check authentik.abs-oidc '^profile=True bound=True$' "$(akv abs)"
   check authentik.session-ttl '^days=1 days=29$' "$(akv session)"
-  check authentik.proxy-ttl '^([0-9]+)/\1 at 24h $' "$(akv proxy-ttl)"
+  check authentik.proxy-ttl '^([0-9]+)/\1 at 24h music=hours=1 $' "$(akv proxy-ttl)"
   check authentik.enroll-group '^streaming-users$' "$(akv enroll)"
   check authentik.notify-new-user '^True$' "$(akv notify)"
   check authentik.invite-warning '^order=1$' "$(akv invite)"

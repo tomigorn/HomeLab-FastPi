@@ -8,7 +8,6 @@
 
 ## Open questions
 
-- Music: removing someone from `music-users` does not end an open session (up to 24 h, `access_token_validity` on `music-proxy`); it also bounds Finamp Quick Connect approvals (details: batch report 2026-11-30, [spec](specs/navidrome-finamp.md)). Shorten it to 1 h (⭐, re-login is silent while the Holy Grail session lives) or keep 24 h? Report: notes reports/2026-11-24.md
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 - Update automation, bump tool for pinned tags, digest pins, base images and lockfiles (decides what gets built next, [spec](specs/update-automation.md)): ⭐ extend our `auto_update.py` plus `cargo update`, `uv lock --upgrade`, `npm update` with a release-age wait in the weekly rebuild slot (reuses cool-down, check, rollback; bash/Rust, no new service) · Updatecli (standard tool, but no cool-down or rollback, needs our own wrapper). Renovate was ruled out.
 - Update automation, Docker engine (29.10.1 waits): update automatically in the night window with check + rollback on beefy only ⭐ (fastpi stays by hand: an engine restart restarts the edge) · keep both by hand. Beefy's side: beefy roadmap.

@@ -139,17 +139,39 @@ def proxy_create_defaults():
     return found
 
 
+def session_ttl_values():
+    """(default proxy validity, {provider name: shorter validity}) as session-ttl.sh applies them."""
+    text = (HERE / "session-ttl.sh").read_text()
+    default = re.search(r'^DEFAULT = "([^"]+)"$', text, re.M).group(1)
+    short = ast.literal_eval(re.search(r"^SHORT = (\{.*\})$", text, re.M).group(1))
+    return default, short
+
+
 class ProxyValidityTest(unittest.TestCase):
     def test_new_proxy_providers_get_the_session_ttl_validity(self):
-        validity = re.search(r'access_token_validity = "([^"]+)"', (HERE / "session-ttl.sh").read_text()).group(1)
+        default, _ = session_ttl_values()
         found = proxy_create_defaults()
         self.assertGreaterEqual(len(found), 8)
         for (script, line), defaults in found.items():
+            if script == "provision-music-sso.py":
+                continue
             with self.subTest(script=script, line=line):
                 keys = {ast.literal_eval(k): v for k, v in zip(defaults.keys, defaults.values) if k is not None}
                 self.assertIn("access_token_validity", keys)
-                self.assertEqual(ast.literal_eval(keys["access_token_validity"]), validity)
+                self.assertEqual(ast.literal_eval(keys["access_token_validity"]), default)
 
+    def test_default_is_24_hours(self):
+        self.assertEqual(session_ttl_values()[0], "hours=24")
+
+    def test_music_web_session_is_one_hour(self):
+        _, short = session_ttl_values()
+        self.assertEqual(short, {"music-proxy": "hours=1"})
+        (defaults,) = [d for (s, _), d in proxy_create_defaults().items() if s == "provision-music-sso.py"]
+        keys = {ast.literal_eval(k): v for k, v in zip(defaults.keys, defaults.values) if k is not None}
+        self.assertEqual(ast.literal_eval(keys["access_token_validity"]), "hours=1")
+
+    def test_session_ttl_apply_keeps_the_shorter_values(self):
+        self.assertIn("p.access_token_validity = SHORT.get(p.name, DEFAULT)", (HERE / "session-ttl.sh").read_text())
 
 if __name__ == "__main__":
     unittest.main()

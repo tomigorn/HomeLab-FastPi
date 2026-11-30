@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Login lifetime: 1 day, or 30 days when the user ticks "stay signed in"; forward-auth apps 24 h.
+# Login lifetime: 1 day, or 30 days when the user ticks "stay signed in"; forward-auth apps 24 h, music 1 h (a user removed from music-users can't approve Quick Connect codes for long).
 #   session-ttl.sh apply | rollback | status
 # apply saves the previous values first, then verifies a real login+MFA with the canary and rolls back on failure.
 set -uo pipefail
@@ -17,6 +17,7 @@ from authentik.providers.proxy.models import ProxyProvider
 s = UserLoginStage.objects.get(name="default-authentication-login")
 print("session_duration", s.session_duration, "remember_me_offset", s.remember_me_offset)
 print("proxy validity", sorted({p.access_token_validity for p in ProxyProvider.objects.all()}))
+print("music-proxy", ProxyProvider.objects.get(name="music-proxy").access_token_validity)
 PY
     ;;
   apply)
@@ -38,8 +39,10 @@ s = UserLoginStage.objects.get(name="default-authentication-login")
 s.session_duration = "days=1"
 s.remember_me_offset = "days=29"
 s.save()
+DEFAULT = "hours=24"
+SHORT = {"music-proxy": "hours=1"}
 for p in ProxyProvider.objects.all():
-    p.access_token_validity = "hours=24"
+    p.access_token_validity = SHORT.get(p.name, DEFAULT)
     p.save()
 print("APPLIED")
 PY

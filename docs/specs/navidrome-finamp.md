@@ -41,6 +41,7 @@ Authentik flows, stages, policies; other Traefik routes; Traefik/Authentik/Crowd
 - 2026-11-30 (owner): the `music.yml` change may go live unattended (live reload, backup, one-command rollback). Music is a closed beta for the owner alone.
 - 2026-11-30 (owner): phone app = Finamp with Quick Connect against Navidrome (answers the roadmap question "Music on phones").
 - 2026-11-30: revocation = remove from `music-users` and change the Navidrome password (README "Revoking a phone"); group removal alone does not end a Jellyfin token.
+- 2026-11-30 (owner, D5): music web session 1 h instead of 24 h (`music-proxy` in Authentik), so a person removed from `music-users` can approve new Quick Connect codes for at most 1 h; live 2026-11-30 22:09, sessions opened before keep their 24 h once.
 - 2026-11-30: test covers are self-made; archive.org albums carry the Public Domain Mark 1.0 (`music/SOURCES.md`).
 
 ## Rollback
