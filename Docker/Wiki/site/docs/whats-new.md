@@ -4,6 +4,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 30 November 2026
 
+**Series lists on your home.** **Intriguing shows** and **Horror & thriller series** now sit right after **Top 10 Shows** on the Jellyfin home and in Moonfin, with 🌙 / ⚡ like the Top 10. Don't want them? Settings → Home, untick the row. [Home screen](apps/jellyfin-home.md#hide-the-suggestion-rows)
+
 **Two new series lists.** **Intriguing shows** (crime, thriller, mystery, drama, sci-fi) and **Horror & thriller series**, 50 well-rated series each, newest first. At the end of **Popular shows** in Jellyfin, and under **Collections & Trending** on the TV and in Moonfin; 🌙 / ⚡ download a whole series. [Popular movies and shows](apps/jellyfin-home.md#what-the-lists-show)
 
 <!-- only: streaming-requesters -->
