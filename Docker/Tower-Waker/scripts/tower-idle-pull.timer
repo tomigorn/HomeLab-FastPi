@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy tower's idle-shutdown verdict 2.5 min after each 5-min idle check
+
+[Timer]
+OnCalendar=*:02/5:30
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
