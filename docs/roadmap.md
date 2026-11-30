@@ -36,3 +36,5 @@
 - ✅ Authentik: login page fits every window size (brand CSS, b062d4c), 2026-11-24 → batch report 2026-11-24
 - ✅ Notes wiki: Claude section (reports, handoffs, backlog, roadmaps, open questions), 2026-11-22 ([spec](specs/archive/notes-claude-section.md))
 - ✅ Notes: live batch page `claude/now/`, 2026-11-22 ([spec](specs/archive/batch-live-page.md))
+- ✅ Notes: own orange theme with PRIVATE NOTES label, stylesheets watched by the build, 2026-11-30
+- ✅ Notes: Telegram alert when a site build fails, one per failure streak, 2026-11-30
