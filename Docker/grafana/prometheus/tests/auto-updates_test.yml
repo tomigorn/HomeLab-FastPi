@@ -189,3 +189,13 @@ tests:
                 • … 2 more
                 • ⏳ 1 waiting out the cool-down
                 <blockquote expandable>Log: <code>journalctl -u auto-update</code> on beefy</blockquote>
+
+  - name: tower sleeping for days is not a missing auto-update run
+    interval: 1m
+    input_series:
+      - series: 'auto_update_last_run_timestamp_seconds{host="tower"}'
+        values: '0x4400'
+    alert_rule_test:
+      - eval_time: 72h
+        alertname: AutoUpdateNotRunning
+        exp_alerts: []
