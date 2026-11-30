@@ -17,6 +17,7 @@ git -C ~/notes add -A && git -C ~/notes commit -m "notes: <topic>"
 |---|---|
 | Save a page or `docs/stylesheets/*` | `notes-build.path` runs `build.sh` within seconds: format check, `gen-pages.sh` (generated pages, below), strict build, live at once. Log: `journalctl -u notes-build` |
 | Saved during a build | the path unit drops changes while the build runs (2026-11-30: the final `now.md` of a batch stayed unpublished), so `build.sh` builds again when a page (not a generated one) is newer than the build's start, at most 3 builds. Tests: `tests/build-rerun.sh` |
+| Build fails | `notes-build.service` `OnFailure=` runs `notes-build-alert.service` → `build-alert.sh fail`: one Telegram message (`notify.sh action`, independent of Traefik/DNS) with the page and the error line. One per failure streak: state file `~/.local/state/notes-build-alert/failing` is set on the first failure, cleared by the next green build (`ExecStartPost=build-alert.sh ok`). Old site stays up meanwhile. Tests: `tests/build-alert.sh` |
 | Commit | the notes repo's `.git/hooks/pre-commit` (link to `notes-pre-commit`) runs `check-format.sh` on the staged pages |
 | By hand | `~/Projects/Docker/Notes/build.sh` |
 
@@ -37,7 +38,7 @@ git -C ~/notes add -A && git -C ~/notes commit -m "notes: <topic>"
 | all generated pages above | gitignored in `~/notes`, never committed: the build writes them |
 `gen-pages.sh -h`; tests: `tests/gen-pages.sh`. `docs/working/` is never published (`exclude_docs`). Old URLs (`/batch-backlog/`, `/reminders/`, `/batches/…`) redirect in the `Caddyfile`.
 
-**Install** (once): `sudo install -m 0644 systemd/notes-build.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now notes-build.path`; hook: `ln -s ~/Projects/Docker/Notes/notes-pre-commit ~/notes/.git/hooks/pre-commit`.
+**Install** (once): `sudo install -m 0644 systemd/notes-build*.service systemd/notes-build.path /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now notes-build.path`; hook: `ln -s ~/Projects/Docker/Notes/notes-pre-commit ~/notes/.git/hooks/pre-commit`.
 
 ## Access
 
@@ -57,6 +58,8 @@ Internet → Cloudflare Tunnel (route notes.holy-grail.ch → https://192.168.1.
 ```
 
 LAN and VPN reach it through the AdGuard `*.holy-grail.ch` rewrite without the tunnel route.
+
+The Wiki builds by hand (`build.sh`, strict, fails loudly), so it has no alert.
 
 ## Deploy
 
