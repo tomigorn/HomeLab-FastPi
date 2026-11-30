@@ -5,12 +5,13 @@
 groups:
   - name: jellyfin-popular
     rules:
-      # The file only changes at the end of a run, so 10m just rides out a re-pull.
+      # The file only changes at the end of a run, so 10m just rides out a re-pull. Digest only: the next run retries; JellyfinPopularStale pages when runs stop.
       - alert: JellyfinPopularFailed
         expr: jf_popular_last_run_success == 0
         for: 10m
         labels:
           severity: warning
+          notify: digest
         annotations:
           summary: "Jellyfin Popular movies/shows: last run failed"
           description: >-

@@ -62,12 +62,14 @@ Two sources, rules in `prometheus/rules/job-heartbeat.yml`, tests `prometheus/te
 
 | Alert | Fires when | Severity |
 |---|---|---|
-| `SystemdUnitFailed` | any unit (either source) in failed state for 5 min | warning |
-| `JobHeartbeatStale` | last success (or first seen) older than `systemd_job_max_age_seconds` for 10 min, only once the host has been up longer than that age and its heartbeat is under 25 min old (beefy right after a wake or while asleep never pages) | warning |
+| `SystemdUnitFailed` | any unit (either source) in failed state for 5 min | warning, digest only |
+| `SystemdUnitFailedLong` | the same unit still failed after 24 h | warning, Telegram once |
+| `JobHeartbeatStale` | last success (or first seen) older than `systemd_job_max_age_seconds` for 10 min, only once the host has been up longer than that age and its heartbeat is under 25 min old (beefy right after a wake or while asleep never pages) | warning, digest only |
+| `JobHeartbeatStaleLong` | the same, with the age at least 24 h (`clamp_min(max_age, 86400)`) | warning, Telegram once |
 | `JobHeartbeatCollectorBroken` | fastpi's heartbeat file not updated for 30 min | warning |
 | `SystemdCollectorFailing` | node-exporter's systemd collector fails for 15 min | warning |
 
-Route: the existing warning route (Telegram, at once, muted 22:00-07:00, still firing at 07:00 is sent then). Test: `sudo systemd-run --unit=heartbeat-test-fail false`, then `sudo systemctl reset-failed heartbeat-test-fail.service`.
+Route: short episodes only in the 19:00 digest (`notify: digest`); the `*Long` variants take the warning route (Telegram once per episode, muted 22:00-07:00). 24 h because the digest has then shown it once and nothing healed it; a daily job pages at its 30 h allowed age, i.e. one missed run. Test: `sudo systemd-run --unit=heartbeat-test-fail false`, then `sudo systemctl reset-failed heartbeat-test-fail.service`.
 
 ```bash
 python3 job-heartbeat/test_job_heartbeat.py
@@ -331,7 +333,7 @@ sudo systemctl start library-exporter.service && cat /var/lib/node-exporter/text
 | other warnings | Telegram, no resolved | at once, muted 22:00-07:00, once per episode (the digest lists it daily while it lasts) |
 | `AlertNotificationsFailing` (email broken) | Telegram, no resolved | at once, muted 22:00-07:00 |
 | `BeefyWakeLoop`, `TowerWakeLoop`, `RootkitWarning` | Telegram, no resolved | once per episode, muted 22:00-07:00 |
-| label `notify: digest` (50 rules: scanner/collector health, host warnings, CrowdSec hygiene, slow posture, VPN/tunnel SSH logins, `NewFixableImageVulnerability`, `AutoUpdateNightly`, `AudioLanguageNotFound`, `HostRebooted`, expiry/SMART exporter health), the INFO names below, every other `severity: info` | no message (`null`), listed in `DailyDigest` (`homelab:alert_digest_only`) | daily 19:00 |
+| label `notify: digest` (55 rules: scanner/collector health, short job-health episodes (`JobHeartbeatStale`, `SystemdUnitFailed`), `JellyfinPopularFailed`, host warnings, CrowdSec hygiene, slow posture, VPN/tunnel SSH logins, `NewFixableImageVulnerability`, `AutoUpdateNightly`, `AudioLanguageNotFound`, `HostRebooted`, expiry/SMART exporter health), the INFO names below, every other `severity: info` | no message (`null`), listed in `DailyDigest` (`homelab:alert_digest_only`) | daily 19:00 |
 | label `notify: weekly` (`ContainerImageUpdatesAvailable`, `UnraidUpdateAvailable`, `CriticalImageVulnerabilities`) | no message, figures in `WeeklyUpdateDigest` | Monday 05:00 |
 | `DailyDigest`, `WeeklyUpdateDigest` | `telegram-digest` | 19:00 daily, Monday 05:00, never muted |
 | `AlertNotificationsFailing{integration="telegram"}` | email | at once |
@@ -350,32 +352,28 @@ sudo systemctl start library-exporter.service && cat /var/lib/node-exporter/text
 | INFO | good to know, nothing to do today | 19:00 daily digest only |
 | DROP | nobody needs it | logs / Grafana only |
 
-| Sender / message type | 30 days to 2026-11-25 | Class |
-|---|---|---|
-| Alertmanager, all Telegram sends (measured, `alertmanager_notifications_total`) | 548 (≈ 18/day) | – |
-| `ClaudeRemoteRestartBlocked` | 21 | INFO (restart waits for a running session, ends by itself) |
-| `BeefyAwakeLong` | 17 | INFO (hours awake are in the digest) |
-| `ContainerImageStale`, `ClamavScanStale`, `DownloadIntegrity*`, `CveAcceptanceExpired`, `AlertmanagerDown`, other `severity: info` | 10, 2, 1, 0, 0 | INFO |
-| `SecurityScanStale` | 9 | INFO (stale scanner; `SecurityScanFailing` was already digest) |
-| `JellyfinPlaybackStutter`, `BeefyHddSpinningUpTooOften`, `HostOomKill`, `HostRebootedUnclean` | 6, 2, 2, 0 | INFO (already over, the digest lists it) |
-| `PortUpdaterReattachLoop` | 5 | AUTO-FIX (port_updater already restarted the VPN clients) → digest |
-| `ContainerUnhealthy` (non-edge) | 0 fired | AUTO-FIX idea: autoheal (needs the Docker socket, owner decision) → digest for now |
-| `TlsCertExpiringSoon`, `PublicCertExpiringSoon` | 0 | AUTO-FIX (Traefik renews) → digest; `TlsCertExpiryCritical` stays ACTION |
-| `TowerUpButNextcloudDown` | 14 (+ daily repeats, 390 h firing) | ACTION, once per episode |
-| `JobHeartbeatStale`, `SystemdUnitFailed`, `CustomizationCheckFailing`, `BackupStale`, `ContainerDown`, `ContainerCrashLooping`, other warnings | 14, 2, 13, 2, 2, 5 | ACTION, once per episode |
-| `severity: critical`, intrusion, malware, edge `ContainerDown`, power (`telegram-power`), `RootkitWarning`, wake loops | ≈ 20 | ACTION, as before |
-| `notify: digest` / `weekly` rules (`NewFixableImageVulnerability` 1047 starts, `AutoUpdateNightly` 54, …) | 0 messages | INFO, as before |
-| `DailyDigest`, `WeeklyUpdateDigest` | 29, 4 | the digest itself |
-| `subscription-alerts.py` yellow stage (30 / 5 days ahead) | 0 (state empty) | INFO → `notify.sh digest`; orange, red, expired stay ACTION |
-| `oob-alert.sh` callers on fastpi (auto-update/rebuild rollback failed, Authentik lockout/session-ttl apply failed, mouse netns-watch gave up, mam-points cap, container-exporter fallback while Alertmanager is down) | 0 logged | ACTION, unchanged |
-| `restore-test.sh` monthly summary (fastpi) | ≈ 1 | success = INFO (should call `notify.sh digest`), failure = ACTION |
-| beefy `oob-alert.sh` callers (queue-watchdog "check by hand", abs-key-rotate, seerr/flaresolverr rebuild, beefy-backup/restore-test failures) | not logged (≈ < 1/day, estimate) | ACTION; queue-watchdog removals already go to the digest |
-| beefy `delete-early.py` owner copy of a user's early delete | not logged | INFO (needs a beefy digest file pulled by `beefy-idle-pull.sh`, not built yet) |
-| Seerr (Telegram agent off, webhook to Floppy only), Miniflux (removed 2026-11-24) | 0 | – |
-| healthchecks.io (dead-man's switch), Stonks price alerts (own bot, set by the owner) | rare | ACTION, unchanged |
-| DROP | – | none found: every type is either needed or already in the digest |
+Audit 2026-11-30 (owner: too many and too long messages). Counts: 7 days to 2026-11-30; alerts = firing episodes (`ALERTS`), Alertmanager sent 69 Telegrams in that week (`alertmanager_notifications_total`, 5-28 a day), the rest from `watchdog-sends.log` and the journals.
 
-Estimate after the change: ≈ 3 immediate messages a day (from ≈ 18) plus the one 19:00 digest.
+| Sender | Message | Per week | Owner must act | Route now |
+|---|---|---|---|---|
+| Alertmanager | `JobHeartbeatStale` (1-min jobs sampled mid-run, the heartbeat judging itself; fixed in `job_heartbeat.py`) | 263 | no, flap | digest; `JobHeartbeatStaleLong` (> 24 h) Telegram once |
+| Alertmanager | `SystemdUnitFailed` | 9 | only when it stays | digest; `SystemdUnitFailedLong` (> 24 h) Telegram once |
+| Alertmanager | `JellyfinPopularFailed` | 1 | no, next run retries | digest; `JellyfinPopularStale` stays Telegram |
+| Alertmanager | `CustomizationCheckFailing`, `RepoDriftPersists`, `TowerUpButNextcloudDown`, `ContainerCrashLooping`, `BackupRestoreTestFailed`, `RootkitWarning` | 10, 8, 3, 2, 1, 1 | yes | Telegram, once per episode, short layout |
+| Alertmanager | critical, intrusion, malware, edge `ContainerDown`, power | 0 | yes | Telegram (+ email), any time, unchanged |
+| Alertmanager | `NewFixableImageVulnerability`, `AutoUpdateNightly`, `BeefyAwakeLong`, other digest/info | 328, 13, 5, ≤ 4 | no | digest / weekly, unchanged |
+| Alertmanager | `DailyDigest`, `WeeklyUpdateDigest` | 7, 1 | – | the digests |
+| queue-watchdog (beefy) | indexers disabled after failures (1337x flapping) | 20 (13 sent, 7 held) | no, the app re-enables it | digest; Telegram once when still disabled after 24 h |
+| queue-watchdog (beefy) | download blocked in the queue | 27 (4 sent, 23 held: 22 Bleach episodes for 07:00) | yes | Telegram, one message per app and run (first 3 titles, count, link) |
+| queue-watchdog (beefy) | check by hand (guard), removal failed | 0 | yes | Telegram, unchanged |
+| `oob-alert.sh` callers fastpi (auto-update/rebuild rollback failed, Authentik lockout/session-ttl apply failed, netns-watch gave up, mam-points cap, subscription orange/red, restore-test failure, container-exporter fallback) | emergencies | 0 in the journal | yes | Telegram direct, unchanged |
+| `oob-alert.sh` callers beefy (abs-key-rotate, Seerr/FlareSolverr rebuild, beefy-backup/restore-test failure) | emergencies | 0 | yes | Telegram direct, unchanged |
+| beefy `delete-early.py` | owner copy of a user's early delete | 0 | no | Telegram (unchanged, rare) |
+| Radarr, Sonarr, Prowlarr, Seerr, Jellyfin | – | 0 | – | no Telegram connection (Seerr: webhook only, Jellyfin Webhooks plugin: none configured) |
+| healthchecks.io, Stonks | dead-man's switch, price alerts | rare | yes | unchanged |
+
+Telegram layout (`tg.message`): what happened (one alert: its summary; several: the first 3 summaries and the count), what to do (description, collapsed), one 🔗 link to the rule in Grafana (`/alerting/list?search=rule:<name>`).
+Estimate after the change: ≈ 1-3 immediate messages a day (from 5-28) plus the 19:00 digest.
 Scripts: `Docker/_global/scripts/notify.sh action <html>` (Telegram now via `oob-alert.sh`) or `notify.sh digest <source> <text>` (digest note); `oob-alert.sh` stays the independent emergency path.
 - **Maintenance:** `Docker/_global/scripts/maintenance-silence.sh on [hours] [reason]` before batch or upgrade work, `off` after: silences ContainerCrashLooping, ContainerDown, ContainerUnhealthy, SecurityFileChanged, HostRebooted, SshLoginOutsideLan; the digest still lists them.
 - **Tests:** no separate test chat exists, so 🧪 messages go to the alert group, only when sent on purpose (a POSTed alert with a `test` label, `oob-alert.sh --test`). To check the path without a message: `oob-alert.sh --check`.

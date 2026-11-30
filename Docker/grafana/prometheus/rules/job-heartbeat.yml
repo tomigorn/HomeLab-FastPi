@@ -1,4 +1,4 @@
-# Silent job failures: failed systemd units and timers whose job stopped succeeding. Metrics: node-exporter's systemd collector (fastpi system units) and job-heartbeat/job_heartbeat.py (every enabled timer of fastpi and beefy, system and user scope; beefy has no node-exporter, its file is pulled by beefy-idle-pull). Tests: tests/job-heartbeat_test.yml
+# Silent job failures: failed systemd units and timers whose job stopped succeeding. Short episodes go to the 19:00 digest only (notify: digest); the *Long variants page once a job is broken for over a day (the digest has shown it once and nothing healed it). Metrics: node-exporter's systemd collector (fastpi system units) and job-heartbeat/job_heartbeat.py (every enabled timer of fastpi and beefy, system and user scope; beefy has no node-exporter, its file is pulled by beefy-idle-pull). Tests: tests/job-heartbeat_test.yml
 groups:
   - name: job-heartbeat
     rules:
@@ -16,6 +16,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          notify: digest
         annotations:
           summary: "{{ $labels.unit }} is failed on {{ $labels.host }}"
           description: 'Failed for over 5 minutes ({{ $labels.scope }} units). Look at <code>systemctl {{ if eq $labels.scope "user" }}--user {{ end }}status {{ $labels.unit }}</code> and <code>journalctl {{ if eq $labels.scope "user" }}--user {{ end }}-u {{ $labels.unit }}</code>; <code>systemctl reset-failed</code> clears it once fixed.'
@@ -34,9 +35,46 @@ groups:
         for: 10m
         labels:
           severity: warning
+          notify: digest
         annotations:
           summary: "{{ $labels.unit }} has not succeeded for {{ $value | humanizeDuration }} on {{ $labels.host }}"
           description: 'The timer''s last successful run is older than its schedule allows. Look at <code>systemctl {{ if eq $labels.scope "user" }}--user {{ end }}status {{ reReplaceAll "\\.service$" ".timer" $labels.unit }} {{ $labels.unit }}</code> and <code>journalctl {{ if eq $labels.scope "user" }}--user {{ end }}-u {{ $labels.unit }}</code>.'
+
+      # Same guards as JobHeartbeatStale, threshold at least a day.
+      - alert: JobHeartbeatStaleLong
+        expr: >-
+          (
+            (time() - (systemd_job_last_success_timestamp_seconds or on (host, scope, unit) systemd_job_first_seen_timestamp_seconds))
+              > on (host, scope, unit) clamp_min(systemd_job_max_age_seconds, 86400)
+          )
+          and on (host, scope, unit)
+          (systemd_job_max_age_seconds < on (host) group_left () (time() - systemd_job_host_boot_time_seconds))
+          and on (host)
+          (time() - systemd_job_updated_timestamp_seconds < 1500)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.unit }} on {{ $labels.host }} has not succeeded for {{ $value | humanizeDuration }}"
+          description: 'Run <code>systemctl {{ if eq $labels.scope "user" }}--user {{ end }}status {{ reReplaceAll "\\.service$" ".timer" $labels.unit }} {{ $labels.unit }}</code> and <code>journalctl {{ if eq $labels.scope "user" }}--user {{ end }}-u {{ $labels.unit }}</code>, fix the job.'
+
+      - alert: SystemdUnitFailedLong
+        expr: >-
+          max by (host, scope, unit) (
+            label_replace(label_replace(label_replace(
+              node_systemd_unit_state{state="failed"} == 1,
+              "host", "fastpi", "", ""),
+              "scope", "system", "", ""),
+              "unit", "$1", "name", "(.+)")
+          )
+          or
+          max by (host, scope, unit) (systemd_unit_failed == 1)
+        for: 24h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.unit }} on {{ $labels.host }} has been failed for over a day"
+          description: 'Run <code>systemctl {{ if eq $labels.scope "user" }}--user {{ end }}status {{ $labels.unit }}</code> and <code>journalctl {{ if eq $labels.scope "user" }}--user {{ end }}-u {{ $labels.unit }}</code>, fix it, then <code>systemctl {{ if eq $labels.scope "user" }}--user {{ end }}reset-failed {{ $labels.unit }}</code>.'
 
       # Without the heartbeat no timer on fastpi is watched. beefy sleeps, so its file is judged by JobHeartbeatStale's freshness check instead.
       - alert: JobHeartbeatCollectorBroken

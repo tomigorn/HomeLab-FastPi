@@ -17,7 +17,7 @@ tests:
       - eval_time: 8m
         alertname: SystemdUnitFailed
         exp_alerts:
-          - exp_labels: {severity: warning, host: fastpi, scope: system, unit: heartbeat-test-fail.service}
+          - exp_labels: {severity: warning, notify: digest, host: fastpi, scope: system, unit: heartbeat-test-fail.service}
             exp_annotations:
               summary: "heartbeat-test-fail.service is failed on fastpi"
               description: "Failed for over 5 minutes (system units). Look at <code>systemctl status heartbeat-test-fail.service</code> and <code>journalctl -u heartbeat-test-fail.service</code>; <code>systemctl reset-failed</code> clears it once fixed."
@@ -35,11 +35,11 @@ tests:
       - eval_time: 8m
         alertname: SystemdUnitFailed
         exp_alerts:
-          - exp_labels: {severity: warning, host: beefy, scope: user, unit: jellyfin-identity.service}
+          - exp_labels: {severity: warning, notify: digest, host: beefy, scope: user, unit: jellyfin-identity.service}
             exp_annotations:
               summary: "jellyfin-identity.service is failed on beefy"
               description: "Failed for over 5 minutes (user units). Look at <code>systemctl --user status jellyfin-identity.service</code> and <code>journalctl --user -u jellyfin-identity.service</code>; <code>systemctl reset-failed</code> clears it once fixed."
-          - exp_labels: {severity: warning, host: fastpi, scope: system, unit: dup.service}
+          - exp_labels: {severity: warning, notify: digest, host: fastpi, scope: system, unit: dup.service}
             exp_annotations:
               summary: "dup.service is failed on fastpi"
               description: "Failed for over 5 minutes (system units). Look at <code>systemctl status dup.service</code> and <code>journalctl -u dup.service</code>; <code>systemctl reset-failed</code> clears it once fixed."
@@ -62,6 +62,16 @@ tests:
         values: '-180000x400'
       - series: 'systemd_job_max_age_seconds{host="fastpi",scope="user",unit="never.service"}'
         values: '108000x400'
+      # hourly: allowed 75 min, last success 2 h before t=0 (stale, not yet a day)
+      - series: 'systemd_job_last_success_timestamp_seconds{host="fastpi",scope="system",unit="hourly.service"}'
+        values: '-7200x400'
+      - series: 'systemd_job_max_age_seconds{host="fastpi",scope="system",unit="hourly.service"}'
+        values: '4500x400'
+      # hourly, dead for over a day
+      - series: 'systemd_job_last_success_timestamp_seconds{host="fastpi",scope="system",unit="hourlydead.service"}'
+        values: '-90000x400'
+      - series: 'systemd_job_max_age_seconds{host="fastpi",scope="system",unit="hourlydead.service"}'
+        values: '4500x400'
       # no max age (boot-only timer): never stale
       - series: 'systemd_job_last_success_timestamp_seconds{host="fastpi",scope="system",unit="bootonly.service"}'
         values: '-999999x400'
@@ -76,14 +86,55 @@ tests:
       - eval_time: 30m
         alertname: JobHeartbeatStale
         exp_alerts:
-          - exp_labels: {severity: warning, host: fastpi, scope: system, unit: nightly.service}
+          - exp_labels: {severity: warning, notify: digest, host: fastpi, scope: system, unit: nightly.service}
             exp_annotations:
               summary: "nightly.service has not succeeded for 1d 16h 30m 0s on fastpi"
               description: "The timer's last successful run is older than its schedule allows. Look at <code>systemctl status nightly.timer nightly.service</code> and <code>journalctl -u nightly.service</code>."
-          - exp_labels: {severity: warning, host: fastpi, scope: user, unit: never.service}
+          - exp_labels: {severity: warning, notify: digest, host: fastpi, scope: system, unit: hourly.service}
+            exp_annotations:
+              summary: "hourly.service has not succeeded for 2h 30m 0s on fastpi"
+              description: "The timer's last successful run is older than its schedule allows. Look at <code>systemctl status hourly.timer hourly.service</code> and <code>journalctl -u hourly.service</code>."
+          - exp_labels: {severity: warning, notify: digest, host: fastpi, scope: system, unit: hourlydead.service}
+            exp_annotations:
+              summary: "hourlydead.service has not succeeded for 1d 1h 30m 0s on fastpi"
+              description: "The timer's last successful run is older than its schedule allows. Look at <code>systemctl status hourlydead.timer hourlydead.service</code> and <code>journalctl -u hourlydead.service</code>."
+          - exp_labels: {severity: warning, notify: digest, host: fastpi, scope: user, unit: never.service}
             exp_annotations:
               summary: "never.service has not succeeded for 2d 2h 30m 0s on fastpi"
               description: "The timer's last successful run is older than its schedule allows. Look at <code>systemctl --user status never.timer never.service</code> and <code>journalctl --user -u never.service</code>."
+      # Telegram only past a day (or past the allowed age when that is longer): the 2 h hourly job stays in the digest.
+      - eval_time: 30m
+        alertname: JobHeartbeatStaleLong
+        exp_alerts:
+          - exp_labels: {severity: warning, host: fastpi, scope: system, unit: nightly.service}
+            exp_annotations:
+              summary: "nightly.service on fastpi has not succeeded for 1d 16h 30m 0s"
+              description: "Run <code>systemctl status nightly.timer nightly.service</code> and <code>journalctl -u nightly.service</code>, fix the job."
+          - exp_labels: {severity: warning, host: fastpi, scope: system, unit: hourlydead.service}
+            exp_annotations:
+              summary: "hourlydead.service on fastpi has not succeeded for 1d 1h 30m 0s"
+              description: "Run <code>systemctl status hourlydead.timer hourlydead.service</code> and <code>journalctl -u hourlydead.service</code>, fix the job."
+          - exp_labels: {severity: warning, host: fastpi, scope: user, unit: never.service}
+            exp_annotations:
+              summary: "never.service on fastpi has not succeeded for 2d 2h 30m 0s"
+              description: "Run <code>systemctl --user status never.timer never.service</code> and <code>journalctl --user -u never.service</code>, fix the job."
+
+  - name: a unit failed for over a day goes to Telegram once, a shorter failure only to the digest
+    interval: 5m
+    input_series:
+      - series: 'systemd_unit_failed{host="beefy",scope="user",unit="stuck.service"}'
+        values: '1x400'
+    alert_rule_test:
+      - eval_time: 23h
+        alertname: SystemdUnitFailedLong
+        exp_alerts: []
+      - eval_time: 25h
+        alertname: SystemdUnitFailedLong
+        exp_alerts:
+          - exp_labels: {severity: warning, host: beefy, scope: user, unit: stuck.service}
+            exp_annotations:
+              summary: "stuck.service on beefy has been failed for over a day"
+              description: "Run <code>systemctl --user status stuck.service</code> and <code>journalctl --user -u stuck.service</code>, fix it, then <code>systemctl --user reset-failed stuck.service</code>."
 
   - name: a host that booted recently (beefy after its wake) is not judged yet
     interval: 5m
