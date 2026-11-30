@@ -112,9 +112,10 @@ Found 2026-11-12 in the observe log: an Android TV with "Moonfin for Android TV"
 |---|---|
 | `GET` of `/UserItems/Resume`, `/Shows/NextUp`, `/Items/Latest`, `/Users/<id>/Items/Latest`, `/Users/<id>/Items/Resume` | background |
 | ... but the same client sent a foreground request in the last 60 s (`BACKGROUND_FOREGROUND_SECONDS`) | foreground |
-| ... or a different background path in the last 2 s (home rows loading in parallel = app start) | foreground |
 | `GET /Users/<id>/Items` with `Limit`, no `ParentId`, within 20 s (`BACKGROUND_FOLLOWUP_SECONDS`, default 10; 20 here because the TV sends it 16–17 s later) after a background request of the same client was skipped (enforce) or would be (observe) (v2.2.0: Moonfin's library list right after its home rows) | background, logged `"followup": true`; it does not count as foreground and does not restart the 10 s |
 | anything else (`/System/Info/Public`, `/Users/<id>`, `/UserViews`, `/Users/<id>/Items`, playback, `/socket`, ...) | foreground |
+
+v2.3.0: several different background paths in a row stay background. Up to v2.2.0 a second one within 2 s counted as an app start and woke beefy; that is exactly the TV's hourly refresh (Resume, NextUp, then `/Users/<id>/Items/Latest` right after a NextUp), which still woke beefy 37 times between 25. and 30.11. A real app start sends `/UserViews`, `/Users/Me` and the like, which wake.
 
 `BACKGROUND_SKIP` decides what a background request does when it would start a wake:
 
@@ -282,7 +283,7 @@ curl -s http://127.0.0.1:9001/history | python3 -c \
 | `rust/src/recovery.rs` | Wake recovery state machine, myStrom plug, alert POST, textfile writer. |
 | `rust/src/history.rs` | `/history` over SSH in-process (russh, host key pinned from `known_hosts`, wrong key = refused). |
 | `rust/src/{web,wol,client,pyfmt}.rs` | HTTP server layer and magic packet (identical copies in Tower-Waker), LAN HTTP client, Python-compatible JSON/float output. |
-| `tests/blackbox/` | Black-box suite (127 tests, fakes for beefy, Jellyfin, myStrom, Alertmanager, WoL; network-less `ctest.sh` container): `run.sh old` (Python) / `run.sh new` (binary from `beefy-waker:local`, or `IMAGE=`). `bench.py`: latency of read-only endpoints. |
+| `tests/blackbox/` | Black-box suite (134 tests, fakes for beefy, Jellyfin, myStrom, Alertmanager, WoL; network-less `ctest.sh` container): `run.sh old` (Python) / `run.sh new` (binary from `beefy-waker:local`, or `IMAGE=`). `bench.py`: latency of read-only endpoints. |
 | `app/` | Legacy Python app (`waker.py`, `recovery.py`, unit tests, `Dockerfile.python`) + `VERSION` (mounted at `/app/VERSION`, shown in the footer). |
 | `Dockerfile` | Rust build stage (`cargo test` + build, `rust:1-alpine` pinned by digest), final `scratch` image with the static binary and a uid-65005 `/tmp`. |
 | `docker-compose.yaml` | Host network, uid 65005, read-only root, volume `cache` at `/tmp` (public-info cache). |
@@ -378,7 +379,7 @@ for the full adversarial review. The essentials:
 - The waker is a **single point of failure** for automatic wakes; `wakeonlan` from fastpi is
   the out-of-band fallback. (Healthcheck gives observability but not auto-restart in plain compose.)
 
-**Versions:** Beefy-Waker `v2.0.0` (page footer + `app/VERSION`), idle-watcher `v1.1.0`
+**Versions:** Beefy-Waker `v2.3.0` (page footer + `app/VERSION`), idle-watcher `v1.1.0`
 (its startup log banner).
 
 ## SSH wake: `ssh beefy` auto-wakes the box

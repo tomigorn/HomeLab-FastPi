@@ -1500,12 +1500,31 @@ class BackgroundEnforce(BackgroundBase):
         req("GET", JF, tv(device=None))
         self.assertGreaterEqual(self.wol.count(), 1)
 
-    def test_parallel_rows_burst_wakes(self):
+    def test_parallel_rows_do_not_wake(self):
         req("GET", JF, tv())
+        s, _, _, _ = req("GET", JF, tv(path="/Shows/NextUp"))
+        self.assertEqual(s, 503)
+        time.sleep(0.3)
         self.assertEqual(self.wol.count(), 0)
-        req("GET", JF, tv(path="/Shows/NextUp"))
-        self.assertGreaterEqual(self.wol.count(), 1)
-        self.assertEqual(self.last_observe("/Shows/NextUp")["decision"], "wake")
+        self.assertEqual(self.last_observe("/Shows/NextUp")["decision"], "background")
+
+    def test_tv_home_refresh_cycle_does_not_wake(self):
+        # Moonfin for Android TV, hourly while beefy slept (log 2026-11-26 15:14:05-11.55): seconds since the first request
+        items = "/Users/u1/Items?Fields=x&Filters=y&IncludeItemTypes=Movie&Limit=24&Recursive=true&SortBy=z&SortOrder=d"
+        cycle = [(0.0, "/UserItems/Resume?Limit=12&Fields=x"), (1.06, "/UserItems/Resume?Limit=12&Fields=x"),
+                 (3.09, "/Shows/NextUp?UserId=u1&Limit=12"), (3.16, items), (4.16, "/Shows/NextUp?UserId=u1&Limit=12"),
+                 (6.26, "/Shows/NextUp?UserId=u1&Limit=12"), (6.26, items), (6.45, items + "&MaxPremiereDate=t"),
+                 (6.45, "/Users/u1/Items/Latest?IncludeItemTypes=Episode&Limit=12"), (6.46, "/Users/u1/Items/Latest?IncludeItemTypes=Movie&Limit=12")]
+        t0 = time.monotonic()
+        for at, path in cycle:
+            time.sleep(max(0.0, t0 + at - time.monotonic()))
+            s, _, b, _ = req("GET", JF, tv(path=path))
+            self.assertEqual(s, 503, path)
+            self.assertIn(b"Jellyfin is asleep", b, path)
+        time.sleep(0.3)
+        self.assertEqual(self.wol.count(), 0)
+        self.assertEqual(self.status()["phase"], "idle")
+        self.assertEqual({o["decision"] for o in self.observe()}, {"background"})
 
     def test_spaced_background_paths_do_not_wake(self):
         req("GET", JF, tv())

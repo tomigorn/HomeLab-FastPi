@@ -3,8 +3,6 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-/// A different background path from the same client within this many seconds = an app loading its home rows.
-pub const BURST_SECONDS: f64 = 2.0;
 const MAX_CLIENTS: usize = 1024;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -80,7 +78,6 @@ impl Class {
 struct Seen {
     foreground: f64,
     skipped: f64,
-    background: Vec<(String, f64)>,
 }
 
 pub struct Tracker {
@@ -99,20 +96,19 @@ impl Tracker {
     }
 
     /// Record the request and classify it. Background: a background path with no foreground request from the same
-    /// client within the window and no other background path from it within the burst window. Follow-up: the
+    /// client within the window (several home rows in a row stay background: the TV's hourly refresh). Follow-up: the
     /// library-row list within the follow-up window after a skipped background request of the same client.
     pub fn classify(&self, key: &str, method: &str, path: &str, query: &str, now: f64) -> Class {
         let bg_path = is_background_path(method, path);
-        let norm = normalize(path);
         let mut clients = self.lock();
         if clients.len() >= MAX_CLIENTS && !clients.contains_key(key) {
-            let keep = self.foreground_seconds.max(BURST_SECONDS).max(self.followup_seconds);
-            clients.retain(|_, s| s.foreground.max(s.skipped).max(s.background.iter().map(|b| b.1).fold(f64::NEG_INFINITY, f64::max)) > now - keep);
+            let keep = self.foreground_seconds.max(self.followup_seconds);
+            clients.retain(|_, s| s.foreground.max(s.skipped) > now - keep);
             if clients.len() >= MAX_CLIENTS {
                 clients.clear();
             }
         }
-        let seen = clients.entry(key.to_string()).or_insert_with(|| Seen { foreground: f64::NEG_INFINITY, skipped: f64::NEG_INFINITY, background: Vec::new() });
+        let seen = clients.entry(key.to_string()).or_insert_with(|| Seen { foreground: f64::NEG_INFINITY, skipped: f64::NEG_INFINITY });
         if !bg_path {
             if seen.skipped >= now - self.followup_seconds && is_followup_request(method, path, query) {
                 return Class::FollowUp;
@@ -120,11 +116,7 @@ impl Tracker {
             seen.foreground = now;
             return Class::Foreground;
         }
-        seen.background.retain(|(_, t)| *t > now - BURST_SECONDS);
-        let recent_fg = seen.foreground > now - self.foreground_seconds;
-        let burst = seen.background.iter().any(|(p, _)| *p != norm);
-        seen.background.push((norm, now));
-        if recent_fg || burst { Class::Foreground } else { Class::Background }
+        if seen.foreground > now - self.foreground_seconds { Class::Foreground } else { Class::Background }
     }
 
     /// A background request of this client did not (enforce) or would not (observe) wake beefy; follow-ups never re-arm.
@@ -167,8 +159,8 @@ mod tests {
         let bg = |k, p, now| t.classify(k, "GET", p, "", now) == Class::Background;
         assert!(bg("a", "/UserItems/Resume", 100.0));
         assert!(bg("a", "/UserItems/Resume", 101.0));
-        assert!(!bg("a", "/Shows/NextUp", 102.0));
-        assert!(bg("a", "/Shows/NextUp", 110.0));
+        assert!(bg("a", "/Shows/NextUp", 101.5));
+        assert!(bg("a", "/Users/abc/Items/Latest", 101.6));
         assert!(!bg("b", "/UserViews", 200.0));
         assert!(!bg("b", "/UserItems/Resume", 259.0));
         assert!(bg("b", "/UserItems/Resume", 261.0));
@@ -247,6 +239,28 @@ mod tests {
         assert_eq!(t.classify("a", "GET", ITEMS, ITEMS_Q, 109.0), Class::FollowUp);
         t.skipped("a", "GET", ITEMS, 109.0);
         assert_eq!(t.classify("a", "GET", ITEMS, ITEMS_Q, 115.0), Class::Foreground);
+    }
+
+    #[test]
+    fn tv_home_refresh_cycle_stays_background() {
+        let t = Tracker::new(60.0, 20.0);
+        let cycle = [
+            (0.0, "/UserItems/Resume", ""),
+            (1.06, "/UserItems/Resume", ""),
+            (3.09, "/Shows/NextUp", ""),
+            (3.16, ITEMS, ITEMS_Q),
+            (4.16, "/Shows/NextUp", ""),
+            (6.26, "/Shows/NextUp", ""),
+            (6.26, ITEMS, ITEMS_Q),
+            (6.45, ITEMS, ITEMS_Q),
+            (6.45, "/Users/abc/Items/Latest", "Limit=12"),
+            (6.46, "/Users/abc/Items/Latest", "Limit=12"),
+        ];
+        for (at, path, query) in cycle {
+            let c = t.classify("a", "GET", path, query, 100.0 + at);
+            assert!(c.is_background(), "{path} at {at}: {c:?}");
+            t.skipped("a", "GET", path, 100.0 + at);
+        }
     }
 
     #[test]
