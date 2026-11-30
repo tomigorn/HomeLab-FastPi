@@ -30,3 +30,16 @@ groups:
           description: >-
             The last run was {{ $value | humanizeDuration }} ago. After 9 days the request backend refuses every request from the popular page.
             Check <code>systemctl --user list-timers jellyfin-popular.timer</code> on beefy and the beefy-idle-pull copy on fastpi.
+
+      # MDBList (IMDb ratings for the suggestion lists): free plan 1,000 requests per UTC day; popular.py stops its own lookups at POP_MDBLIST_DAILY_MAX (800), so this needs no action today. Digest only.
+      - alert: JellyfinPopularMdblistNearLimit
+        expr: jf_popular_mdblist_requests / jf_popular_mdblist_limit >= 0.9 and jf_popular_mdblist_limit > 0
+        labels:
+          severity: warning
+          notify: digest
+        annotations:
+          summary: "MDBList requests near the daily limit: {{ $value | humanizePercentage }}"
+          description: >-
+            {{ with query "jf_popular_mdblist_requests" }}{{ . | first | value | printf "%.0f" }}{{ end }} of {{ with query "jf_popular_mdblist_limit" }}{{ . | first | value | printf "%.0f" }}{{ end }} MDBList requests used today (resets 01:00 CET).
+            The suggestion lists stop their lookups at their own cap (800) and keep the cached ratings; more than that means something else uses the key.
+            Look at <code>journalctl --user -u jellyfin-popular</code> on beefy and the MDBList chip in Seerr's bar.

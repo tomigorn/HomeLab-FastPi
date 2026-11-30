@@ -51,3 +51,25 @@ tests:
       - eval_time: 50h
         alertname: JellyfinPopularFailed
         exp_alerts: []
+
+  - name: MDBList at 90 % of its daily limit goes to the digest
+    interval: 5m
+    input_series:
+      - series: 'jf_popular_mdblist_requests'
+        values: '850x2 900x2 20x2'
+      - series: 'jf_popular_mdblist_limit'
+        values: '1000x8'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: JellyfinPopularMdblistNearLimit
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: JellyfinPopularMdblistNearLimit
+        exp_alerts:
+          - exp_labels: {severity: warning, notify: digest}
+            exp_annotations:
+              summary: "MDBList requests near the daily limit: 90%"
+              description: "900 of 1000 MDBList requests used today (resets 01:00 CET). The suggestion lists stop their lookups at their own cap (800) and keep the cached ratings; more than that means something else uses the key. Look at <code>journalctl --user -u jellyfin-popular</code> on beefy and the MDBList chip in Seerr's bar."
+      - eval_time: 35m
+        alertname: JellyfinPopularMdblistNearLimit
+        exp_alerts: []

@@ -164,6 +164,7 @@ blackbox jobs in `prometheus/prometheus.yml`, rules in `prometheus/rules/public-
 |---|---|
 | `JellyfinPopularFailed` | `jf_popular_last_run_success == 0` for 10 min (run failed or too many title lookups failed; lists of the last good run stay), warning |
 | `JellyfinPopularStale` | no run for more than 2 days, for 1 h (after 9 days the request backend refuses everything), warning |
+| `JellyfinPopularMdblistNearLimit` | MDBList requests ≥ 90 % of the daily limit (`jf_popular_mdblist_requests` / `jf_popular_mdblist_limit`, suggestion lists; popular.py stops its own lookups at 800), warning, digest only |
 
 ## Jellyfin playback watch
 
@@ -333,7 +334,7 @@ sudo systemctl start library-exporter.service && cat /var/lib/node-exporter/text
 | other warnings | Telegram, no resolved | at once, muted 22:00-07:00, once per episode (the digest lists it daily while it lasts) |
 | `AlertNotificationsFailing` (email broken) | Telegram, no resolved | at once, muted 22:00-07:00 |
 | `BeefyWakeLoop`, `TowerWakeLoop`, `RootkitWarning` | Telegram, no resolved | once per episode, muted 22:00-07:00 |
-| label `notify: digest` (55 rules: scanner/collector health, short job-health episodes (`JobHeartbeatStale`, `SystemdUnitFailed`), `JellyfinPopularFailed`, host warnings, CrowdSec hygiene, slow posture, VPN/tunnel SSH logins, `NewFixableImageVulnerability`, `AutoUpdateNightly`, `AudioLanguageNotFound`, `HostRebooted`, expiry/SMART exporter health), the INFO names below, every other `severity: info` | no message (`null`), listed in `DailyDigest` (`homelab:alert_digest_only`) | daily 19:00 |
+| label `notify: digest` (56 rules: scanner/collector health, short job-health episodes (`JobHeartbeatStale`, `SystemdUnitFailed`), `JellyfinPopularFailed`, `JellyfinPopularMdblistNearLimit`, host warnings, CrowdSec hygiene, slow posture, VPN/tunnel SSH logins, `NewFixableImageVulnerability`, `AutoUpdateNightly`, `AudioLanguageNotFound`, `HostRebooted`, expiry/SMART exporter health), the INFO names below, every other `severity: info` | no message (`null`), listed in `DailyDigest` (`homelab:alert_digest_only`) | daily 19:00 |
 | label `notify: weekly` (`ContainerImageUpdatesAvailable`, `UnraidUpdateAvailable`, `CriticalImageVulnerabilities`) | no message, figures in `WeeklyUpdateDigest` | Monday 05:00 |
 | `DailyDigest`, `WeeklyUpdateDigest` | `telegram-digest` | 19:00 daily, Monday 05:00, never muted |
 | `AlertNotificationsFailing{integration="telegram"}` | email | at once |
