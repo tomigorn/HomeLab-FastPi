@@ -15,12 +15,14 @@ git -C ~/notes add -A && git -C ~/notes commit -m "notes: <topic>"
 
 | Step | What happens |
 |---|---|
-| Save a page | `notes-build.path` runs `build.sh` within seconds: format check, `gen-pages.sh` (generated pages, below), strict build, live at once. Log: `journalctl -u notes-build` |
+| Save a page or `docs/stylesheets/*` | `notes-build.path` runs `build.sh` within seconds: format check, `gen-pages.sh` (generated pages, below), strict build, live at once. Log: `journalctl -u notes-build` |
 | Saved during a build | the path unit drops changes while the build runs (2026-11-30: the final `now.md` of a batch stayed unpublished), so `build.sh` builds again when a page (not a generated one) is newer than the build's start, at most 3 builds. Tests: `tests/build-rerun.sh` |
 | Commit | the notes repo's `.git/hooks/pre-commit` (link to `notes-pre-commit`) runs `check-format.sh` on the staged pages |
 | By hand | `~/Projects/Docker/Notes/build.sh` |
 
 **Format check** (`check-format.sh`, `-h`; tests: `tests/check-format.sh`): only `claude/batch-backlog.md` (layout from claude-config `batch-homelab.md`: `## Standing run rules`, then `## ✅|❓|⏸️ Title (repo)` per open item, intro line, blank line, `- ` list; done items deleted), `claude/reminders.md` (table rows complete) and `claude/reports/<date>.md` (title names the date). All checked pages: blank line before a list; backlog and reminders: lines ≤ 400 characters.
+
+**Look:** own theme so Notes is never mistaken for the Wiki (indigo, amber): warm orange header (`#e65100` light, `#bf360c` dark), blue accent and links, a "PRIVATE NOTES" label in the header ("PRIVATE" under 600 px). `palette` in `~/notes/mkdocs.yml` (`primary: custom`) and `docs/stylesheets/extra.css`; the Wiki is unchanged.
 
 ## Claude section (`docs/claude/`)
 
