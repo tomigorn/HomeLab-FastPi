@@ -4,11 +4,17 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 30 November 2026
 
+**Popular pages with three tabs.** **Popular movies** and **Popular shows** now have tabs: **Popular** (what streams in Switzerland now), **Classics & gems** (IMDb 7.5+, 3+ years old) and **Intriguing** (well rated, last 3 years). Each tab has a Top 20, a row per service and genre and region rows; genre and region rows are mixed new every week. [The three tabs](apps/jellyfin-home.md#the-three-tabs)
+
+![The tabs on Popular movies](assets/whats-new/popular-tabs.jpg){ loading=lazy }
+
+**New Top rows on your home.** **Top Switzerland**, **Top Classics & gems** and **Top Intriguing**, 20 each, for series (after Recently Added) and for films (after Recently Watched). They replace Top 10 Shows / Movies, **Intriguing shows** and **Horror & thriller series**; a title no longer shows up in several of these rows. Classics & gems and Intriguing can be hidden: Settings → Home. Same lists under Collections & Trending on the TV and in Moonfin. [Home screen](apps/jellyfin-home.md#rows-top-to-bottom)
+
 **Pick the seasons you want.** On the Popular pages and the Top 10 rows, 🌙 / ⚡ on a series now asks which seasons: tick one or more, each season counts as 1 of your 10 requests per 7 days. Very long seasons (e.g. 1,000 episodes) come in parts of 25 episodes, each part counts as 1. Films stay one press. On the TV and in Moonfin the season shown on the card is requested, as before. [Requesting from here](apps/jellyfin-home.md#requesting-from-here)
 
-**Series lists on your home.** **Intriguing shows** and **Horror & thriller series** now sit right after **Top 10 Shows** on the Jellyfin home and in Moonfin, with 🌙 / ⚡ like the Top 10. Don't want them? Settings → Home, untick the row. [Home screen](apps/jellyfin-home.md#hide-the-suggestion-rows)
+**Series lists on your home.** **Intriguing shows** and **Horror & thriller series** now sit right after **Top 10 Shows** on the Jellyfin home and in Moonfin, with 🌙 / ⚡ like the Top 10. Don't want them? Settings → Home, untick the row. [Home screen](apps/jellyfin-home.md#hide-rows)
 
-**Two new series lists.** **Intriguing shows** (crime, thriller, mystery, drama, sci-fi) and **Horror & thriller series**, 50 well-rated series each, newest first. At the end of **Popular shows** in Jellyfin, and under **Collections & Trending** on the TV and in Moonfin; 🌙 / ⚡ ask which seasons. [Popular movies and shows](apps/jellyfin-home.md#what-the-lists-show)
+**Two new series lists.** **Intriguing shows** (crime, thriller, mystery, drama, sci-fi) and **Horror & thriller series**, 50 well-rated series each, newest first. At the end of **Popular shows** in Jellyfin, and under **Collections & Trending** on the TV and in Moonfin; 🌙 / ⚡ ask which seasons. [Popular movies and shows](apps/jellyfin-home.md#the-three-tabs)
 
 <!-- only: streaming-requesters -->
 **Status on every poster in Requests.** A band at the bottom of each requested poster says where it stands: **✓ In library**, **◐ 3 of 10**, **📅 Out 1 Feb**, **🔍 Searching…**. In Jellyfin? **▶ Play on Jellyfin** opens it (Moonfin on the phone). On the Discover page, **Recent Requests** shows the newest requests first again. [Status on every poster](apps/requests.md#status-on-every-poster)
