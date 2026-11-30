@@ -289,6 +289,28 @@ def test_tech_radar_is_rebuilt_weekly_with_its_post_update_check():
     assert "Tech-Radar" in rows and rows["Tech-Radar"]["check"]
 
 
+# Local builds with another rebuild path; everything else with a compose build: must be in rebuild-local.conf.
+NOT_REBUILT = {"LoyaltyCards-Sync": "parked", "Seerr": "seerr-rebuild timer (beefy)", "Movie-Downloads": "flaresolverr-rebuild timer (beefy)"}
+
+
+def test_every_local_build_is_rebuilt_weekly():
+    import re
+    docker = Path(__file__).parent.parent.parent
+    rows = {r["project"] for r in parse_conf((docker / "_global" / "rebuild-local.conf").read_text())}
+    built = set()
+    for f in list(docker.glob("*/docker-compose.yaml")) + list(docker.glob("*/*/docker-compose.yaml")):
+        rel = str(f.parent.relative_to(docker))
+        if "/tests/" in f"/{rel}/":
+            continue
+        try:
+            if re.search(r"^\s*build:", f.read_text(), re.M):
+                built.add(rel)
+        except OSError:
+            continue
+    missing = sorted(built - rows - set(NOT_REBUILT))
+    assert not missing, f"local builds missing from rebuild-local.conf: {missing}"
+
+
 def _fake_rebuild(tmp, update_rc=None, build_exc=None):
     """Runs rebuild() on a project with a moving digest pin; every docker call is faked. -> (result or exception, docker tag calls, Dockerfile text after)."""
     import rebuild_local as rl
