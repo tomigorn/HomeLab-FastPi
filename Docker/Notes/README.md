@@ -16,6 +16,7 @@ git -C ~/notes add -A && git -C ~/notes commit -m "notes: <topic>"
 | Step | What happens |
 |---|---|
 | Save a page | `notes-build.path` runs `build.sh` within seconds: format check, `gen-pages.sh` (generated pages, below), strict build, live at once. Log: `journalctl -u notes-build` |
+| Saved during a build | the path unit drops changes while the build runs (2026-11-30: the final `now.md` of a batch stayed unpublished), so `build.sh` builds again when a page (not a generated one) is newer than the build's start, at most 3 builds. Tests: `tests/build-rerun.sh` |
 | Commit | the notes repo's `.git/hooks/pre-commit` (link to `notes-pre-commit`) runs `check-format.sh` on the staged pages |
 | By hand | `~/Projects/Docker/Notes/build.sh` |
 
