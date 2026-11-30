@@ -7,6 +7,9 @@ Everything that runs on fastpi: Docker stacks under `Docker/`, server docs under
 ## Code
 - Everything self-written is Rust by default (services, sidecars, scripts beyond a few lines of shell).
 
+## Docs
+- Roadmap `docs/roadmap.md`, specs `docs/specs/` (finished: `docs/specs/archive/`), plans `docs/plans/`, all committed and public: no secrets, open weaknesses or friends' names (those go to the private notes). `docs/working/progress.md` stays uncommitted.
+
 ## Docker projects (`Docker/`)
 - One folder per project, named as normally written (PascalCase, `Portainer-Agent`). `COMPOSE_PROJECT_NAME` in `.env` is that name in lowercase (Compose rejects uppercase).
 - The sample files in `Docker/` are the template. Every project has these four files:

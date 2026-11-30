@@ -183,7 +183,7 @@ forward-auth middleware and no pre-provisioned OIDC wiring in Traefik; apps that
 use Authentik are configured directly in the Authentik web UI.
 
 ### Unlink blocked
-`dynamic/sso-unlink-block.yml`: every "unlink account" call answers 403, for admins too (an unlinked SSO-only user is locked out). Break-glass: a shell on the host. The apps hide their buttons with injected CSS (beefy repo, `Docker/CUSTOMIZATIONS.md`). Spec: `docs/working/archive/sso-unlink-block.md`.
+`dynamic/sso-unlink-block.yml`: every "unlink account" call answers 403, for admins too (an unlinked SSO-only user is locked out). Break-glass: a shell on the host. The apps hide their buttons with injected CSS (beefy repo, `Docker/CUSTOMIZATIONS.md`). Spec: `docs/specs/archive/sso-unlink-block.md`.
 
 | App | Blocked call |
 |---|---|
