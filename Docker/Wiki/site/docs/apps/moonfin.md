@@ -91,12 +91,14 @@ Use this when Google Play still has an older version. Download page: https://git
 | Android TV / Google TV | `Moonfin_AndroidTV_v<version>.apk` |
 
 **Phone**
+
 1. Open the releases page in the phone's browser, tap `Moonfin_Android_v<version>.apk`, confirm the download.
 2. Open the finished download (notification or Files app).
 3. Android asks to allow installs from this app (Chrome or Files): tap **Settings**, switch **Allow from this source** on, go back, tap **Install**.
 4. Open Moonfin.
 
 **Android TV / Google TV**
+
 1. Install **Downloader** (by AFTVnews, orange icon) from the Play Store on the TV.
 2. Open Downloader, type `github.com/Moonfin-Client/Moonfin-Core/releases/latest` in the address box, scroll to **Assets**, select `Moonfin_AndroidTV_v<version>.apk`.
 3. When the download ends, choose **Install**. If the TV blocks it, it opens the settings page: turn on **Install unknown apps** (or *Unknown sources*) for **Downloader**, go back, install again.
@@ -119,6 +121,7 @@ Use this when Google Play still has an older version. Download page: https://git
 <!-- only: streaming-requesters -->
 ### Samsung: requests sign-in with "Code for TV" {#4-samsung-requests-sign-in-with-code-for-tv}
 The Samsung app signs in to Jellyfin with Quick Connect like the others, but its **requests** sign-in needs a username and password. Use a one-time code instead of a password:
+
 1. On a phone or PC: Jellyfin web → **Popular movies** or **Popular shows** → **Code for TV** (top right).
 2. On the TV: Moonfin **Settings → Requests sign-in → Jellyfin account**.
 3. Enter your Jellyfin **username**, and the **code** as the password (upper/lower case, spaces and dashes don't matter).
