@@ -5,9 +5,11 @@ Runs inside a network-less container (run.sh), everything on loopback:
   127.0.0.1:9002  the waker (SUT)
   127.0.0.2       tower (sshd on 22, Nextcloud on 8080)
   127.0.0.3:9     WoL sink (TARGET_BROADCAST)
+  127.0.0.4:9093  Alertmanager (ALERTMANAGER_URL, wake failure alerts)
 SUT is the command line: "python /app/waker.py" (old) or "/sut/tower-waker" (new).
 """
 import http.client
+import http.server
 import json
 import os
 import shlex
@@ -100,6 +102,36 @@ class WolSink:
             self.packets = []
 
 
+class AlertSink:
+    def __init__(self):
+        self.alerts = []
+        self.lock = threading.Lock()
+        sink = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                with sink.lock:
+                    sink.alerts.append((self.path, self.headers.get("Content-Type"), json.loads(body)))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.4", 9093), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def names(self):
+        with self.lock:
+            return [a[2][0]["labels"]["alertname"] for a in self.alerts]
+
+    def reset(self):
+        with self.lock:
+            self.alerts = []
+
+
 class Sut:
     def __init__(self, env):
         self.env = dict(BASE_ENV, **env)
@@ -165,6 +197,7 @@ def setUpModule():
     FAKES["ssh"] = TcpPort(TOWER, 22)
     FAKES["nc"] = TcpPort(TOWER, 8080)
     FAKES["other"] = TcpPort(TOWER, 445)
+    FAKES["am"] = AlertSink()
 
 
 class Base(unittest.TestCase):
@@ -474,6 +507,90 @@ class NextcloudGate(Base):
     def test_log_fields_truncated(self):
         req("GET", NC, {"User-Agent": "u" * 100, "X-Forwarded-Uri": "/" + "p" * 200, "CF-Connecting-IP": "c" * 60})
         self.assertTrue(self.wait_log("nextcloud refuse (no wake) %s /%s %s" % ("c" * 45, "p" * 119, "u" * 60)))
+
+
+METRICS = "/tmp/tower_wake.prom"
+
+
+class WakeAlerts(Base):
+    env = {"ALERTMANAGER_URL": "http://127.0.0.4:9093", "WAKE_METRICS": METRICS, "WAKE_RECOVERY_POLL": "1"}
+
+    def setUp(self):
+        FAKES["am"].reset()
+        if os.path.exists(METRICS):
+            os.remove(METRICS)
+        super().setUp()
+        self.am = FAKES["am"]
+
+    def metrics(self):
+        with open(METRICS) as f:
+            return f.read()
+
+    def wait_metric(self, line, timeout=3):
+        wait_for(lambda: os.path.exists(METRICS) and line in self.metrics(), timeout)
+        return self.metrics()
+
+    def test_metrics_at_start(self):
+        m = self.wait_metric("tower_wake_phase")
+        for line in ('tower_wake_phase{phase="idle"} 1', 'tower_wake_phase{phase="waking"} 0', 'tower_wake_phase{phase="broken"} 0',
+                     "tower_wake_campaigns_total 0", 'tower_wake_failures_total{reason="no_boot"} 0',
+                     'tower_wake_failures_total{reason="service_down"} 0', "tower_wake_recoveries_total 0",
+                     "# TYPE tower_wake_campaigns_total counter"):
+            self.assertIn(line, m)
+        self.assertFalse(os.path.exists(METRICS + ".tmp"))
+
+    def test_failed_wake_alerts_once_with_reason(self):
+        req("POST", "/wake", {"X-Wake": "1"})
+        self.assertIn('tower_wake_phase{phase="waking"} 1', self.wait_metric('phase="waking"} 1'))
+        self.assertTrue(wait_for(lambda: self.am.names(), 6), self.sut.log())
+        path, ctype, body = self.am.alerts[0]
+        self.assertEqual((path, ctype), ("/api/v2/alerts", "application/json"))
+        a = body[0]
+        self.assertEqual({k: a["labels"][k] for k in ("alertname", "host", "severity", "source", "reason")},
+                         {"alertname": "TowerWakeFailed", "host": "tower", "severity": "critical", "source": "tower-waker", "reason": "no_boot"})
+        self.assertRegex(a["labels"]["at"], r"^\d{14}$")
+        self.assertEqual(a["annotations"]["summary"], "tower did not start after a wake")
+        self.assertIn("No answer from tower", a["annotations"]["details"])
+        self.assertIn("plug off for at least 60 s", a["annotations"]["description"])
+        self.assertRegex(a["annotations"]["time"], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC$")
+        self.assertRegex(a["startsAt"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        m = self.wait_metric('phase="broken"} 1')
+        self.assertIn('tower_wake_failures_total{reason="no_boot"} 1', m)
+        self.assertIn("tower_wake_campaigns_total 1", m)
+        self.assertIn('tower_wake_last_event_timestamp_seconds{event="failure"} ', m)
+        self.assertTrue(self.wait_log("wake failed (no_boot)"))
+        req("POST", "/wake", {"X-Wake": "1"})
+        self.assertIn('tower_wake_failures_total{reason="no_boot"} 2', self.wait_metric('reason="no_boot"} 2', 6))
+        self.assertEqual(self.am.names(), ["TowerWakeFailed"])
+
+    def test_service_down_when_only_ssh_answers(self):
+        self.ssh.start()
+        req("POST", "/wake", {"X-Wake": "1"})
+        self.assertTrue(wait_for(lambda: self.am.names(), 6))
+        a = self.am.alerts[0][2][0]
+        self.assertEqual(a["labels"]["reason"], "service_down")
+        self.assertIn("answers on ssh but Nextcloud", a["annotations"]["details"])
+
+    def test_recovered_after_failure(self):
+        req("POST", "/wake", {"X-Wake": "1"})
+        self.assertTrue(wait_for(lambda: self.am.names(), 6))
+        self.nc.start()
+        self.assertTrue(wait_for(lambda: len(self.am.names()) == 2, 4), self.am.names())
+        a = self.am.alerts[1][2][0]
+        self.assertEqual((a["labels"]["alertname"], a["labels"]["severity"]), ("TowerWakeRecovered", "info"))
+        self.assertEqual(a["annotations"]["summary"], "tower answers again after a failed wake")
+        m = self.wait_metric('phase="idle"} 1')
+        self.assertIn("tower_wake_recoveries_total 1", m)
+        self.assertIn('tower_wake_last_event_timestamp_seconds{event="recovery"} ', m)
+
+    def test_successful_wake_no_alert(self):
+        req("POST", "/wake", {"X-Wake": "1"})
+        self.nc.start()
+        m = self.wait_metric('event="up"}', 4)
+        self.assertIn('tower_wake_phase{phase="idle"} 1', m)
+        time.sleep(3.5)
+        self.assertEqual(self.am.names(), [])
+        self.assertIn('tower_wake_failures_total{reason="no_boot"} 0', self.metrics())
 
 
 class Startup(unittest.TestCase):
