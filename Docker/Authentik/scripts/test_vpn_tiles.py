@@ -92,6 +92,20 @@ class Template(unittest.TestCase):
         self.assertIn("hg-vpn-note", text)
         self.assertIn('role", "status"', text)
 
+    def test_marked_title_stays_readable_above_the_veil(self):
+        text = JS.read_text()
+        rule = re.search(r'"\[" \+ MARK \+ "\] \[part=\\"card-title\\"\],\[" \+ MARK \+ "\] \[part=\\"row-title\\"\]\{([^}]*)\}', text)
+        self.assertIsNotNone(rule)
+        self.assertIn("position:relative", rule.group(1))
+        self.assertIn("z-index:4", rule.group(1))
+        self.assertIn(".hg-vpn-veil{position:absolute;inset:0;z-index:3;", text)
+        self.assertRegex(text, r':host\(\[theme=\\"dark\\"\]\) \[" \+ MARK \+ "\] \[part=\\"card-title\\"\]')
+
+    def test_badge_steps_aside_while_the_note_shows(self):
+        text = JS.read_text()
+        self.assertIn(".hg-vpn-note.hg-show~.hg-vpn-badge{visibility:hidden}", text)
+        self.assertLess(text.index("card.appendChild(note);"), text.index("card.appendChild(badge);"))
+
     def test_script_has_no_template_syntax(self):
         text = JS.read_text()
         for token in ("{{", "{%", "{#"):

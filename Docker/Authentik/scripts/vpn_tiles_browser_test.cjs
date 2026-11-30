@@ -80,6 +80,15 @@ async function run(where, ip, inject) {
     const g = card("grafana."), j = card("jellyfin.");
     const badge = g && g.querySelector(".hg-vpn-badge");
     const note = roots.map((x) => x.querySelector(".hg-vpn-note.hg-show")).find(Boolean);
+    const title = g && g.querySelector('[part="card-title"],[part="row-title"]');
+    let titleOnTop = null, titleColor = null;
+    if (title) {
+      const b = title.getBoundingClientRect(), top = r.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2)[0];
+      titleOnTop = !!top && (top === title || title.contains(top));
+      titleColor = getComputedStyle(title).color;
+    }
+    const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const overlap = !!(note && badge && getComputedStyle(badge).visibility !== "hidden" && hit(note.getBoundingClientRect(), badge.getBoundingClientRect()));
     return {
       banner: anywhere("#hg-vpn-banner"), tag: anywhere("#hg-vpn-tag"),
       grafana: g ? g.hasAttribute("data-hg-vpn") : null, jellyfin: j ? j.hasAttribute("data-hg-vpn") : null,
@@ -87,6 +96,7 @@ async function run(where, ip, inject) {
       badge: badge ? badge.textContent.replace(/\s+/g, " ").trim() : null,
       badgeStruck: !!(badge && badge.querySelector("s") && badge.querySelector("s").textContent === "VPN"),
       note: note ? note.textContent : null,
+      titleOnTop, titleColor, overlap,
     };
   });
   const shot = (s) => page.screenshot({ path: path.join(OUT, `vpn-tiles-${where}${s}-${process.env.SCHEME || "dark"}${process.env.MOBILE ? "-phone" : ""}.png`) });
@@ -98,7 +108,9 @@ async function run(where, ip, inject) {
     ctx.on("page", () => { opened = true; });
     await page.locator('[part="app-list"] a[href*="grafana."]').first().click({ force: true }).catch(() => {});
     await page.waitForTimeout(400);
-    state.noteAfterTap = (await look()).note;
+    const tapped = await look();
+    state.noteAfterTap = tapped.note;
+    state.overlapAfterTap = tapped.overlap;
     await shot("-tapped");
     await page.waitForTimeout(3500);
     state.noteLater = (await look()).note;
@@ -117,6 +129,7 @@ async function run(where, ip, inject) {
   const NOTE = "Only works on the VPN or at home";
   const ok = !outside.banner && !outside.tag && outside.grafana === true && outside.jellyfin === false && outside.marked >= 1
     && outside.badge === "⚠ VPN" && outside.badgeStruck && outside.opened === false
+    && outside.titleOnTop === true && outside.overlapAfterTap === false
     && outside.note === null && outside.noteAfterTap === NOTE && outside.noteLater === null && !outside.errors.length
     && !home.banner && !home.tag && home.grafana === false && home.jellyfin === false && home.marked === 0 && home.note === null && !home.errors.length;
   console.log(ok ? "VPN_TILES_OK" : "VPN_TILES_FAIL");
