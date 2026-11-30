@@ -4,10 +4,12 @@
 Receivers come from `amtool config routes test` (the real router); which route matched and whether it is muted 22:00-07:00 Europe/Zurich is checked here, because amtool does not evaluate time intervals.
 """
 import datetime as dt
+import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -18,6 +20,8 @@ HERE = Path(__file__).resolve().parent
 DIGEST_RULES = HERE.parent / "prometheus" / "rules" / "daily-digest.yml"
 CONFIG = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 else HERE / "alertmanager.yml.example"
 IMAGE = "quay.io/prometheus/alertmanager:v0.34.1"
+TEMPLATES = HERE / "templates"
+CTEST = "/usr/local/libexec/fastpi/ctest.sh"
 ZRH = ZoneInfo("Europe/Zurich")
 
 # labels, receiver, muted in quiet hours
@@ -55,6 +59,11 @@ CASES = [
     ({"alertname": "CveAcceptanceExpired", "severity": "info"}, "null", None),
     ({"alertname": "SomeNewInfoRule", "severity": "info"}, "null", None),
     ({"alertname": "TowerUpButNextcloudDown", "severity": "warning"}, "telegram", True),
+    ({"alertname": "JobHeartbeatStale", "severity": "warning", "notify": "digest", "unit": "x.service"}, "null", None),
+    ({"alertname": "SystemdUnitFailed", "severity": "warning", "notify": "digest", "unit": "x.service"}, "null", None),
+    ({"alertname": "JellyfinPopularFailed", "severity": "warning", "notify": "digest"}, "null", None),
+    ({"alertname": "JobHeartbeatStaleLong", "severity": "warning", "unit": "x.service"}, "telegram", True),
+    ({"alertname": "SystemdUnitFailedLong", "severity": "warning", "unit": "x.service"}, "telegram", True),
     ({"alertname": "CustomizationCheckFailing", "severity": "warning", "id": "x"}, "telegram", True),
     ({"alertname": "BackupStale", "severity": "warning"}, "telegram", True),
     ({"alertname": "BeefyWakeLoop", "severity": "warning"}, "telegram", True),
@@ -171,6 +180,67 @@ class Routing(unittest.TestCase):
 
     def test_no_mute_on_root(self):
         self.assertNotIn("mute_time_intervals", self.cfg["route"])
+
+
+RULES = HERE.parent / "prometheus" / "rules"
+
+
+def rule(file: str, name: str) -> dict:
+    groups = yaml.safe_load((RULES / file).read_text())["groups"]
+    return next(r for g in groups for r in g["rules"] if r.get("alert") == name)
+
+
+class JobHealthRouting(unittest.TestCase):
+    """Short job-health episodes and self-retrying failures go to the digest; a job broken for over a day pages once."""
+
+    def test_short_episodes_are_digest_only(self):
+        for file, name in (("job-heartbeat.yml", "JobHeartbeatStale"), ("job-heartbeat.yml", "SystemdUnitFailed"), ("jellyfin-popular.yml", "JellyfinPopularFailed")):
+            self.assertEqual(rule(file, name)["labels"].get("notify"), "digest", name)
+
+    def test_over_a_day_pages(self):
+        for name in ("JobHeartbeatStaleLong", "SystemdUnitFailedLong"):
+            r = rule("job-heartbeat.yml", name)
+            self.assertNotIn("notify", r["labels"], name)
+            self.assertEqual(r["labels"]["severity"], "warning", name)
+        self.assertIn("clamp_min(systemd_job_max_age_seconds, 86400)", rule("job-heartbeat.yml", "JobHeartbeatStaleLong")["expr"])
+        self.assertEqual(rule("job-heartbeat.yml", "SystemdUnitFailedLong")["for"], "24h")
+
+
+def alert(name: str, summary: str, description: str) -> dict:
+    return {"status": "firing", "labels": {"alertname": name, "severity": "warning"}, "annotations": {"summary": summary, "description": description}}
+
+
+class Template(unittest.TestCase):
+    """tg.message: what happened, what to do (collapsed), one link; at most 3 summaries however big the group."""
+
+    def render(self, alerts: list) -> str:
+        data = {"status": "firing", "alerts": alerts, "commonLabels": {"alertname": alerts[0]["labels"]["alertname"], "severity": "warning"}, "commonAnnotations": {}}
+        with tempfile.TemporaryDirectory(dir=HERE, prefix=".tmpltest-") as d:
+            os.chmod(d, 0o755)
+            path = Path(d) / "data.json"
+            path.write_text(json.dumps(data))
+            path.chmod(0o644)
+            r = subprocess.run(["bash", CTEST, "-v", f"{TEMPLATES}:/t", "-v", f"{d}:/d", "--entrypoint", "amtool", IMAGE, "template", "render",
+                                "--template.glob=/t/*.tmpl", "--template.data=/d/data.json", '--template.text={{ template "tg.message" . }}'],
+                               capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def test_single_alert_is_summary_action_link(self):
+        out = self.render([alert("JobHeartbeatStaleLong", "x.service on fastpi has not succeeded for 1d 2h", "Run <code>systemctl status x.service</code>, fix the job.")])
+        self.assertEqual(out.splitlines(), [
+            "🟠 <b>x.service on fastpi has not succeeded for 1d 2h</b>",
+            "<blockquote expandable>👉 Run <code>systemctl status x.service</code>, fix the job.</blockquote>",
+            '🔗 <a href="https://grafana.holy-grail.ch/alerting/list?search=rule%3AJobHeartbeatStaleLong">Details</a>',
+        ])
+
+    def test_big_group_lists_three_and_one_action(self):
+        out = self.render([alert("CustomizationCheckFailing", f"Customization check c{i} is failing", f"Long explanation {i}. " * 20) for i in range(7)])
+        lines = out.splitlines()
+        self.assertEqual(lines[0], "🟠 <b>CustomizationCheckFailing · 7×</b>")
+        self.assertEqual([l for l in lines if l.startswith("• ")], ["• Customization check c0 is failing", "• Customization check c1 is failing", "• Customization check c2 is failing", "• … 7 in total"])
+        self.assertEqual(out.count("<blockquote"), 1)
+        self.assertTrue(lines[-1].startswith("🔗 "))
 
 
 if __name__ == "__main__":
