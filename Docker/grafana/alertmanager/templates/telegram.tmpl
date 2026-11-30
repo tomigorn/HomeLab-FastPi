@@ -2,21 +2,18 @@
 {{ if eq .Status "resolved" }}✅{{ else if eq .CommonLabels.severity "critical" }}🔴{{ else if eq .CommonLabels.severity "warning" }}🟠{{ else }}🔵{{ end }}
 {{- end }}
 
-{{/* One header, one line per alert, the shared explanation once and collapsed. */}}
+{{/* Short on purpose (owner 2026-11-30): what happened (one alert: its summary; several: the first 3), what to do (collapsed), one link. */}}
+{{ define "tg.link" }}https://grafana.holy-grail.ch/alerting/list?search={{ printf "rule:%s" .CommonLabels.alertname | urlquery }}{{ end }}
+
 {{ define "tg.message" -}}
-{{ template "tg.icon" . }} <b>{{ .CommonLabels.alertname }}</b>{{ if eq .Status "resolved" }} · resolved{{ end }}{{ if gt (len .Alerts) 1 }} · {{ len .Alerts }}×{{ end }}
-{{ if gt (len .Alerts) 1 }}
-{{ range $i, $a := .Alerts }}{{ if lt $i 20 }}• {{ $a.Annotations.summary }}
-{{ end }}{{ end }}{{ if gt (len .Alerts) 20 }}… first 20 of {{ len .Alerts }} shown (Telegram limit)
-{{ end }}{{ else }}{{ range .Alerts }}
-{{ .Annotations.summary }}
+{{ template "tg.icon" . }} <b>{{ if eq (len .Alerts) 1 }}{{ (index .Alerts 0).Annotations.summary }}{{ else }}{{ .CommonLabels.alertname }} · {{ len .Alerts }}×{{ end }}</b>{{ if eq .Status "resolved" }} · resolved{{ end }}
+{{- if gt (len .Alerts) 1 }}
+{{ range $i, $a := .Alerts }}{{ if lt $i 3 }}• {{ $a.Annotations.summary }}
+{{ end }}{{ end }}{{ if gt (len .Alerts) 3 }}• … {{ len .Alerts }} in total
 {{ end }}{{ end }}
-{{- if eq .Status "firing" }}{{ if .CommonAnnotations.description }}
-<blockquote expandable>💡 {{ .CommonAnnotations.description | safeHtml }}</blockquote>
-{{- else }}{{ range .Alerts }}{{ if .Annotations.description }}
-<blockquote expandable><b>{{ .Annotations.summary }}</b>
-{{ .Annotations.description | safeHtml }}</blockquote>
-{{- end }}{{ end }}{{ end }}{{ end }}
+{{- if eq .Status "firing" }}{{ with (index .Alerts 0).Annotations.description }}
+<blockquote expandable>👉 {{ . | safeHtml }}</blockquote>{{ end }}{{ end }}
+🔗 <a href="{{ template "tg.link" . }}">Details</a>
 {{- end }}
 
 {{ define "tg.digest" -}}
