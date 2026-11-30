@@ -1,0 +1,18 @@
+# Fewer history writes: the power and cost-rate sensors update every 0.5-2 s and
+# make up half of the recorder rows. InfluxDB keeps them for a year (Grafana).
+# Kept in the recorder because the dashboard history-graph "Power (last 24h)" reads
+# them: sensor.{fastpi,beefy,tower}_plug_power, sensor.plugs_total_power.
+# Energy dashboard uses sensor.plugs_total_energy (not excluded).
+recorder:
+  commit_interval: 30
+  exclude:
+    entities:
+      - sensor.total_incl_vampire_power
+      - sensor.plugs_total_current_cost_rate
+      - sensor.total_incl_vampire_current_cost_rate
+      - sensor.beefy_plug_cost_rate_raw
+      - sensor.fastpi_plug_cost_rate_raw
+      - sensor.tower_plug_cost_rate_raw
+      - sensor.beefy_plug_current_cost_rate
+      - sensor.fastpi_plug_current_cost_rate
+      - sensor.tower_plug_current_cost_rate

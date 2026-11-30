@@ -579,6 +579,17 @@ no MQTT broker / extra containers). Full hardware detail in
   memory and overwrites the file on shutdown — always **stop HA first**, edit
   `.storage/core.*_registry`, then start.
 
+## Recorder (fewer disk writes)
+
+`config/packages/recorder.yaml`: `commit_interval: 30` and 9 power / cost-rate sensors excluded from the recorder (InfluxDB keeps them for a year, Grafana shows them).
+
+| Kept in the recorder | Why |
+|---|---|
+| `sensor.{fastpi,beefy,tower}_plug_power`, `sensor.plugs_total_power` | dashboard `history-graph` "Power (last 24h)" |
+| `sensor.plugs_total_energy` | native Energy dashboard |
+
+Excluded sensors still show their live state; only the HA history graph / long-term statistics are gone. To add one back: delete it from the list and restart. Test: `python3 tests/test_recorder.py`.
+
 ## Notes
 
 - **Bluetooth disabled.** The Pi's onboard adapter (`hci0`) is auto-detected and
