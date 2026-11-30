@@ -1,0 +1,7 @@
+[Unit]
+Description=Copy tower's idle-shutdown verdict to Prometheus (never wakes tower)
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/Docker/Tower-Waker/scripts/tower-idle-pull.sh
+TimeoutStartSec=30
