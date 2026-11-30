@@ -1,6 +1,6 @@
 # Jellyfin home screen
 
-The rows on the Jellyfin start page. They are **the same for everyone** and can't be changed or hidden. A row with nothing to show yet stays visible with a short grey hint.
+The rows on the Jellyfin start page. They are **the same for everyone** and can't be changed or hidden, except the two suggestion rows ([hide them](#hide-the-suggestion-rows)). A row with nothing to show yet stays visible with a short grey hint.
 
 ## Rows, top to bottom
 The page comes in groups. The wide rows (Studios, Networks, genres) and the coloured **My List ♥** band sit between them.
@@ -13,6 +13,7 @@ The page comes in groups. The wide rows (Studios, Networks, genres) and the colo
 | — | **My List ♥** | your favourites, as a coloured band |
 | New | **Recently Added** (films, series) | the newest additions |
 | | **Top 10 Shows in Switzerland** | Netflix's weekly Top 10 series in Switzerland, see [Popular movies and shows](#popular-movies-and-shows) |
+| | **Intriguing shows**, **Horror & thriller series** | 50 well-rated series each, newest first ([what's in them](#what-the-lists-show)); not downloaded yet = dimmed with 🌙 / ⚡. Also in Moonfin |
 | — | **Studios** | browse by film studio (big studios, others once they have 2+ films) |
 | Your history | **Recently Watched Movies** | films you finished in the last 60 days |
 | | **Recently Watched TV Series & Collections** | only **fully finished** series and **complete** film collections, last 60 days |
@@ -25,6 +26,15 @@ The page comes in groups. The wide rows (Studios, Networks, genres) and the colo
 | Collections | **Finish These Collections** | collections you started, closest to done first |
 | | **Collections** | film collections (e.g. all Harry Potter films) |
 | — | **Series Genres** | browse series genres |
+
+### Hide the suggestion rows
+Don't want **Intriguing shows** or **Horror & thriller series** on your home?
+
+1. Your profile picture (top right) → **Settings** → **Home**.
+2. Untick the row under **Suggestion rows on the home** (German: **Vorschlagsreihen auf der Startseite**). Saved at once.
+
+Applies to your account on the website and in the Jellyfin apps. Tick it again to bring the row back. They stay on the **Popular shows** page.
+In **Moonfin** the rows are set in the app's own home row settings.
 
 ## Popular movies and shows
 **Popular movies** and **Popular shows** (German: **Beliebte Filme** / **Beliebte Serien**) in the top bar, the side menu or, on the TV, the 🎬 / 📺 buttons next to search. Each opens a page with what streams in Switzerland right now, films or series only. The TV apps show the same lists under **Collections & Trending** (see [Trending on the TV](jellyfin.md#trending-on-the-tv)).
