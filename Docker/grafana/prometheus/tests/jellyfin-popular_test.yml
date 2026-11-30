@@ -19,7 +19,7 @@ tests:
       - eval_time: 25m
         alertname: JellyfinPopularFailed
         exp_alerts:
-          - exp_labels: {severity: warning}
+          - exp_labels: {severity: warning, notify: digest}
             exp_annotations:
               summary: "Jellyfin Popular movies/shows: last run failed"
               description: "The run of 1970-01-01 00:10:00 +0000 UTC failed (12 title lookups failed); the lists from the last good run stay published. Look at <code>journalctl --user -u jellyfin-popular</code> on beefy (Seerr, Jellyfin or Prowlarr down?). Retries at the next run."
