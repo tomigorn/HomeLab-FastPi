@@ -6,6 +6,7 @@ PathChanged=/home/pi/notes/docs
 PathChanged=/home/pi/notes/docs/claude
 PathChanged=/home/pi/notes/docs/claude/batches
 PathChanged=/home/pi/notes/docs/claude/reports
+PathChanged=/home/pi/notes/docs/stylesheets
 PathChanged=/home/pi/notes/mkdocs.yml
 Unit=notes-build.service
 
