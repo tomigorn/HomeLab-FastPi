@@ -1,0 +1,73 @@
+# OS packages (unattended-upgrades) on fastpi and beefy: Server/4-Security-Monitoring/apt/os-update-report.sh writes os_updates_* after each run (fastpi 05:15, beefy 04:34; beefy's file comes with beefy-idle-pull). Doc: Server/4-Security-Monitoring/auto-updates.md "OS packages". Tests: tests/os-updates_test.yml
+groups:
+  - name: os-updates
+    rules:
+      # The owner must look: the run failed, dpkg is half-configured, or a Docker client update failed its check (rolled back and held).
+      - alert: OsUpdateFailed
+        expr: os_updates_run_ok == 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }}: OS update failed"
+          description: |-
+            Failed: {{ range $i, $c := printf "os_updates_check_failed{host=%q}" $labels.host | query }}{{ if $i }}, {{ end }}{{ $c.Labels.check }}{{ end }}
+            Log: <code>journalctl -u apt-daily-upgrade</code> and <code>/var/log/unattended-upgrades/unattended-upgrades.log</code> on {{ $labels.host }}. docker-client = rolled back and held: <code>apt-mark showhold</code>, unhold after the fix.
+
+      - alert: OsUpdatesInstalled
+        expr: os_updates_installed > 0 and on(host) (time() - os_updates_last_run_timestamp_seconds < 86400)
+        for: 0m
+        labels:
+          severity: info
+          notify: digest
+          subject: "{{ $labels.host }}: {{ $value }} packages"
+        annotations:
+          summary: "{{ $labels.host }}: {{ $value }} OS packages updated"
+          description: "{{ $labels.packages }}"
+
+      # Engine (Docker daemon restart), a new major (pinned) or anything else left upgradable: applied attended, never paged.
+      - alert: OsUpdateWaiting
+        expr: os_updates_held > 0
+        for: 0m
+        labels:
+          severity: info
+          notify: digest
+          subject: "{{ $labels.host }} {{ $labels.reason }}: {{ $labels.packages }}"
+        annotations:
+          summary: "{{ $labels.host }}: {{ $value }} OS packages wait for an attended update ({{ $labels.reason }})"
+          description: |-
+            {{ $labels.packages }}
+            engine: <code>sudo apt-get install docker-ce docker-ce-rootless-extras containerd.io</code>, then on fastpi restart the containers that mount docker.sock (Security README). major: upgrade by hand, then raise the pattern in <code>homelab-hold-majors.pref</code>.
+
+      # fastpi never reboots by itself; beefy activates a new kernel at its nightly power-off or the 04:40 kernel reboot.
+      - alert: OsRebootPending
+        expr: os_updates_reboot_required == 1
+        for: 0m
+        labels:
+          severity: info
+          notify: digest
+          subject: "{{ $labels.host }}{{ with $labels.kernel }} kernel {{ . }}{{ end }}"
+        annotations:
+          summary: "{{ $labels.host }}: reboot pending{{ with $labels.kernel }} for kernel {{ . }}{{ end }}"
+          description: "fastpi: reboot attended. beefy: activated at the next power-off or by kernel-reboot.timer (04:40, nobody streaming)."
+
+      - alert: OsServicesRestartPending
+        expr: os_updates_restart_pending > 0
+        for: 0m
+        labels:
+          severity: info
+          notify: digest
+          subject: "{{ $labels.host }}: {{ $value }} services"
+        annotations:
+          summary: "{{ $labels.host }}: {{ $value }} services still run old libraries"
+          description: "{{ $labels.services }} (restart attended; Docker and containerd restart every container)"
+
+      - alert: OsUpdateReportStale
+        expr: time() - os_updates_last_run_timestamp_seconds > 3 * 86400
+        for: 1h
+        labels:
+          severity: info
+          notify: digest
+        annotations:
+          summary: "{{ $labels.host }}: no OS update report for {{ $value | humanizeDuration }}"
+          description: "Check <code>systemctl list-timers apt-daily-upgrade.timer</code> and <code>journalctl -u apt-daily-upgrade</code> on {{ $labels.host }}"
