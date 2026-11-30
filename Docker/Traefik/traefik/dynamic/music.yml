@@ -22,6 +22,43 @@ http:
       tls:
         certResolver: cloudflare
 
+    # Jellyfin API for Finamp (spec docs/specs/navidrome-finamp.md, Navidrome README "Phone: Finamp"). No forward auth: a phone app can't pass it; Quick Connect, approved in the web UI behind the Holy Grail login, is the only way in.
+    # Password login is refused for everyone (any case, extra slashes, trailing slash); only loopback is allowed, so every request through Traefik gets 403.
+    music-jellyfin-password-block:
+      rule: "Host(`music.holy-grail.ch`) && PathRegexp(`(?i)/users/+(authenticatebyname|[^/]+/authenticate|forgotpassword)(/|$)`)"
+      entryPoints: ["websecure"]
+      priority: 30
+      service: navidrome
+      middlewares:
+        - music-deny-all
+      tls:
+        certResolver: cloudflare
+
+    # Starting and redeeming a Quick Connect code: rate-limited per client. The Connect poll is not (a long random secret, polled every few seconds).
+    music-jellyfin-quickconnect:
+      rule: "Host(`music.holy-grail.ch`) && PathRegexp(`^/jellyfin/+(?i)(quickconnect/+(initiate|authorize)|users/+authenticatewithquickconnect)/*$`)"
+      entryPoints: ["websecure"]
+      priority: 25
+      service: navidrome
+      middlewares:
+        - music-jellyfin-no-user-header
+        - music-quickconnect-rate-limit
+        - music-secure-headers
+      tls:
+        certResolver: cloudflare
+
+    # No rate limit on the rest, as the music router: an app loading a library fires bursts of cover-art requests.
+    music-jellyfin:
+      rule: "Host(`music.holy-grail.ch`) && (Path(`/jellyfin`) || PathPrefix(`/jellyfin/`))"
+      entryPoints: ["websecure"]
+      priority: 20
+      service: navidrome
+      middlewares:
+        - music-jellyfin-no-user-header
+        - music-secure-headers
+      tls:
+        certResolver: cloudflare
+
     # Web UI and Subsonic API (/rest) alike, browser only: Basic auth is not intercepted (no app passwords), so /rest without a Holy Grail session gets the login redirect.
     # No rate limit on purpose (as jellyfin.yml): an app loading a library fires bursts of cover-art requests.
     music:
@@ -41,6 +78,39 @@ http:
         regex: "^https://music\\.holy-grail\\.ch/feishin$"
         replacement: "https://music.holy-grail.ch/feishin/"
         permanent: true
+
+    # Navidrome trusts X-authentik-username from Traefik: without forward auth in front, a client could send it and be anyone, admin too. Blank it and its siblings.
+    music-jellyfin-no-user-header:
+      headers:
+        customRequestHeaders:
+          X-authentik-username: ""
+          X-authentik-groups: ""
+          X-authentik-entitlements: ""
+          X-authentik-email: ""
+          X-authentik-name: ""
+          X-authentik-uid: ""
+          X-authentik-jwt: ""
+          X-authentik-meta-jwks: ""
+          X-authentik-meta-outpost: ""
+          X-authentik-meta-provider: ""
+          X-authentik-meta-app: ""
+          X-authentik-meta-version: ""
+
+    # One bucket per real client (the X-Forwarded-For entry set by real-ip@file), as default-rate-limit.
+    music-quickconnect-rate-limit:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 5
+        sourceCriterion:
+          ipStrategy:
+            depth: 1
+            ipv6Subnet: 64
+
+    music-deny-all:
+      ipAllowList:
+        sourceRange:
+          - "127.0.0.1/32"
 
     # NOTE: authentication is Authentik forward auth (authentik@file; app "Music", group music-users; Docker/Authentik/scripts/provision-music-sso.py). Navidrome trusts X-authentik-username only from Traefik (172.24.255.3).
     music-secure-headers:
