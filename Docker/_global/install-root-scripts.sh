@@ -11,6 +11,7 @@ SCRIPTS=(
   Server/8-Claude-Scratch/claude-scratch.sh
   Docker/_global/scripts/ctest.sh
   Server/4-Security-Monitoring/security_scan.py
+  Server/4-Security-Monitoring/apt/os-update-report.sh
 )
 if [[ ${1:-} == --check ]]; then
   n=0
