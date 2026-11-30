@@ -32,6 +32,7 @@ ICONS=(
   "grafana:grafana"
   "home-assistant:home-assistant"
   "jellyfin:jellyfin"
+  "jellyfin-beta:jellyfin"
   "nextcloud:nextcloud"
   "portainer:portainer"
   "prowlarr:prowlarr"

@@ -76,6 +76,20 @@ def rule(selector_regex):
     return m.group(1) if m else ""
 
 
+class Icons(unittest.TestCase):
+    def test_every_app_without_a_literal_icon_has_an_icon_source(self):
+        here = Path(__file__).resolve().parent
+        apps = next(n.value for n in ast.parse(SOURCE).body
+                    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == "APPS")
+        fetched = set(re.findall(r'^\s*"([a-z0-9-]+):[a-z0-9-]+"$', (here / "fetch-app-icons.sh").read_text(), re.M))
+        bundled = {f.stem for f in (here.parent / "icons").glob("*.svg")}
+        for key, value in zip(apps.keys, apps.values):
+            slug = ast.literal_eval(key)
+            if isinstance(value.elts[2], ast.Constant) and value.elts[2].value is None:
+                with self.subTest(slug=slug):
+                    self.assertIn(slug, fetched | bundled)
+
+
 class StickyHeader(unittest.TestCase):
     HEADER = r'\n\.pf-c-page__main:has\(> main \[part="app-list"\]\) > \.pf-c-page__header'
 
