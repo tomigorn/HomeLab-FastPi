@@ -608,7 +608,7 @@ filenames), and `logo_data()` is `lru_cache`d (hence a restart).
 
 ## VPN hint on the app page
 
-From outside, LAN/VPN-only apps stay visible: grey, a line across the tile, a VPN badge, not clickable, with a banner on top. The banner scrolls away with the list; then a `⚠ VPN` tag (VPN crossed out) in the search bar stands in for it. Tapping the tag or a greyed tile scrolls back up to the banner. Login pages are not touched.
+From outside, LAN/VPN-only apps stay visible: grey, a line across the tile, a `⚠ VPN` badge (VPN crossed out), not clickable. Tapping one shows "Only works on the VPN or at home" on the tile for 2.5 s. No banner, all other tiles normal; at home or on the VPN nothing is marked. Login pages are not touched.
 
 | What | Where |
 |---|---|
@@ -619,10 +619,11 @@ From outside, LAN/VPN-only apps stay visible: grey, a line across the tile, a VP
 New LAN/VPN-only route: add the host to `LOCAL_ONLY`, then:
 ```
 sudoedit custom-templates/holy-grail/vpn-tiles.js   # root-owned
-docker compose restart server   # edge stack: ask first
+docker compose restart server   # templates are cached per process; edge stack: ask first
 python3 scripts/test_vpn_tiles.py
 NODE_PATH=<a node_modules with playwright> bash scripts/vpn-tiles-browser-test.sh
 ```
+Browser test: canary login, page fetched once via the public IP (outside, `--host-resolver-rules`) and once via `192.168.1.2` (home), two fake tiles (Grafana, Jellyfin) added in the browser. `--inject` tests a scratch copy before it is live (`VPN_TILES_TEMPLATES=<dir>`); `MOBILE=1`, `SCHEME=light`, `OUT=<dir>` for screenshots.
 Undo: `sudo rm custom-templates/if/user.html`, `docker compose restart server`.
 
 ## Dashboard look

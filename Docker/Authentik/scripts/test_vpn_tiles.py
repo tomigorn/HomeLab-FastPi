@@ -77,11 +77,20 @@ class Template(unittest.TestCase):
         self.assertIn("{{ block.super }}", text)
         self.assertIn('{% include "holy-grail/vpn-tiles.js" %}', text)
 
-    def test_tag_in_the_search_bar_replaces_the_scrolled_away_banner(self):
+    def test_no_banner_and_no_search_bar_tag(self):
         text = JS.read_text()
-        self.assertIn("hg-vpn-tag", text)
-        self.assertIn("<s>VPN</s>", text)
-        self.assertIn("aria-label", text)
+        self.assertNotIn("hg-vpn-banner", text)
+        self.assertNotIn("hg-vpn-tag", text)
+        self.assertNotIn("pf-c-page__header", text)
+
+    def test_tile_badge_is_the_warning_with_vpn_crossed_out(self):
+        self.assertIn('badge.innerHTML = "<span aria-hidden=\\"true\\">⚠</span> <s>VPN</s>"', JS.read_text())
+
+    def test_tapping_a_greyed_tile_shows_the_note(self):
+        text = JS.read_text()
+        self.assertIn('var NOTE = "Only works on the VPN or at home";', text)
+        self.assertIn("hg-vpn-note", text)
+        self.assertIn('role", "status"', text)
 
     def test_script_has_no_template_syntax(self):
         text = JS.read_text()
