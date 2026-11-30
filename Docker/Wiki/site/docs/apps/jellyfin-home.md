@@ -68,6 +68,7 @@ Press the **poster** of a title that isn't here yet: a details page opens (story
 - Everyone with a Jellyfin account may request here, no Requests login needed. **10 requests per person per 7 days**; the buttons say when the limit is reached.
 - A series: **🌙 / ⚡ asks which seasons** (on a computer or phone). Tick one or more; **each season counts as 1** of your 10. Seasons you have or already requested show their state instead of a box.
 - Very long seasons (more than 30 episodes, e.g. anime): you pick **parts of 25 episodes** (Episodes 1–25, 26–50, …); **each part counts as 1**.
+- A series you **already have** but with seasons missing: **＋ More seasons** (Weitere Staffeln) on its card. It lists only the seasons or parts not here and not requested yet; tick them, then **🌙** or **⚡**. Nothing missing, or the rest already on its way: no button.
 - On the TV and in Moonfin there is no choice: the season shown on the card (e.g. **S4**) is requested.
 - A film is one press, one request.
 - Rows scroll sideways (on a phone swipe).

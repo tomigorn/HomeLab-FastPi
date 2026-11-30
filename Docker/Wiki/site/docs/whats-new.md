@@ -4,6 +4,10 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 30 November 2026
 
+**More seasons of a series you already have.** A series in Jellyfin that misses seasons (or parts of a very long season) now has **＋ More seasons** on its card on the Popular pages and the Top rows. It shows only what's missing and not requested yet; tick, then 🌙 or ⚡. Each season or part counts as 1 of your 10. [Requesting from here](apps/jellyfin-home.md#requesting-from-here)
+
+![More seasons: pick the missing ones](assets/whats-new/more-seasons.jpg){ loading=lazy }
+
 **Popular pages with three tabs.** **Popular movies** and **Popular shows** now have tabs: **Popular** (what streams in Switzerland now), **Classics & gems** (IMDb 7.5+, 3+ years old) and **Intriguing** (well rated, last 3 years). Each tab has a Top 20, a row per service and genre and region rows; genre and region rows are mixed new every week. [The three tabs](apps/jellyfin-home.md#the-three-tabs)
 
 ![The tabs on Popular movies](assets/whats-new/popular-tabs.jpg){ loading=lazy }
