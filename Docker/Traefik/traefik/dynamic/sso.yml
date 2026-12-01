@@ -26,6 +26,18 @@ http:
       tls:
         certResolver: cloudflare
 
+    # Versioned build files only: entry bundles carry the Authentik version (poly-2026.8.6.js), chunks a content hash. Unversioned files (assets/images) keep the default caching.
+    authentik-static-immutable:
+      rule: "Host(`sso.holy-grail.ch`) && (PathPrefix(`/static/dist/chunks/`) || PathRegexp(`^/static/dist/.+-[0-9]{4}\\.[0-9]+\\.[0-9]+\\.(js|css)$`))"
+      entryPoints: ["websecure"]
+      priority: 60
+      service: authentik
+      middlewares:
+        - authentik-secure-headers
+        - authentik-static-immutable-cache
+      tls:
+        certResolver: cloudflare
+
     # Admin UI and admin-only API: LAN/VPN only (review D-03). Flows, user UI, OIDC and outposts stay public via the router above.
     authentik-admin:
       rule: "Host(`sso.holy-grail.ch`) && (PathPrefix(`/if/admin/`) || PathPrefix(`/api/v3/admin/`) || PathPrefix(`/api/v3/rbac/`) || PathPrefix(`/api/v3/policies/`) || PathPrefix(`/api/v3/providers/`) || PathPrefix(`/api/v3/propertymappings/`) || PathPrefix(`/api/v3/outposts/`) || PathPrefix(`/api/v3/crypto/`) || PathPrefix(`/api/v3/managed/`) || (PathPrefix(`/api/v3/events/`) && !PathPrefix(`/api/v3/events/notifications/`)))"
@@ -49,6 +61,11 @@ http:
         certResolver: cloudflare
 
   middlewares:
+    authentik-static-immutable-cache:
+      headers:
+        customResponseHeaders:
+          Cache-Control: "public, max-age=31536000, immutable"
+
     authentik-secure-headers:
       headers:
         stsSeconds: 31536000

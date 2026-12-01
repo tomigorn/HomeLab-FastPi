@@ -116,6 +116,20 @@ Over `traefik_mouse` to `gluetun_mouse` (`10.24.25.2`). LAN + VPN only (`local-n
 
 `traefik_mouse` members: gluetun_mouse `.2`, Traefik `.3`, audiobookrequest `.4`, audiobook-importer `.5`, books-proxy `.6` (ABR and the importer reach prowlarr-gate `:9697` with the API key and qBittorrent `:8080` here; the importer logs in to qBittorrent, only `.3` is bypassed).
 
+## Compression and cache (2026-12-01)
+
+Per router, file provider only (no restart). One shared middleware `compress-text@file` (`dynamic/defaults.yml`): zstd, br, gzip, bodies over 1 KB, only text types (html, css, js, json, svg, plain). An allowlist, so event streams, media and websocket upgrades pass untouched.
+
+| Router | Compressed | Why / why not |
+|---|---|---|
+| `homelab-dashboard`, `loyalty-cards`, `notes`, `wiki`, `tech-radar`, `server-specs`, `stonks` | yes | text assets, no Caddy/nginx `encode` on their side |
+| `authentik`, `authentik-static` | no | Authentik already sends zstd/br itself (the flow HTML 37 KB stays plain, websockets/outposts on the same router) |
+| Waker routes (beefy/tower), Jellyfin, audiobookshelf, `*arr`, music, requests | no | long-lived streams, range requests, websockets; not worth the risk |
+
+`authentik-static-immutable` (priority 60): `Cache-Control: public, max-age=31536000, immutable` only for versioned build files (`/static/dist/chunks/*` content-hashed, `/static/dist/*-<version>.js|css`). `assets/images/*` is unversioned and keeps the default.
+
+Check: `curl -s -o /dev/null -w '%{size_download}\n' -H 'Accept-Encoding: zstd' https://loyalty-cards.holy-grail.ch/assets/<index-*.js>` (about 330 KB transfer instead of 1.1 MB). New text app router: add `- compress-text@file` to its middlewares.
+
 ## Client IPs
 
 Every backend, `crowdsec@file` and `default-rate-limit` see **one** address in `X-Forwarded-For`: the real client. Set by `real-ip@file` (own local plugin `traefik/plugins-local/src/github.com/tomigorn/realip`, stdlib only, no download), first middleware on `websecure`, `langtool`, `internal`.
