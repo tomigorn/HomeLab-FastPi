@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 1 December 2026
+
+<!-- only: streaming-requesters -->
+**Delete a download nobody needs.** When a download is no better than what the library already has, **Manual interaction** now offers **Delete download** instead of block and search again: the download goes, the library file stays, nothing new is searched. [Manual interaction](apps/requests.md#manual-interaction)
+<!-- /only -->
+
 ## 30 November 2026
 
 **More seasons of a series you already have.** A series in Jellyfin that misses seasons (or parts of a very long season) now has **＋ More seasons** on its card on the Popular pages and the Top rows. It shows only what's missing and not requested yet; tick, then 🌙 or ⚡. Each season or part counts as 1 of your 10. [Requesting from here](apps/jellyfin-home.md#requesting-from-here)
