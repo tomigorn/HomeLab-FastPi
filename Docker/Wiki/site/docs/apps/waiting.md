@@ -21,7 +21,7 @@ Our media server **sleeps when nobody uses it**. This saves electricity. When yo
 |---|---|
 | Waking up | about **1 minute** |
 | Longer than 2 minutes | the page says **"Taking longer than it should"**. The server restarts by itself and tries once more |
-| Still not working | the page says **"The server can't be started right now"**. The admin is told automatically |
+| Still not working | the page says **"The server can't be started right now"**. The admin is told automatically. Press **Try again** after a few minutes |
 
 ## What you see
 | Where | What you see | What to do |
