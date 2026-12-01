@@ -63,24 +63,28 @@ class CgroupMemory(unittest.TestCase):
         self.root = tempfile.mkdtemp()
         scope = os.path.join(self.root, "system.slice", "docker-abc.scope")
         os.makedirs(scope)
-        for f, v in (("memory.swap.current", "90669056\n"), ("memory.peak", "806748160\n")):
+        for f, v in (("memory.swap.current", "90669056\n"), ("memory.peak", "806748160\n"),
+                     ("memory.stat", "anon 395935744\npgfault 6690477\npgmajfault 114897\n")):
             open(os.path.join(scope, f), "w").write(v)
 
     def test_reads_swap_and_peak_of_a_running_container(self):
-        self.assertEqual(ex.cgroup_memory("abc", self.root), {"swap": 90669056, "peak": 806748160})
+        self.assertEqual(ex.cgroup_memory("abc", self.root), {"swap": 90669056, "peak": 806748160, "majfault": 114897})
 
     def test_missing_scope_gives_none(self):
-        self.assertEqual(ex.cgroup_memory("gone", self.root), {"swap": None, "peak": None})
+        self.assertEqual(ex.cgroup_memory("gone", self.root), {"swap": None, "peak": None, "majfault": None})
 
     def test_rows_carry_swap_and_peak_only_while_running(self):
         rs = {r["name"]: r for r in ex.rows([c("vl", cid="abc"), c("off", status="exited", cid="abc")], set(),
                                             mem=lambda cid: ex.cgroup_memory(cid, self.root))}
         self.assertEqual((rs["vl"]["swap"], rs["vl"]["peak"]), (90669056, 806748160))
-        self.assertEqual((rs["off"]["swap"], rs["off"]["peak"]), (None, None))
+        self.assertEqual((rs["off"]["swap"], rs["off"]["peak"], rs["off"]["majfault"]), (None, None, None))
         out = ex.render(list(rs.values()), None)
         self.assertIn('container_memory_swap_bytes{name="vl",project="infra__traefik"} 90669056', out)
         self.assertIn('container_memory_peak_bytes{name="vl",project="infra__traefik"} 806748160', out)
+        self.assertIn('# TYPE container_memory_major_faults_total counter', out)
+        self.assertIn('container_memory_major_faults_total{name="vl",project="infra__traefik"} 114897', out)
         self.assertNotIn('container_memory_swap_bytes{name="off"', out)
+        self.assertNotIn('container_memory_major_faults_total{name="off"', out)
 
 
 class Render(unittest.TestCase):

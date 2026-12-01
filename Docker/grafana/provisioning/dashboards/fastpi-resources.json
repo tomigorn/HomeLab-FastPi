@@ -161,6 +161,20 @@
         {"refId": "B", "datasource": {"type": "prometheus", "uid": "dfc6abdxzsem8a"}, "expr": "authentik_main_request_duration_seconds{dest=\"embedded_outpost\", quantile=\"0.95\"}", "legendFormat": "forward-auth p95", "range": true},
         {"refId": "C", "datasource": {"type": "prometheus", "uid": "dfc6abdxzsem8a"}, "expr": "authentik_main_request_duration_seconds{dest=\"core\", quantile=\"0.95\"}", "legendFormat": "core (Django) p95", "range": true}
       ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Swap-in: host and top 5 containers (pages/s)",
+      "description": "Host: node_vmstat_pswpin. Containers: major page faults (read back from swap or disk, cgroup pgmajfault via container-exporter). 1 page = 16 KB on this kernel. authentik-server spikes = a gunicorn worker recycle (Docker/Authentik/docs/swap-2026-12.md).",
+      "datasource": {"type": "prometheus", "uid": "dfc6abdxzsem8a"},
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 55},
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never"}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "dfc6abdxzsem8a"}, "expr": "rate(node_vmstat_pswpin[5m])", "legendFormat": "host swap-in", "range": true},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "dfc6abdxzsem8a"}, "expr": "topk(5, rate(container_memory_major_faults_total[5m]))", "legendFormat": "{{name}} major faults", "range": true}
+      ]
     }
   ]
 }

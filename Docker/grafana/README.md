@@ -10,7 +10,7 @@ Provisioned from `provisioning/dashboards/*.json` into folder `Homelab`; edits t
 |---|---|---|
 | CrowdSec | `crowdsec-overview` | bans, attacks, bouncer and hub health (`Docker/CrowdSec/README.md`) |
 | Updates & security | `updates-security` | OS/image updates, CVEs, ClamAV, rootkit/Lynis, CrowdSec versions, firing security alerts (`Server/4-Security-Monitoring/README.md`) |
-| fastpi — RAM, containers & electricity | `fastpi-resources` | per-container RAM, plug power (InfluxDB), Authentik workers row |
+| fastpi — RAM, containers & electricity | `fastpi-resources` | per-container RAM, plug power (InfluxDB), Authentik workers row, swap-in host + top 5 containers |
 | fastpi — system (CPU, RAM, disk) | `rYdddlPWk` | node-exporter full view (Prometheus) |
 | fastpi — Pi hardware (temperature, throttling) | `sF7d-FHZz` | Pi telemetry (InfluxDB) |
 | LanguageTool — usage watch | `languagetool-watch` | LanguageTool usage |
@@ -20,7 +20,7 @@ Provisioned from `provisioning/dashboards/*.json` into folder `Homelab`; edits t
 
 ## Container and reboot alerts
 
-`container-exporter/container_exporter.py`, every minute (`container-exporter.timer`, root), writes `container_status.prom` for node-exporter (also `container_memory_swap_bytes` and `container_memory_peak_bytes` per running container from cgroup v2: Telegraf's docker input has neither) (`docker compose run` one-offs, label `com.docker.compose.oneoff=True`, are left out). Rules: `prometheus/rules/containers.yml`, `prometheus/rules/host.yml`.
+`container-exporter/container_exporter.py`, every minute (`container-exporter.timer`, root), writes `container_status.prom` for node-exporter (also `container_memory_swap_bytes`, `container_memory_peak_bytes` and the counter `container_memory_major_faults_total` (cgroup `pgmajfault`: pages read back from swap or disk) per running container from cgroup v2: Telegraf's docker input has none of them) (`docker compose run` one-offs, label `com.docker.compose.oneoff=True`, are left out). Rules: `prometheus/rules/containers.yml`, `prometheus/rules/host.yml`.
 
 | Alert | Fires when | Severity |
 |---|---|---|
