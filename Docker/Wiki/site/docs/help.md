@@ -11,6 +11,9 @@
 ??? question "A tile is missing on my dashboard"
     Jellyfin and the Tracker come with your invite. Requests and Request audiobooks are switched on by the admin: ask. Audiobooks, Profile picture and this guide are for everyone.
 
+??? question "A page says \"Access blocked\""
+    The protection in front of all Holy Grail pages blocked your internet connection because it looked like an attack or a bot. Usually a mistake or a shared network (hotel, office). Try again in a few hours or on mobile data; still blocked, send the admin the address shown on the page.
+
 ??? question "How do I log in to the Tracker?"
     Press the **Holy Grail** button on its login page. See [Tracker](apps/tracker.md).
 
