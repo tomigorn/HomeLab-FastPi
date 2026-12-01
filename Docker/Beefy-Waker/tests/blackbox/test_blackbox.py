@@ -81,6 +81,24 @@ beefy_wake_background_total{mode="enforce"} 0
 """
 
 BROKEN_TITLE = "The server can't be started right now"
+BROKEN_TEXT_START = "Something seems to be broken, or maintenance work is going on. The admin has been notified."
+JARGON = ("magic packet", "Magic packet", "wake-up packet", "Wake beefy", "Waking up beefy", "beefy is", "Checking beefy")
+
+
+def lum(hexcol):
+    c = [int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def contrast(fg, bg="#0d1117"):
+    a, b = sorted((lum(fg), lum(bg)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def css_color(t, selector):
+    m = re.search(re.escape(selector) + r"\{(?:[^}]*;)?color:(#[0-9a-fA-F]{6})", t)
+    return m.group(1) if m else None
 RETRY_TITLE = "Taking longer than it should"
 USUAL_LINE = "Usually ready after about 60 s"
 
@@ -411,12 +429,45 @@ class Pages(Base):
         self.assertIn('<p id="usual">%s</p>' % USUAL_LINE, t)
         self.assertIn("waited_seconds", t)
         self.assertNotIn("almost", t)
-        self.assertIn("<title>Wake beefy</title>", t)
+        self.assertIn("<title>Start the media server</title>", t)
         self.assertIn('<div class="ver">v%s</div>' % VERSION, t)
         self.assertIn("fetch('/history'", t)
         for ph in ("__COUNTDOWN__", "__AUTOWAKE__", "__VERSION__", "__BASE__", "__WAITJS__", "__WAITCSS__"):
             self.assertNotIn(ph, t)
         self.assertEqual(self.wol.count(), 0)
+
+    def test_friend_texts_have_no_host_jargon(self):
+        for path in ("/", "/jf", "/wol"):
+            t = req("GET", path)[2].decode()
+            head, _, _ = t.partition("<script>")
+            body = re.sub(r"<style>.*?</style>", "", head, flags=re.S)
+            for j in JARGON:
+                self.assertNotIn(j, body, (path, j))
+        t = req("GET", "/")[2].decode()
+        for js_text in ("The media server is booting", "Start media server", "Wake history"):
+            self.assertIn(js_text, t)
+        self.assertIn("<summary>Wake history</summary>", t)
+        for j in ("magic packet", "Magic packet", "Waking up beefy"):
+            self.assertNotIn(j, t)
+
+    def test_broken_state_has_try_again_and_admin_hint(self):
+        t = req("GET", "/")[2].decode()
+        self.assertIn('<a id="retry" class="btn" href="/beefy-wake/" hidden>Try again</a>', t)
+        self.assertIn("document.getElementById('retry').hidden = !broken;", t)
+        self.assertIn("Try again in a few minutes, or tell the admin.", t)
+        self.assertNotIn("Please try again later", t)
+
+    def test_contrast_and_touch_target(self):
+        for path in ("/", "/jf"):
+            t = req("GET", path)[2].decode()
+            for sel in (".ver", ".muted"):
+                col = css_color(t, sel)
+                if col:
+                    self.assertGreaterEqual(contrast(col), 4.5, (path, sel, col))
+            self.assertIsNotNone(css_color(t, ".ver"), path)
+        t = req("GET", "/")[2].decode()
+        self.assertRegex(t, r"summary\{[^}]*min-height:44px")
+        self.assertGreaterEqual(contrast(css_color(t, ".tl .sleep")), 4.5)
 
     def test_wol_page_autowakes_in_browser_only(self):
         s, h, b, _ = req("GET", "/wol")
@@ -461,7 +512,7 @@ class Pages(Base):
     def test_post_to_page_serves_page(self):
         s, _, b, _ = req("POST", "/", body=b"x")
         self.assertEqual(s, 200)
-        self.assertIn(b"Wake beefy", b)
+        self.assertIn(b"Start media server", b)
 
     def test_history_without_key(self):
         s, h, b, _ = req("GET", "/history")
@@ -596,7 +647,7 @@ class WolFailure(Base):
     def test_gate_still_answers_503(self):
         s, h, b, _ = req("GET", "/gate")
         self.assertEqual(s, 503)
-        self.assertIn(b"Waking up beefy...", b)
+        self.assertIn(b"Starting the media server...", b)
 
 
 class Startup(unittest.TestCase):
@@ -642,9 +693,9 @@ class Gate(Base):
         self.assertEqual((s, h["content-type"], h.get("retry-after")), (503, "text/html; charset=utf-8", "5"))
         t = b.decode()
         self.assertIn('<meta http-equiv="refresh" content="5">', t)
-        self.assertIn("<title>Waking up beefy...</title>", t)
+        self.assertIn("<title>Starting the media server...</title>", t)
         self.assertIn('<div class="spin"></div>', t)
-        self.assertIn("<p>A magic packet is on its way. This page refreshes automatically.</p>", t)
+        self.assertIn("<p>The media server is booting. This page refreshes automatically.</p>", t)
         self.assertNotIn("under a minute", t)
         self.assertIn('<div class="count" id="count" data-waited="0">0:00</div>', t)
         self.assertIn('<p id="usual">%s</p>' % USUAL_LINE, t)
@@ -781,7 +832,7 @@ class JellyfinGate(Base):
     def test_app_wakes_and_is_held_then_503(self):
         s, h, b, el = req("GET", JF, APP)
         self.assertEqual((s, h.get("retry-after")), (503, "5"))
-        self.assertIn(b"Waking up beefy...", b)
+        self.assertIn(b"Starting the media server...", b)
         self.assertTrue(0.8 <= el <= 3.5, el)
         self.assertGreaterEqual(self.wol.count(), 1)
         self.assertTrue(self.wait_log("beefy down (127.0.0.2:8096) - sent WoL to"))
@@ -810,7 +861,7 @@ class JellyfinGate(Base):
         self.ssh.start()
         s, h, b, el = req("GET", JF, BROWSER)
         self.assertEqual((s, h.get("retry-after")), (503, "5"))
-        self.assertIn(b"Waking up beefy...", b)
+        self.assertIn(b"Starting the media server...", b)
         self.assertLess(el, 1.0)
         self.assertEqual(self.wol.count(), 0)
 
@@ -827,7 +878,7 @@ class JellyfinGate(Base):
         n = self.wol.count()
         s, _, b, _ = req("GET", JF, BROWSER)
         self.assertEqual(s, 503)
-        self.assertIn(b"Waking up beefy...", b)
+        self.assertIn(b"Starting the media server...", b)
         self.assertEqual(self.observe()[0]["decision"], "starting")
 
     def test_signed_in_never_arms_jellyfin_gate(self):
@@ -976,7 +1027,7 @@ class PublicInfo(Base):
     def test_down_mediabrowser_without_cache_is_held_then_503(self):
         s, h, b, el = req("GET", "/jf/public-info", MB)
         self.assertEqual((s, h.get("retry-after")), (503, "5"))
-        self.assertIn(b"Waking up beefy...", b)
+        self.assertIn(b"Starting the media server...", b)
         self.assertTrue(0.8 <= el <= 3.5, el)
         self.assertGreaterEqual(self.wol.count(), 1)
         self.assertTrue(self.wait_log("beefy down (127.0.0.2:8096) - sent WoL to"))
@@ -1017,7 +1068,7 @@ class PublicInfoCached(Base):
     def test_cache_not_served_without_mediabrowser_header(self):
         s, _, b, _ = req("GET", "/jf/public-info", {"Accept": "application/json"})
         self.assertEqual(s, 503)
-        self.assertIn(b"Waking up beefy...", b)
+        self.assertIn(b"Starting the media server...", b)
 
     def test_starting_native_app_held_then_cache(self):
         self.ssh.start()
@@ -1181,8 +1232,11 @@ class Recovery(Base):
         self.assertIn("<h1>%s</h1>" % BROKEN_TITLE, t)
         self.assertNotIn('class="spin"', t)
         self.assertNotIn('id="count"', t)
+        self.assertIn(BROKEN_TEXT_START, t)
+        self.assertIn('<a class="btn" href="">Try again</a>', t)
         s, h, b, _ = req("GET", JF, BROWSER)
         self.assertIn(("<h1>%s</h1>" % BROKEN_TITLE).encode(), b)
+        self.assertIn(b'<a class="btn" href="/beefy-wake/">Try again</a>', b)
         self.assertNotIn(b"Sign in to start it", b)
         # a wake while broken changes nothing
         n = self.wol.count()

@@ -202,16 +202,16 @@ cat /var/lib/node-exporter/textfile/beefy_wake.prom
 
 Open **`https://beefy-wol.fastpi.homelab/`** in a browser:
 
-- **`/`** (root) — shows beefy's **current state** and a big **Wake** button; it does
-  **not** wake beefy just because you opened it. Asleep → "beefy is asleep" + Wake
-  button; up → "beefy is up and running". It polls `/status` every 3 s and live-updates.
+- **`/`** (root) — shows the **current state** of the media server and a big **Start media server** button; it does
+  **not** wake beefy just because you opened it. Asleep → "The media server is asleep" + button;
+  up → "The media server is ready". It polls `/status` every 3 s and live-updates.
   Pressing **Wake** fires the packet and switches to the wait timer.
 - **`/wol`** — the one-click variant: on load it **immediately** fires the WoL packet,
   shows the wait timer, and polls `/status` until beefy answers.
 
-Both show the collapsed **beefy history** panel and the app version in the footer.
+Both show the collapsed **Wake history** panel (host names only inside it) and the app version in the footer. Friend-facing texts use service terms, no host names or "magic packet". Broken state: "Try again" button on every page. Version text and history panel meet WCAG AA (contrast at least 4.5:1, history summary at least 44 px tall).
 
-**Wait timer** (wake page, `/jf` cold-start page, 503 "Waking up beefy..." page):
+**Wait timer** (wake page, `/jf` cold-start page, 503 "Starting the media server..." page):
 
 | Part | Shows |
 |------|-------|
@@ -379,7 +379,7 @@ for the full adversarial review. The essentials:
 - The waker is a **single point of failure** for automatic wakes; `wakeonlan` from fastpi is
   the out-of-band fallback. (Healthcheck gives observability but not auto-restart in plain compose.)
 
-**Versions:** Beefy-Waker `v2.3.0` (page footer + `app/VERSION`), idle-watcher `v1.1.0`
+**Versions:** Beefy-Waker `v2.4.0` (page footer + `app/VERSION`), idle-watcher `v1.1.0`
 (its startup log banner).
 
 ## SSH wake: `ssh beefy` auto-wakes the box

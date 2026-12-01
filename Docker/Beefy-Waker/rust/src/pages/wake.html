@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wake beefy</title>
+<title>Start the media server</title>
 <style>
   html,body{height:100%;margin:0}
   body{display:flex;align-items:center;justify-content:center;
@@ -9,7 +9,7 @@
   .card{text-align:center;width:min(95vw,80rem);padding:1.5rem}
   /* keep the hero a tidy centered column; the history log uses the full width */
   #checking,#asleep,#waiting,#done{max-width:32rem;margin:0 auto}
-  .btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:600;
+  .btn{display:inline-block;text-decoration:none;border:0;cursor:pointer;font:inherit;font-weight:600;
        font-size:1.35rem;padding:1rem 2.6rem;margin:.9rem 0;border-radius:.7rem;
        background:#238636;color:#fff}
   .btn:hover{background:#2ea043} .btn:active{transform:translateY(1px)}
@@ -22,45 +22,46 @@
   p{color:#8b949e;margin:.3rem 0}
 __WAITCSS__  .hidden{display:none}
   details.hist{margin-top:2.2rem;text-align:left;border-top:1px solid #21262d;padding-top:1rem}
-  summary{cursor:pointer;color:#8b949e;font-size:.95rem;user-select:none}
+  summary{cursor:pointer;color:#8b949e;font-size:.95rem;user-select:none;display:flex;align-items:center;min-height:44px}
   .tl{margin:.9rem 0 0;font-size:.85rem;line-height:1.7;
       max-height:60vh;overflow-y:auto}
   .tl .up{color:#3fb950}
-  .tl .sleep{color:#6e7681;padding-left:.15rem}
-  .muted{color:#6e7681}
+  .tl .sleep{color:#8b949e;padding-left:.15rem}
+  .muted{color:#8b949e}
   .hist a{color:#58a6ff}
-  .ver{margin-top:1.4rem;color:#484f58;font-size:.75rem;letter-spacing:.02em}
+  .ver{margin-top:1.4rem;color:#8b949e;font-size:.75rem;letter-spacing:.02em}
 </style></head>
 <body><div class="card">
   <div id="checking">
     <div class="spin"></div>
-    <h1>Checking beefy&hellip;</h1>
+    <h1>Checking the media server&hellip;</h1>
     <p>Reading current state&hellip;</p>
   </div>
   <div id="asleep" class="hidden">
     <div class="moon">&#128164;</div>
-    <h1>beefy is asleep</h1>
-    <p>Send a wake-up packet to start it.</p>
-    <button id="wakeBtn" class="btn">Wake beefy</button>
+    <h1>The media server is asleep</h1>
+    <p>It sleeps to save power. Start it when you need it.</p>
+    <button id="wakeBtn" class="btn">Start media server</button>
   </div>
   <div id="waiting" class="hidden">
     <div class="spin"></div>
-    <h1 id="waittitle">Waking up beefy&hellip;</h1>
+    <h1 id="waittitle">Starting the media server&hellip;</h1>
     <div class="count" id="count">0:00</div>
     <div id="usualbox">
     <p id="usual">Usually ready after about __COUNTDOWN__ s</p>
     <div class="bar"><div class="fill" id="fill"></div></div>
     <p id="longer" hidden>Taking longer than usual, still trying&hellip;</p>
     </div>
-    <p id="sub">Magic packet sent. Checking when it answers&hellip;</p>
+    <p id="sub">The media server is booting. This page updates by itself.</p>
     <p id="togo" hidden></p>
+    <a id="retry" class="btn" href="/beefy-wake/" hidden>Try again</a>
   </div>
   <div id="done" class="hidden">
     <div class="ok">&#10003;</div>
-    <h1>beefy is up and running</h1>
-    <p>You can reach its services now.</p>
+    <h1>The media server is ready</h1>
+    <p>You can use Jellyfin now.</p>
   </div>
-  <details class="hist" id="hist"><summary>beefy history</summary><div id="histbody"></div></details>
+  <details class="hist" id="hist"><summary>Wake history</summary><div id="histbody"></div></details>
   <div class="ver">v__VERSION__</div>
 <script>
 const AUTOWAKE = __AUTOWAKE__;
@@ -73,17 +74,18 @@ const togoEl = document.getElementById('togo');
 const usualEl = document.getElementById('usualbox');
 const titleEl = document.getElementById('waittitle');
 const spinEl = document.querySelector('#waiting .spin');
-const WAKING_TEXT = 'Magic packet sent. Checking when it answers\u2026';
+const WAKING_TEXT = 'The media server is booting. This page updates by itself.';
 const RETRY_TITLE = "Taking longer than it should";
 const RETRY_TEXT = "The server didn't start normally, so it is being restarted the hard way (power off and on). Trying once more\u2026";
 const BROKEN_TITLE = "The server can't be started right now";
-const BROKEN_TEXT = "Something seems to be broken, or maintenance work is going on. The admin has been notified. Please try again later.";
+const BROKEN_TEXT = "Something seems to be broken, or maintenance work is going on. The admin has been notified. Try again in a few minutes, or tell the admin.";
 let phase = 'idle';
 
 function applyPhase(st){
   phase = st.phase || 'idle';
   const broken = phase === 'broken', retry = phase === 'power_cycle' || phase === 'retrying';
   spinEl.style.display = broken ? 'none' : '';
+  document.getElementById('retry').hidden = !broken;
   countEl.hidden = broken;
   usualEl.hidden = broken || retry;
   togoEl.hidden = !(retry && typeof st.seconds_left === 'number');
@@ -94,14 +96,14 @@ function applyPhase(st){
     titleEl.textContent = RETRY_TITLE; subEl.textContent = RETRY_TEXT;
     if(!togoEl.hidden) togoEl.textContent = 'About ' + st.seconds_left + ' s to go.';
   } else {
-    titleEl.textContent = 'Waking up beefy\u2026'; subEl.textContent = WAKING_TEXT;
+    titleEl.textContent = 'Starting the media server\u2026'; subEl.textContent = WAKING_TEXT;
   }
 }
 function show(id){
   for(const v of ['checking','asleep','waiting','done'])
     document.getElementById(v).classList.toggle('hidden', v !== id);
 }
-function showUp(){ show('done'); document.title = 'beefy is up'; }
+function showUp(){ show('done'); document.title = 'The media server is ready'; }
 function tick(){
   if(phase === 'broken') return;
   waited += 1;
@@ -146,7 +148,7 @@ document.getElementById('wakeBtn').addEventListener('click', startWaking);
 if(AUTOWAKE) startWaking();
 poll();
 
-// --- collapsed "beefy history" panel: lazy-fetch on first open ---
+// --- collapsed "Wake history" panel: lazy-fetch on first open ---
 const hist = document.getElementById('hist');
 let histLoaded = false;
 hist.addEventListener('toggle', async () => {
