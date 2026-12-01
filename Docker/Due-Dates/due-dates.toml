@@ -123,6 +123,15 @@ notes = "The 14-day image cleanup rule on beefy (Sunday) should have removed ~26
 howto = "fastpi, ~: ssh beefy-direct 'sudo docker system df'; images reclaimable should be far below 26 GB. If not: check image-cleanup.timer on beefy."
 
 [[due]]
+id = "languagetool-pool-log"
+title = "LanguageTool pool debug log: read and switch off"
+kind = "reminder"
+date = 2026-12-08
+lead = [0]
+notes = "Pipeline pool debug log on since 2026-12-01 (/tmp/pool-debug.log in the container, at most 60 MB disk space), for sizing maxPipelinePoolSize."
+howto = "Read: LanguageTool README \"Pipeline pool debug log\" (misses per language). Then switch off as written there and size the pool from it."
+
+[[due]]
 id = "news-cve-backup"
 title = "News + CVE backup decision"
 kind = "reminder"
