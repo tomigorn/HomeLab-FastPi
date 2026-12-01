@@ -6,7 +6,6 @@ from authentik.tenants.models import Tenant
 LINKS = [
     {"name": "holy-grail.ch", "href": "https://holy-grail.ch"},
     {"name": "Help: create your account", "href": "https://wiki.holy-grail.ch/getting-started/"},
-    {"name": "powered by authentik", "href": "https://goauthentik.io"},
 ]
 
 t = Tenant.objects.get(schema_name="public")

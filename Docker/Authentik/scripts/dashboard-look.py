@@ -269,6 +269,10 @@ CUSTOM_CSS = """\
   .pf-c-login__main-body .pf-c-form { gap: 12px; }
   .pf-c-login__main-body .pf-c-form__group.pf-m-action { margin-top: 12px; }
 }
+/* Login/flow footer: links wrap, centred, at least 44 px tall */
+ul.pf-c-list.pf-m-inline { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; padding: 0; margin: 0; }
+ul.pf-c-list.pf-m-inline li { white-space: nowrap; margin: 0; }
+ul.pf-c-list.pf-m-inline li a { display: inline-block; padding-block: .75rem; }
 """
 
 

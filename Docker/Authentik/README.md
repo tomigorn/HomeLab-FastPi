@@ -568,11 +568,12 @@ authentik. Three separate mechanisms, because authentik has no single switch:
 | `branding_title` | `Holy Grail` |
 | `branding_logo` | `holy-grail-logo.png` (the grail icon, 1024px) |
 | `branding_favicon` | `holy-grail-icon.svg` (scales crisply in the tab) |
-| `footer_links` (on the **Tenant**, not the Brand) | holy-grail.ch, "Help: create your account" (`https://wiki.holy-grail.ch/getting-started/`), a small authentik credit. Set by `docker exec -i authentik-server ak shell < scripts/footer-links.py` (blueprints can't reach the Tenant); shows on every flow page |
+| `footer_links` (on the **Tenant**, not the Brand) | holy-grail.ch, "Help: create your account" (`https://wiki.holy-grail.ch/getting-started/`); authentik adds its own "Powered by authentik" line below (since 2026-12-01 no second credit link). Wrap centred on phones with 48 px tap targets (CSS block "Login/flow footer" in `scripts/dashboard-look.py`). Set by `docker exec -i authentik-server ak shell < scripts/footer-links.py` (blueprints can't reach the Tenant); shows on every flow page |
 
 **2. Flow titles.** The big "Welcome to authentik!" line is the *flow's* `title`,
 not a brand setting. Four flows carried it: `default-authentication-flow`,
 `default-source-authentication`, `default-source-enrollment` and `initial-setup`.
+Since 2026-12-01 (U9): "Sign in" on `default-authentication-flow` and `default-source-authentication` (tab: "Sign in - Holy Grail"), "Pick a username" on `default-source-enrollment`; `initial-setup` unchanged. Set by `docker exec -i authentik-server ak shell < scripts/flow-titles.py`; rollback titles in that script's git history ("Welcome to Holy Grail").
 
 **3. Emails** — see `custom-templates/email/base.html`. `account_confirmation.html` (sign-up verification) is the stock template plus a "Help: create your account" link; diff it against upstream after an upgrade (command in the file).
 
