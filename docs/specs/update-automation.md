@@ -34,7 +34,7 @@ Every update that can be automated runs with a check and a rollback; the owner i
 - ✋ Docker engine 29.10.1: beefy attended in phase 2 of the 2026-11-30 batch (afterwards automatic); fastpi by hand, then restart the Docker-socket containers (attended, restarts the edge)
 
 ## Open questions
-In the roadmap: tower updater vs tower.md; digest wiring for version bumps and engine updates.
+Digest wiring for version bumps and engine updates (next batch); skopeo Docker Hub login (next batch).
 
 ## Decisions
 - 2026-11-30 owner: bump tool = extend our own `auto_update.py` (not Renovate, not Updatecli) with native lockfile tools and a release-age wait, weekly; automerge only when tests and the post-update check pass; edge components and majors prepare-only.
@@ -48,3 +48,6 @@ In the roadmap: tower updater vs tower.md; digest wiring for version bumps and e
 - 2026-11-30 owner (backlog): beefy may reboot itself at 04:40 when nobody streams; major upgrades are prepared and reported only, applied attended.
 - 2026-11-30 batch: edge components stay prepare-only (machine.md). Scripts are bash (fastpi had too little RAM for a Rust build): revisit when the bump tool is built.
 - Bump tool research (⭐ extend `auto_update.py` + `cargo update`, `uv lock --upgrade` with `exclude-newer`, `npm update` with `min-release-age` in the weekly rebuild slot; runner-up Updatecli; not a fit: Dependabot CLI, regctl, WUD, Diun, Cup): report `~/backups/batch-2026-11-30/report-updates.md`.
+- 2026-12-01 owner: tower fault closed (cause was the PSU, board kept), so the tower updater keeps applying.
+- 2026-12-01 owner: skopeo gets a Docker Hub login (next batch, anonymous limit was used up); version-bump and engine-update lines go into the digest (next batch).
+- 2026-12-01: Docker engine 29.10.1 installed on fastpi and beefy.
