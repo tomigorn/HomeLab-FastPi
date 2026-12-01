@@ -125,8 +125,8 @@
         ]
       },
       "targets": [
-        { "refId": "A", "datasource": { "type": "prometheus", "uid": "dfc6abdxzsem8a" }, "expr": "histogram_quantile(0.95, sum by (le) (avg_over_time(languagetool:answered_request_duration_seconds_bucket:rate5m[$__rate_interval])))", "legendFormat": "p95 answered" },
-        { "refId": "B", "datasource": { "type": "prometheus", "uid": "dfc6abdxzsem8a" }, "expr": "histogram_quantile(0.99, sum by (le) (avg_over_time(languagetool:answered_request_duration_seconds_bucket:rate5m[$__rate_interval])))", "legendFormat": "p99 answered" },
+        { "refId": "A", "datasource": { "type": "prometheus", "uid": "dfc6abdxzsem8a" }, "expr": "histogram_quantile(0.95, sum by (le) (languagetool:answered_request_duration_seconds_bucket:rate5m))", "legendFormat": "p95 answered" },
+        { "refId": "B", "datasource": { "type": "prometheus", "uid": "dfc6abdxzsem8a" }, "expr": "histogram_quantile(0.99, sum by (le) (languagetool:answered_request_duration_seconds_bucket:rate5m))", "legendFormat": "p99 answered" },
         { "refId": "C", "datasource": { "type": "prometheus", "uid": "dfc6abdxzsem8a" }, "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_router_request_duration_seconds_bucket{router=~\"languagetool-token-.*\"}[$__rate_interval])))", "legendFormat": "p95 all (incl. cancelled)" }
       ]
     },
