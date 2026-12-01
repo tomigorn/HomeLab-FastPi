@@ -123,7 +123,7 @@ All pages count **up** from the server's wake start, so a reload, a second tab o
 
 | Page | Where | Timer |
 |---|---|---|
-| `waking.html` | 503 from `/gate` (meta refresh 5 s) | rendered by the server, works without JS; a small script ticks between refreshes; hidden when no wake is running (Nextcloud "starting" because tower's ssh answers) |
+| `waking.html` | 503 from `/gate` (script reload every 5 s, `<noscript>` meta refresh) | rendered by the server; a small script ticks between refreshes; after `WAKE_RETRY_WINDOW` + 60 s in the same tab it shows "Nextcloud did not start" + "Try again" button; hidden when no wake is running (Nextcloud "starting" because tower's ssh answers) |
 | `wake.html` | `/`, `/wol` (LAN) | ticks every second, re-syncs to `/status` every 3 s; a running wake opens straight in the waiting view |
 | `nc.html` | `/tower-wake/` on cloud | same; gives up after `WAKE_RETRY_WINDOW` + 60 s of server time |
 | `nc-signin.html` | Nextcloud asleep, anonymous browser | text only: "It usually takes about 2 min to start after you sign in." |

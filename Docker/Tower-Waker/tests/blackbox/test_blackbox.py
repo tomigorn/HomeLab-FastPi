@@ -12,6 +12,7 @@ import http.client
 import http.server
 import json
 import os
+import re
 import shlex
 import socket
 import subprocess
@@ -34,6 +35,25 @@ BASE_ENV = {
     "WAKE_RETRY_INTERVAL": "1", "WAKE_RETRY_WINDOW": "3",
     "PATH": "/usr/local/bin:/usr/bin:/bin", "TZ": "UTC",
 }
+
+
+JARGON = ("magic packet", "Magic packet", "wake-up packet", "Wake tower", "Waking up tower", "Waking tower", "tower is", "Checking tower", "tower-waker")
+
+
+def lum(hexcol):
+    c = [int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def contrast(fg, bg="#0d1117"):
+    a, b = sorted((lum(fg), lum(bg)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def css_color(t, selector):
+    m = re.search(re.escape(selector) + r"\{(?:[^}]*;)?color:(#[0-9a-fA-F]{6})", t)
+    return m.group(1) if m else None
 
 
 def wait_for(cond, timeout, step=0.05):
@@ -227,8 +247,15 @@ def status(path="/status"):
 def assert_waking(tc, b, timer=True):
     t = b.decode()
     tc.assertIn('<meta http-equiv="refresh" content="5">', t)
-    tc.assertIn("<title>Waking tower...</title>", t)
-    tc.assertIn("<h1>Waking up tower...</h1>", t)
+    tc.assertIn("<title>Starting Nextcloud</title>", t)
+    tc.assertIn("<h1>Starting the storage server...</h1>", t)
+    tc.assertIn("<p>The storage server is booting. This page refreshes automatically.</p>", t)
+    tc.assertIn("const GIVEUP = 63,", t)
+    tc.assertIn('<button id="again" class="btn" type="button">Try again</button>', t)
+    tc.assertIn("Try again in a few minutes, or tell the admin.", t)
+    tc.assertIn('<div id="gaveup" hidden>', t)
+    for j in JARGON:
+        tc.assertNotIn(j, t)
     tc.assertIn("<p>Usually ready after about 2 min</p>", t)
     tc.assertNotIn("under a minute", t)
     tc.assertNotIn("__", t)
@@ -245,7 +272,7 @@ class Pages(Base):
         self.assertEqual((s, h["content-type"]), (200, "text/html; charset=utf-8"))
         self.assertEqual(int(h["content-length"]), len(b))
         t = b.decode()
-        self.assertIn("<title>Wake tower</title>", t)
+        self.assertIn("<title>Start the storage server</title>", t)
         self.assertIn("const AUTOWAKE = false;", t)
         self.assertIn("const N = 120;", t)
         self.assertIn('<div class="count" id="count">0:00</div>', t)
@@ -254,10 +281,31 @@ class Pages(Base):
         for gone in ("almost", "left -= 1", "~120s"):
             self.assertNotIn(gone, t)
         self.assertIn('<div class="ver">v%s</div>' % VERSION, t)
-        self.assertIn("<summary>tower history</summary>", t)
+        self.assertIn("<summary>Wake history</summary>", t)
         for ph in ("__COUNTDOWN__", "__AUTOWAKE__", "__VERSION__", "__USUAL__"):
             self.assertNotIn(ph, t)
         self.assertEqual(self.wol.count(), 0)
+
+    def test_friend_texts_have_no_host_jargon(self):
+        for path in ("/", "/wol", "/nc", "/nc/"):
+            t = req("GET", path)[2].decode()
+            body = re.sub(r"<style>.*?</style>", "", t, flags=re.S)
+            body = re.sub(r"// --- collapsed.*", "", body, flags=re.S)
+            for j in JARGON:
+                self.assertNotIn(j, body, (path, j))
+        t = req("GET", "/")[2].decode()
+        for txt in ("The storage server is asleep", "Start storage server", "Starting the storage server", "The storage server is ready"):
+            self.assertIn(txt, t)
+
+    def test_contrast_and_touch_target(self):
+        for path in ("/", "/nc"):
+            t = req("GET", path)[2].decode()
+            sel = ".ver" if path == "/" else "footer"
+            self.assertGreaterEqual(contrast(css_color(t, sel)), 4.5, (path, sel))
+        t = req("GET", "/")[2].decode()
+        for sel in (".muted", ".tl .sleep"):
+            self.assertGreaterEqual(contrast(css_color(t, sel)), 4.5, sel)
+        self.assertRegex(t, r"summary\{[^}]*min-height:44px")
 
     def test_wol_page(self):
         s, _, b, _ = req("GET", "/wol/")
@@ -277,7 +325,7 @@ class Pages(Base):
             self.assertIn("waited = st.waited_seconds;", t)
             self.assertIn("<p>Usually ready after about 2 min</p>", t)
             self.assertNotIn("__", t)
-            self.assertIn("<footer>tower-waker %s</footer>" % VERSION, t)
+            self.assertIn("<footer>v%s</footer>" % VERSION, t)
             self.assertIn('const base = "/tower-wake/";', t)
             for gone in ("left", "\u2026\";", "almost"):
                 self.assertNotIn(gone, t)
