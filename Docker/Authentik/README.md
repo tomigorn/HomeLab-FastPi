@@ -102,7 +102,7 @@ Current setup (owner 2026-11-25): **2 gunicorn workers, `authentik-server` `mem_
 |---|---|---|---|
 | `AUTHENTIK_WEB__WORKERS` | `.env` (+ `.env.example`) | `2` | docs: "Defaults to 2. A value below 2 workers is not recommended" ([config docs](https://docs.goauthentik.io/install-config/configuration/)); workers recycle after `AUTHENTIK_WEB__MAX_REQUESTS` (1000), a second one keeps answering meanwhile |
 | `AUTHENTIK_WEB__THREADS` | not set | default `4` | per worker |
-| `AUTHENTIK_WEB__MAX_REQUESTS` | not set | default `1000` | each recycle swaps ~175 MB back in (80–265 pages/s bursts); `20000` prepared, not applied: [docs/swap-2026-12.md](docs/swap-2026-12.md) |
+| `AUTHENTIK_WEB__MAX_REQUESTS` | `.env` (+ `.env.example`) | `20000` (since 2026-12-01) | default `1000` recycled a worker ~13×/day, each recycle swapped ~175 MB back in (80–265 pages/s bursts): [docs/swap-2026-12.md](docs/swap-2026-12.md) |
 | `mem_limit` of `server` | `docker-compose.yaml` | `1536m` | 2 workers peaked at 1014 MB RAM of the old 1 GB limit |
 
 Measured 14 days each (fastpi `~/notes/docs/claude/authentik-workers-comparison.md`, baseline `~/notes/docs/claude/reports/archive/2026-11-10/authentik-workers-baseline.md`):
