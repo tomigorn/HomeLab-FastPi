@@ -13,7 +13,7 @@ Provisioned from `provisioning/dashboards/*.json` into folder `Homelab`; edits t
 | fastpi — RAM, containers & electricity | `fastpi-resources` | per-container RAM, plug power (InfluxDB), Authentik workers row, swap-in host + top 5 containers |
 | fastpi — system (CPU, RAM, disk) | `rYdddlPWk` | node-exporter full view (Prometheus) |
 | fastpi — Pi hardware (temperature, throttling) | `sF7d-FHZz` | Pi telemetry (InfluxDB) |
-| LanguageTool — usage watch | `languagetool-watch` | LanguageTool usage |
+| LanguageTool — usage watch | `languagetool-watch` | LanguageTool usage; latency = answered requests only (no HTTP 499), recording rule `prometheus/rules/languagetool.yml`, test `prometheus/tests/languagetool_test.yml` |
 | Homelab — morning view | `homelab-morning` | one phone-sized look: storage, downloads, requests, popular job, Jellyfin playback, backups, security, certs, domains, subscriptions, SMART, indexers (see Homelab — morning view) |
 | Usage per user | `usage-per-user` | Seerr requests, Jellyfin plays, Audiobookshelf listening per user (see Usage per user) |
 | Storage | `storage` | used % against each disk's limit, free until the limit, forecast (days until the limit and the SSD mover start, growth per month), size and titles per media category, beefy retention (see Storage trends) |

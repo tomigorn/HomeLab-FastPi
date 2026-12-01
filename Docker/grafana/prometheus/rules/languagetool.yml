@@ -1,0 +1,9 @@
+# LanguageTool latency for the Grafana dashboard "LanguageTool — usage watch" (uid languagetool-watch), panel "Response latency".
+# Answered requests only: Traefik's router histogram without code 499 (the browser extension cancels a running check when the user types on; those sat at 1-5 s and pushed p95 from 0.29 s to 1.15 s, 2026-11-30).
+# Data: Traefik metrics, routers languagetool-token-* (one per person and device); buckets 0.1, 0.3, 1.2, 5 s.
+# Tests: prometheus/tests/languagetool_test.yml
+groups:
+  - name: languagetool
+    rules:
+      - record: languagetool:answered_request_duration_seconds_bucket:rate5m
+        expr: sum by (le) (rate(traefik_router_request_duration_seconds_bucket{router=~"languagetool-token-.*", code!="499"}[5m]))

@@ -1,0 +1,60 @@
+# promtool test rules tests/languagetool_test.yml  (README "Run the rule tests")
+rule_files:
+  - ../rules/languagetool.yml
+evaluation_interval: 1m
+fuzzy_compare: true
+tests:
+  - name: latency counts answered requests only, cancelled checks (499) and other routers are left out
+    interval: 1m
+    input_series:
+      # answered: 100 per minute, 90 under 0.1 s, all under 0.3 s
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="200",method="POST",protocol="http",le="0.1"}'
+        values: '0+90x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="200",method="POST",protocol="http",le="0.3"}'
+        values: '0+100x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="200",method="POST",protocol="http",le="1.2"}'
+        values: '0+100x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="200",method="POST",protocol="http",le="5"}'
+        values: '0+100x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="200",method="POST",protocol="http",le="+Inf"}'
+        values: '0+100x20'
+      # cancelled by the client while typing: 10 per minute, 1.2-5 s
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="499",method="POST",protocol="http",le="0.1"}'
+        values: '0x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="499",method="POST",protocol="http",le="0.3"}'
+        values: '0x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="499",method="POST",protocol="http",le="1.2"}'
+        values: '0x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="499",method="POST",protocol="http",le="5"}'
+        values: '0+10x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="languagetool-token-a@file",service="languagetool@file",code="499",method="POST",protocol="http",le="+Inf"}'
+        values: '0+10x20'
+      # another service, slow and answered: not LanguageTool
+      - series: 'traefik_router_request_duration_seconds_bucket{router="jellyfin@file",service="jellyfin@file",code="200",method="GET",protocol="http",le="0.1"}'
+        values: '0x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="jellyfin@file",service="jellyfin@file",code="200",method="GET",protocol="http",le="0.3"}'
+        values: '0x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="jellyfin@file",service="jellyfin@file",code="200",method="GET",protocol="http",le="1.2"}'
+        values: '0x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="jellyfin@file",service="jellyfin@file",code="200",method="GET",protocol="http",le="5"}'
+        values: '0+500x20'
+      - series: 'traefik_router_request_duration_seconds_bucket{router="jellyfin@file",service="jellyfin@file",code="200",method="GET",protocol="http",le="+Inf"}'
+        values: '0+500x20'
+    promql_expr_test:
+      # rank 95 of 100 lies in (0.1, 0.3]: 0.1 + 0.2 * 5/10; with the 499s it would land in (1.2, 5]
+      - expr: round(histogram_quantile(0.95, languagetool:answered_request_duration_seconds_bucket:rate5m), 0.001)
+        eval_time: 15m
+        exp_samples:
+          - labels: '{}'
+            value: 0.2
+      - expr: round(histogram_quantile(0.99, languagetool:answered_request_duration_seconds_bucket:rate5m), 0.001)
+        eval_time: 15m
+        exp_samples:
+          - labels: '{}'
+            value: 0.28
+      # 100 answered per minute
+      - expr: languagetool:answered_request_duration_seconds_bucket:rate5m{le="+Inf"}
+        eval_time: 15m
+        exp_samples:
+          - labels: 'languagetool:answered_request_duration_seconds_bucket:rate5m{le="+Inf"}'
+            value: 1.6666666666666667
