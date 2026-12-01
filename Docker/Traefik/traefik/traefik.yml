@@ -95,11 +95,13 @@ certificatesResolvers:
   le:
     acme:
       storage: /letsencrypt/acme-http.json
+      keyType: EC256
       httpChallenge:
         entryPoint: web
   cloudflare:
     acme:
       storage: /letsencrypt/acme-dns.json
+      keyType: EC256
       dnsChallenge:
         provider: cloudflare
         resolvers:

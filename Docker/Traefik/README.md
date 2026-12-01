@@ -30,6 +30,15 @@ Files in `traefik/secrets/` (gitignored, mounted at `/secrets`), never env value
 | `internal` | 8080 (not published) | Prometheus over `traefik_metrics`; the `activity` container (172.24.255.10 only, `activity-internal.yml`) | `/metrics`; `/activity/{waker,gate,qbit}/` internal routes (`../Activity/README.md`) |
 | `langtool` | 8443 | public (direct forward) | the two ddns services below |
 
+## Certificates
+
+| Resolver | Storage | Challenge | Hosts |
+|---|---|---|---|
+| `cloudflare` | `letsencrypt/acme-dns.json` | DNS (Cloudflare) | every `holy-grail.ch` router |
+| `le` | `letsencrypt/acme-http.json` | HTTP on `web` (port 80) | the two ddns hosts |
+
+Both use `keyType: EC256` since 2026-12-01 (TLS handshake ~45 → ~22 ms on the LAN; RSA-4096 before). A changed `keyType` only applies to new certificates: to reissue, stop Traefik, remove the entries from the storage file, start it (DNS certs come back in parallel in ~30 s, default cert meanwhile). Backup of the RSA state: `~/backups/traefik-acme/2026-12-01-pre-ec256/`.
+
 Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%5C` `%00` (`%25 %3B %3F %23` stay allowed, they occur in file names); `langtool` refuses all seven. Check: `traefik.encoded-chars`.
 
 `requests.holy-grail.ch` enforces a `Content-Security-Policy` (`dynamic/requests.yml`, verified 2026-10-31 with a logged-in canary in `streaming-requesters` over discover, movie, TV, requests, search, profile). Only violation: Zod 4's `Function("")` probe (`unsafe-eval`, try/catch, falls back to non-JIT parsing), so `'unsafe-eval'` stays out. Re-test: add the canary with `Authentik/scripts/canary-groups.sh add streaming-requesters`, enable it, run a Playwright probe, then `remove` + `canary-disable.sh`. Download-now: with manage-requests the `/_download-now/api` call returned 200 and `download-now.js` ran with no extra violation, but the button only shows for a title with a running search or download, and pressing it changes real Radarr/Sonarr state, so the button itself was not pressed. `img-src` includes `https://sso.holy-grail.ch/avatar-img/`: avatars chosen in the avatar picker load from there (missing it broke those profile pictures, fixed 2026-10-31; the canary has no picker avatar, so the probe missed it). Next.js 16.4's Turbopack inline bootstrap does not need a hash or `'unsafe-inline'`: Seerr's own image serves it as `/hg-turbopack-bootstrap.js` (HomeLab-BeefyServer `Seerr/image/patches/`, 2026-11-02).
