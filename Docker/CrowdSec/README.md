@@ -230,6 +230,13 @@ python3 scripts/test_crowdsec_exporter.py
 | `/var/lib/crowdsec-exporter/plugin_latest.json` | cached newest bouncer-plugin release (6 h) |
 | `/var/lib/crowdsec-autoupdate/` | lock, `bad_versions`, `last_change` |
 
+## Ban page (2026-12-01)
+
+A banned visitor gets `Traefik/traefik/plugins-local/pages/ban.html` (403, "Access blocked", shows the client IP) instead of a bare 403. `banFilePath: /plugins-local/pages/ban.html` in `Traefik/traefik/dynamic/crowdsec.yml`; the file sits under the existing read-only `/plugins-local` mount, so no Traefik recreate.
+
+- A missing or broken file fails the plugin's config validation: the middleware fails closed. Change the file first, check it in the container (`docker exec traefik cat /plugins-local/pages/ban.html`), then the yml.
+- Test: `cscli decisions add -i 203.0.113.250 -d 5m`, request with `Cf-Connecting-Ip: 203.0.113.250` (probe in `scripts/crowdsec-autoupdate.sh`) → 403 + page, then `cscli decisions delete -i 203.0.113.250`.
+
 ## Things that will bite
 
 - **Bouncer 403s feed the 403 brute-force scenario.** While an IP is banned, the
@@ -239,6 +246,7 @@ python3 scripts/test_crowdsec_exporter.py
   the LanguageTool browser extension retrying. Lift with
   `docker exec crowdsec cscli decisions delete -i <ip>`.
 - `cscli bouncers delete` prefix-matches (see the Traefik README).
+- Traefik runs every dynamic file through Go templates: `{{` even in a YAML comment breaks the whole file (2026-12-01, ~12 s, old config kept).
 - Stale `traefik-bouncer@<old ip>` entries (Traefik restarted or got a new IP): `docker exec crowdsec cscli bouncers prune -d 10m --force` removes every bouncer that has not pulled for 10 min; the live one pulls every minute. The exporter and alerts strip `@<ip>`, so nothing else changes.
 - **Rotate the bouncer key:** `docker exec crowdsec cscli bouncers add traefik-bouncer -o raw` into `Traefik/traefik/secrets/crowdsec_lapi_key` (`printf %s`, keep `pi:65026 0640`), `docker restart traefik`, wait for the new `traefik-bouncer` to pull, test a ban, then `cscli bouncers prune -d 2m --force` drops the old key's `@<ip>` children (`bouncers delete` refuses auto-created children). Testing a key with curl from the host creates another `@172.24.0.1` child; prune it too.
 - `cs_papi_last_pull_timestamp` is the Console **Polling** API and is always 0 without
