@@ -8,6 +8,7 @@ http:
       service: homelab-dashboard
       middlewares:
         - homelab-dashboard-secure-headers
+        - compress-text@file
       tls:
         certResolver: cloudflare
 

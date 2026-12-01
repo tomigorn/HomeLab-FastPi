@@ -8,6 +8,7 @@ http:
       middlewares:
         - default-rate-limit@file
         - loyalty-cards-secure-headers
+        - compress-text@file
       tls:
         certResolver: cloudflare
 

@@ -18,6 +18,7 @@ http:
         - authentik@file
         - default-rate-limit@file
         - tech-radar-secure-headers
+        - compress-text@file
       tls:
         certResolver: cloudflare
 

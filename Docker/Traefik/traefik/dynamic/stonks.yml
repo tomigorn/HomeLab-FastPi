@@ -11,6 +11,7 @@ http:
         - local-networks@file
         - default-rate-limit@file
         - stonks-secure-headers
+        - compress-text@file
       tls:
         certResolver: cloudflare
 
