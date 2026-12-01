@@ -37,7 +37,7 @@ Holy Grail asks for a 6-digit code when you log in. You can't skip this step.
     Without it you can't log in. If you lose your phone, ask the admin to reset it; you'll set up a new one at your next login.
 
 ## 3. Log in
-Open any app. If you're not logged in you land on the Holy Grail login page: enter your username and password on the same page, then the 6-digit code. Tick **stay signed in** to be asked less often.
+Open any app. If you're not logged in you land on the Holy Grail login page (**Sign in**): enter your username and password on the same page, then the 6-digit code. Tick **stay signed in** to be asked less often.
 
 Forgot your password? Use **Forgot password?** on the login page. You get an email link (valid for **10 minutes**) and must also enter a code from your authenticator.
 

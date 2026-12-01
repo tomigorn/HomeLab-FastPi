@@ -4,6 +4,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 1 December 2026
 
+**Tidier login page.** The login page now says **Sign in** (also in the browser tab), and its links at the bottom are bigger and easier to tap on a phone. Nothing else changes. [Logging in](getting-started.md)
+
 **Clearer waiting pages.** The pages you see while the media server or the file storage wakes now speak plain words ("Starting the media server"), not computer names. If something is broken, a **Try again** button is there. The Nextcloud waiting page says **"Nextcloud did not start"** instead of spinning forever. The small texts are easier to read and **Wake history** is easier to tap on a phone. [Why you sometimes wait](apps/waiting.md)
 
 <!-- only: streaming-requesters -->
