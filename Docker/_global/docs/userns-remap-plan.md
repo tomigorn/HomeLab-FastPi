@@ -55,7 +55,7 @@ keep host ownership (no chown). Named-volume data is migrated separately (see co
 | Traefik | `./traefik/secrets` (600 files) | 1000:1000 | root | chown → 296608 |
 | Traefik | `./traefik/{traefik.yml,dynamic,plugins-local}` | 1000:1000 ro | — | none (ro, readable) |
 | CrowdSec | `config/acquis.yaml`, traefik logs | 1000:1000 644 ro | root | none (ro); data in named vols (migrate) |
-| bitwarden | `./data` | 1000:1000 755 | root | chown → 296608 |
+| bitwarden (deleted 2026-12-01) | – | – | – | – |
 | Stonks | `./data` | **0:0** 755 | root | chown → 296608 |
 | Claude-Mockups | `./answers` (rw) | 1000:1000 755 | 1000 | chown → 297608; www/assets/inbox ro → none |
 | HashiCorpVault | `vault_vault-data` (vol) | — | ~100 | migrate vol; cap IPC_LOCK ok under userns |
@@ -150,7 +150,7 @@ Estimated **full outage 1–3 h**, dominated by image re-pull + named-volume mig
 5. Apply `userns_mode: host` to the 15 exception stacks in their compose files (and to edge/stateful if
    doing the phased variant).
 6. chown remapped bind dirs: `Authentik/data`→297608 (+custom-templates→296608), `Traefik/{letsencrypt,logs,secrets}`→296608,
-   `bitwarden/data`→296608, `Stonks/data`→296608, `Claude-Mockups/answers`→297608,
+   `Stonks/data`→296608, `Claude-Mockups/answers`→297608,
    `Avatar-Picker/secrets`→297608, grafana `alertmanager/secrets`→owner.
 7. `sudo systemctl restart docker`. **Immediately** `docker info | grep userns` → expect
    `userns: default` / remap active; `ls /var/lib/docker/296608.296608`.

@@ -6,4 +6,4 @@ tags: [fastpi, security]
 ---
 
 Self-hosted password manager, decommissioned on 2026-10-18.
-The encrypted vault is kept as a backup and the project as a starting point.
+Project folder and image deleted on 2026-12-01; the full folder (vault DB, keys, `.env`) is kept as a backup in `~/backups/decommissioned/2026-12-01/`.

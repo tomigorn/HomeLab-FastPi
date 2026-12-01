@@ -41,7 +41,7 @@ read it alongside this).
 - Shared `/mnt` host-uid (1101/sambashare): nzb(sabnzbd+gluetun), mouse(qbit+gluetun+samba), audiobookshelf,
   m4b-auto-merge — a remapped uid cannot satisfy the host-uid-1101 ownership of the shared drive.
 **Can remap (stateless / own-volume):** cloudflared, Stonks, Claude-Mockups, BackdropCarousel, LanguageTool,
-Cup, sbb-easyride, Avatar-Picker, bitwarden(stopped). **Stateful, remap with volume migration (later, careful):**
+Cup, sbb-easyride, Avatar-Picker. **Stateful, remap with volume migration (later, careful):**
 Authentik(+Postgres), grafana/influx/prometheus/alertmanager, Vault, CrowdSec.
 
 > Reconciling the "core-first" wish: **cloudflared** (the tunnel) is bridge-net and CAN remap early — good

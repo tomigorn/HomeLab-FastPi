@@ -22,6 +22,9 @@ auth.json
 # Logs (may leak sensitive data)
 *.log
 
+# Retired projects whose data must never be committed
+/bitwarden/
+
 # Project data/config dirs that may hold secrets — uncomment as needed
 # data/
 # config/
