@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="5">
-<title>Waking tower...</title>
+<noscript><meta http-equiv="refresh" content="5"></noscript>
+<title>Starting Nextcloud</title>
 <style>
   html,body{height:100%;margin:0}
   body{display:flex;align-items:center;justify-content:center;
@@ -16,25 +16,55 @@
   .n{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;color:#58a6ff;margin:1rem 0 .4rem}
   .bar{height:6px;max-width:16rem;margin:0 auto .8rem;background:#30363d;border-radius:3px;overflow:hidden}
   .bar i{display:block;height:100%;background:#58a6ff;transition:width 1s linear}
+  .btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:600;font-size:1.2rem;padding:.9rem 2.2rem;margin:1.2rem 0 .4rem;border-radius:.7rem;background:#238636;color:#fff}
+  .btn:hover{background:#2ea043}
   [hidden]{display:none}
 </style></head>
 <body><div class="card">
+<div id="waiting">
   <div class="spin"></div>
-  <h1>Waking up tower...</h1>
+  <h1>Starting the storage server...</h1>
   <div class="timer"__TIMER_HIDDEN__>
     <div class="n" id="n">__MSS__</div>
     <div class="bar"><i id="bar" style="width:__PCT__%"></i></div>
   </div>
   <p>__USUAL__</p>
   <p id="late"__LATE_HIDDEN__>Taking longer than usual, still trying&hellip;</p>
-  <p>A magic packet is on its way. This page refreshes automatically.</p>
+  <p>The storage server is booting. This page refreshes automatically.</p>
+</div>
+<div id="gaveup" hidden>
+  <h1>Nextcloud did not start</h1>
+  <p>Try again in a few minutes, or tell the admin.</p>
+  <button id="again" class="btn" type="button">Try again</button>
+</div>
 </div>
 <script>
 (function () {
+  const GIVEUP = __GIVEUP__, K = "wakeStart";
+  let t0 = Date.now();
+  try {
+    const seen = +sessionStorage.getItem("wakeSeen");
+    if (seen && t0 - seen < 30000) t0 = +sessionStorage.getItem(K) || t0;
+    sessionStorage.setItem(K, t0);
+    sessionStorage.setItem("wakeSeen", Date.now());
+  } catch (e) {}
+  document.getElementById("again").onclick = function () {
+    try { sessionStorage.removeItem(K); } catch (e) {}
+    location.reload();
+  };
+  function gaveUp() {
+    document.getElementById("waiting").hidden = true;
+    document.getElementById("gaveup").hidden = false;
+    document.title = "Nextcloud did not start";
+  }
+  if ((Date.now() - t0) / 1000 > GIVEUP) return gaveUp();
+  const refresh = setTimeout(function () { location.reload(); }, 5000);
   if (document.querySelector(".timer").hidden) return;
   const N = __COUNTDOWN__;
   let w = __WAITED__;
-  setInterval(function () {
+  const tick = setInterval(function () {
+    if ((Date.now() - t0) / 1000 > GIVEUP) { clearTimeout(refresh); clearInterval(tick); return gaveUp(); }
+    try { sessionStorage.setItem("wakeSeen", Date.now()); } catch (e) {}
     w++;
     document.getElementById("n").textContent = Math.floor(w / 60) + ":" + String(w % 60).padStart(2, "0");
     document.getElementById("bar").style.width = (w > N ? 100 : Math.min(95, Math.floor(w * 100 / N))) + "%";

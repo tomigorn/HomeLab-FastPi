@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wake tower</title>
+<title>Start the storage server</title>
 <style>
   html,body{height:100%;margin:0}
   body{display:flex;align-items:center;justify-content:center;
@@ -26,42 +26,42 @@
   .bar i{display:block;height:100%;width:0;background:#58a6ff;transition:width 1s linear}
   .hidden{display:none}
   details.hist{margin-top:2.2rem;text-align:left;border-top:1px solid #21262d;padding-top:1rem}
-  summary{cursor:pointer;color:#8b949e;font-size:.95rem;user-select:none}
+  summary{cursor:pointer;color:#8b949e;font-size:.95rem;user-select:none;display:flex;align-items:center;min-height:44px}
   .tl{margin:.9rem 0 0;font-size:.85rem;line-height:1.7;
       max-height:60vh;overflow-y:auto}
   .tl .up{color:#3fb950}
-  .tl .sleep{color:#6e7681;padding-left:.15rem}
-  .muted{color:#6e7681}
+  .tl .sleep{color:#8b949e;padding-left:.15rem}
+  .muted{color:#8b949e}
   .hist a{color:#58a6ff}
-  .ver{margin-top:1.4rem;color:#484f58;font-size:.75rem;letter-spacing:.02em}
+  .ver{margin-top:1.4rem;color:#8b949e;font-size:.75rem;letter-spacing:.02em}
 </style></head>
 <body><div class="card">
   <div id="checking">
     <div class="spin"></div>
-    <h1>Checking tower&hellip;</h1>
+    <h1>Checking the storage server&hellip;</h1>
     <p>Reading current state&hellip;</p>
   </div>
   <div id="asleep" class="hidden">
     <div class="moon">&#128164;</div>
-    <h1>tower is asleep</h1>
-    <p>Send a wake-up packet to start it.</p>
-    <button id="wakeBtn" class="btn">Wake tower</button>
+    <h1>The storage server is asleep</h1>
+    <p>It sleeps to save power. Start it when you need it.</p>
+    <button id="wakeBtn" class="btn">Start storage server</button>
   </div>
   <div id="waiting" class="hidden">
     <div class="spin"></div>
-    <h1>Waking up tower&hellip;</h1>
+    <h1>Starting the storage server&hellip;</h1>
     <div class="count" id="count">0:00</div>
     <div class="bar"><i id="bar"></i></div>
     <p id="usual">__USUAL__</p>
     <p id="late" class="hidden">Taking longer than usual, still trying&hellip;</p>
-    <p>Magic packet sent. Checking when it answers&hellip;</p>
+    <p>The storage server is booting. This page updates by itself.</p>
   </div>
   <div id="done" class="hidden">
     <div class="ok">&#10003;</div>
-    <h1>tower is up and running</h1>
-    <p>You can reach its services now.</p>
+    <h1>The storage server is ready</h1>
+    <p>You can use Nextcloud now.</p>
   </div>
-  <details class="hist" id="hist"><summary>tower history</summary><div id="histbody"></div></details>
+  <details class="hist" id="hist"><summary>Wake history</summary><div id="histbody"></div></details>
   <div class="ver">v__VERSION__</div>
 <script>
 const AUTOWAKE = __AUTOWAKE__;
@@ -75,7 +75,7 @@ function show(id){
   for(const v of ['checking','asleep','waiting','done'])
     document.getElementById(v).classList.toggle('hidden', v !== id);
 }
-function showUp(){ show('done'); document.title = 'tower is up'; }
+function showUp(){ show('done'); document.title = 'The storage server is ready'; }
 function draw(){
   countEl.textContent = Math.floor(waited / 60) + ':' + String(waited % 60).padStart(2, '0');
   document.getElementById('bar').style.width = (waited > N ? 100 : Math.min(95, Math.floor(waited * 100 / N))) + '%';
@@ -111,7 +111,7 @@ document.getElementById('wakeBtn').addEventListener('click', startWaking);
 if(AUTOWAKE) startWaking();
 poll();
 
-// --- collapsed "tower history" panel: lazy-fetch on first open ---
+// --- collapsed "Wake history" panel: lazy-fetch on first open ---
 const hist = document.getElementById('hist');
 let histLoaded = false;
 hist.addEventListener('toggle', async () => {

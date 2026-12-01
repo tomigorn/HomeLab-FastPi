@@ -104,7 +104,7 @@ fn bar_pct(waited: u64, n: u64) -> u64 {
     }
 }
 
-fn waking_page(waited: Option<u64>, n: u64) -> String {
+fn waking_page(waited: Option<u64>, n: u64, giveup: u64) -> String {
     let w = waited.unwrap_or(0);
     WAKING_PAGE
         .replace("__TIMER_HIDDEN__", if waited.is_some() { "" } else { " hidden" })
@@ -113,6 +113,7 @@ fn waking_page(waited: Option<u64>, n: u64) -> String {
         .replace("__PCT__", &bar_pct(w, n).to_string())
         .replace("__WAITED__", &w.to_string())
         .replace("__COUNTDOWN__", &n.to_string())
+        .replace("__GIVEUP__", &giveup.to_string())
         .replace("__USUAL__", &usual_text(n))
 }
 
@@ -296,7 +297,7 @@ impl App {
     }
 
     fn waking(&self) -> Resp {
-        Resp::html(503, waking_page(self.waited(), self.countdown)).retry_after(5)
+        Resp::html(503, waking_page(self.waited(), self.countdown, self.giveup.as_secs())).retry_after(5)
     }
 
     async fn handle(self: Arc<Self>, r: Req) -> Resp {
@@ -624,7 +625,7 @@ mod tests {
 
     #[test]
     fn waking_page_counts_up() {
-        let p = waking_page(Some(23), 120);
+        let p = waking_page(Some(23), 120, 363);
         assert!(p.contains(r#"<div class="n" id="n">0:23</div>"#));
         assert!(p.contains(r#"style="width:19%""#));
         assert!(p.contains("<p>Usually ready after about 2 min</p>"));
@@ -633,10 +634,10 @@ mod tests {
         assert!(p.contains(r#"<meta http-equiv="refresh" content="5">"#));
         assert!(!p.contains("under a minute"));
         assert!(!p.contains("__"));
-        let late = waking_page(Some(130), 120);
+        let late = waking_page(Some(130), 120, 363);
         assert!(late.contains(r#"style="width:100%""#));
         assert!(late.contains(r#"<p id="late">Taking longer than usual, still trying&hellip;</p>"#));
-        let none = waking_page(None, 120);
+        let none = waking_page(None, 120, 363);
         assert!(none.contains(r#"<div class="timer" hidden>"#));
         assert!(none.contains("<p>Usually ready after about 2 min</p>"));
         assert!(!none.contains("__"));
