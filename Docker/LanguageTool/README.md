@@ -106,15 +106,15 @@ docker compose -f Raspi/docker-compose.yaml up -d
 # Mac
 docker compose -f MacOS/docker-compose.yaml up -d
 
-# After editing anything in shared/ : re-apply by restarting
-docker compose -f Raspi/docker-compose.yaml restart
+# After editing anything in shared/ : re-apply by recreating (a plain restart repeats the settings in config.properties)
+docker compose -f Raspi/docker-compose.yaml up -d --force-recreate
 
 # Verify everything (17 assertions; exits non-zero on any failure)
 bash Raspi/scripts/test.sh
 ```
 
 Both machines pull the `HomeLab-FastPi` git repo; there is **no
-auto-sync**. After a change: `git pull` on each machine, then restart.
+auto-sync**. After a change: `git pull` on each machine, then recreate (`up -d --force-recreate`).
 
 To update LanguageTool: bump the pinned tag (`erikvl87/languagetool:6.8` → newer)
 in `Raspi/Dockerfile` (`FROM`) and `MacOS/docker-compose.yaml`, then on the Pi
@@ -213,7 +213,7 @@ listed word are accepted too (add `Velo`, get `Veloweg` for free).
 ```bash
 $EDITOR shared/spelling/de_CH/spelling.txt
 git commit -am "spelling: add Bütschgi" && git push
-# on each machine: git pull && docker compose … restart
+# on each machine: git pull && docker compose … up -d --force-recreate
 ```
 
 ---
@@ -260,7 +260,7 @@ Three gotchas learned building this (all encoded in the working rules):
    `(?&lt;!…)` — it's XML.
 
 Full reference: <https://dev.languagetool.org/development-overview>.
-After editing, `restart` and run `test.sh` — add an assertion there for
+After editing, recreate (`up -d --force-recreate`) and run `test.sh` — add an assertion there for
 every new rule (a `must_fire` and, ideally, a `must_not_match`).
 
 ---
@@ -278,7 +278,7 @@ curl -s http://localhost:8010/v2/check \
 ```
 
 Copy the rule ID (the part before the tab), add it as a line in
-`shared/config/disabled-rules.txt`, commit, `git pull` + `restart` on
+`shared/config/disabled-rules.txt`, commit, `git pull` + recreate on
 each machine. The entrypoint compiles that file into the server's global
 `disabledRuleIds`, so the rule never fires again — for any client, any
 request. Re-run the curl to confirm it's gone.
