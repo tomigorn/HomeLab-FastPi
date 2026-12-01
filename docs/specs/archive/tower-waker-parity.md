@@ -17,7 +17,7 @@ Shutdown and wake of tower work over Traefik like beefy. Details: `Docker/Tower-
 - ✅ No drift in `alertmanager.yml` / `telegram.tmpl`, no Traefik errors in 3 h
 
 ## Open
-- Owner questions are in the roadmap (idle sync client, weekly wake).
+- Desktop sync client keeps tower awake: watch `tower_idle_busy` 1-2 weeks, then decide (see Decisions).
 - `TowerWakeFailed` message shows UTC times.
 - Wake by `Authorization` header only once the `local-networks` line is removed (later).
 - `tower_idle.prom` lags up to one 5-min pull and is missing until the first pull after boot.
@@ -27,3 +27,5 @@ Shutdown and wake of tower work over Traefik like beefy. Details: `Docker/Tower-
 - 2026-11-30 batch: failure alert never cuts the plug; failure goes to Telegram, long-awake to the digest.
 
 Commits: fastpi 714f1b9 8f08232 b3bb0e0 a0b6f92 2291538, tower cc49c4d.
+- 2026-12-01 owner: desktop sync client (checks every 30 s) keeps tower awake: no change yet, watch the `tower_idle_busy` metric for 1-2 weeks first.
+- 2026-12-01 owner: no weekly maintenance wake for tower; wake by hand when `TowerFlashBackupStale` fires.

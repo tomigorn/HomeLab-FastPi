@@ -2,22 +2,19 @@
 
 | Feature | Status |
 |---|---|
-| Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30; next: results in the digest |
+| Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01; next batch: version-bump and engine-update lines in the digest, skopeo Docker Hub login |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 
 ## Open questions
 
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
-- Tower waker, a desktop sync client checks every 30 s and keeps tower awake: ⭐ watch `tower_idle_busy` for 1-2 weeks first · count only real transfers now ([spec](specs/archive/tower-waker-parity.md)).
-- Tower waker, weekly maintenance wake: ⭐ no, wake by hand when `TowerFlashBackupStale` fires · weekly 03:55 wake (~30-40 min at ~25 W of electricity).
 
 ## By hand
 
 - ✋ Finamp on your phone: install Finamp, server `https://music.holy-grail.ch/jellyfin`, Quick Connect, approve the code in the browser at `https://music.holy-grail.ch/` (user menu → Quick Connect), download an album, play it in flight mode. Why: no script can run the real app ([spec](specs/navidrome-finamp.md), Navidrome README "Phone: Finamp").
 - ✋ SSO unlink block, item 2: sign in to Jellyfin once with Holy Grail in the browser and once with Quick Connect (TV or phone), both must still work. Why: the Traefik 403 rules sit next to the login routes ([spec](specs/archive/sso-unlink-block.md)).
 - ✋ Telegram alert links: tap the "Details" link in one real Telegram alert (behind SSO); the verifier could not open Grafana ([spec](specs/archive/telegram-owner-only.md)).
-- ✋ Docker engine 29.10.1 on fastpi: by hand, then restart the containers that use the Docker socket (attended, restarts the edge). beefy: phase 2 of the 2026-11-30 batch, afterwards `docker-engine-update.timer` ([spec](specs/update-automation.md)).
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
