@@ -10,7 +10,7 @@ alert rule reads, so this writes what the rules need (grafana/prometheus/rules/c
     (restart policy always / unless-stopped and not stopped by hand: Docker's own
     HasBeenManuallyStopped flag), so `docker compose stop` never alerts
   * container_running, container_unhealthy, container_restart_count, container_started_timestamp_seconds
-  * container_memory_swap_bytes, container_memory_peak_bytes (cgroup v2 memory.swap.current / memory.peak):
+  * container_memory_swap_bytes, container_memory_peak_bytes, container_memory_major_faults_total (cgroup v2 memory.swap.current / memory.peak / memory.stat pgmajfault):
     Telegraf's docker input has neither (the Docker stats API reports no swap on cgroup v2)
   * host_last_boot_unclean: 1 when journald found a dirty journal at boot (power loss, hard reset)
 
@@ -52,6 +52,9 @@ def parse_ts(s: str | None) -> float | None:
     return dt.datetime.fromisoformat(s).timestamp()
 
 
+NO_MEM = {"swap": None, "peak": None, "majfault": None}
+
+
 def cgroup_memory(container_id: str, root: str = CGROUP_ROOT) -> dict:
     scope = os.path.join(root, "system.slice", f"docker-{container_id}.scope")
     out = {}
@@ -61,10 +64,19 @@ def cgroup_memory(container_id: str, root: str = CGROUP_ROOT) -> dict:
                 out[key] = int(fh.read().strip())
         except (OSError, ValueError):
             out[key] = None
+    out["majfault"] = None
+    try:
+        with open(os.path.join(scope, "memory.stat")) as fh:
+            for line in fh:
+                k, _, v = line.partition(" ")
+                if k == "pgmajfault":
+                    out["majfault"] = int(v)
+    except (OSError, ValueError):
+        pass
     return out
 
 
-def rows(containers: list[dict], manually_stopped: set[str], mem=lambda cid: {"swap": None, "peak": None}) -> list[dict]:
+def rows(containers: list[dict], manually_stopped: set[str], mem=lambda cid: dict(NO_MEM)) -> list[dict]:
     out = []
     for c in containers:
         # `docker compose run` one-offs (clamav-hostscan-run-*) are jobs, not services
@@ -81,7 +93,7 @@ def rows(containers: list[dict], manually_stopped: set[str], mem=lambda cid: {"s
             "unhealthy": None if health is None or st.get("Status") != "running" else int(health == "unhealthy"),
             "restarts": int(c.get("RestartCount") or 0),
             "started": parse_ts(st.get("StartedAt")),
-            **(mem(c["Id"]) if st.get("Status") == "running" else {"swap": None, "peak": None}),
+            **(mem(c["Id"]) if st.get("Status") == "running" else dict(NO_MEM)),
         })
     return sorted(out, key=lambda r: r["name"])
 
@@ -93,9 +105,9 @@ def esc(v: str) -> str:
 def render(rs: list[dict], unclean: int | None) -> str:
     lines = []
 
-    def metric(name, help_, key):
+    def metric(name, help_, key, type_="gauge"):
         lines.append(f"# HELP {name} {help_}")
-        lines.append(f"# TYPE {name} gauge")
+        lines.append(f"# TYPE {name} {type_}")
         for r in rs:
             if r[key] is not None:
                 v = f"{r[key]:.0f}" if isinstance(r[key], float) else r[key]
@@ -108,6 +120,7 @@ def render(rs: list[dict], unclean: int | None) -> str:
     metric("container_started_timestamp_seconds", "Last start of the container.", "started")
     metric("container_memory_swap_bytes", "Swap used by the running container (cgroup memory.swap.current).", "swap")
     metric("container_memory_peak_bytes", "Peak RAM of the running container since its start (cgroup memory.peak).", "peak")
+    metric("container_memory_major_faults_total", "Major page faults (pages read back from swap or disk) of the running container since its start (cgroup memory.stat pgmajfault).", "majfault", "counter")
     if unclean is not None:
         lines.append("# HELP host_last_boot_unclean 1 if the last shutdown was not clean (journald replaced a dirty journal at boot).")
         lines.append("# TYPE host_last_boot_unclean gauge")
