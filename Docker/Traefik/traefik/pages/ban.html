@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access blocked</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+  .card{text-align:center;max-width:28rem;padding:2rem}
+  .icon{font-size:3rem;line-height:1;margin:0 auto 1rem}
+  h1{font-size:1.4rem;margin:.4rem 0}
+  p{color:#8b949e;margin:.4rem 0}
+  code{color:#e6edf3}
+</style></head>
+<body><div class="card">
+  <div class="icon">&#128683;</div>
+  <h1>Access blocked</h1>
+  <p>Your connection was blocked automatically because it looked like an attack or a bot. This is usually a mistake, or a shared network.</p>
+  <p>Try again in a few hours, or on another network (for example mobile data). Still blocked? Tell the admin and give this address: <code>{{ .ClientIP }}</code></p>
+</div></body></html>
