@@ -200,6 +200,7 @@ Tabs: **Open** (needs a hand) and **Done** (what was fixed, and by whom).
 | Problem | What to do |
 |---|---|
 | Downloaded, but can't be sorted in | **Check files to finish importing** → pick the film or episode for each file → **Import** |
+| Downloaded, but the library already has it as good or better ("not an upgrade") | **Delete download** (German: **Download löschen**, second tap to confirm): removes the download, keeps the file in the library, no new search. Some files new, some not: import the new ones first, then delete |
 | Wrong film, fake, or the download failed | **Wrong release — block it and search again** (second tap to confirm) |
 | Nothing found for 3 days or more | **Allow older versions** (good for titles 12+ years old), or **Show releases** → **Download** on an allowed one |
 | Removed from Radarr/Sonarr | **Add again** |
