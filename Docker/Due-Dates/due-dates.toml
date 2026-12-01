@@ -114,6 +114,15 @@ howto = "New token on hub.docker.com, put it into the GitHub secret DOCKERHUB_TO
 # --- Reminders and dates ----------------------------------------------------------
 
 [[due]]
+id = "beefy-unused-images"
+title = "beefy unused images gone?"
+kind = "reminder"
+date = 2026-12-06
+lead = [0]
+notes = "The 14-day image cleanup rule on beefy (Sunday) should have removed ~26 GB of unused images (disk space, SSD), found 2026-11-30."
+howto = "fastpi, ~: ssh beefy-direct 'sudo docker system df'; images reclaimable should be far below 26 GB. If not: check image-cleanup.timer on beefy."
+
+[[due]]
 id = "news-cve-backup"
 title = "News + CVE backup decision"
 kind = "reminder"
