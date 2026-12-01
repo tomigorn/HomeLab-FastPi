@@ -34,6 +34,8 @@ http:
           crowdsecLapiScheme: http
           crowdsecLapiHost: crowdsec:8080
           crowdsecLapiKeyFile: /secrets/crowdsec_lapi_key
+          # Friendly ban page (shows the client IP); lives under the existing /plugins-local mount so no recreate was needed. A missing file fails validation = middleware fails closed: file first, then this line.
+          banFilePath: /plugins-local/pages/ban.html
           # All external traffic arrives via the Cloudflare tunnel, so the real
           # client is in X-Forwarded-For and the packet source is always the docker
           # gateway. Without this the plugin would judge - and could ban - the
