@@ -25,4 +25,25 @@
     <appender-ref ref="STDOUT"/>
   </logger>
 
+  <!-- Pool debug log on since 2026-12-01, read and switch off by 2026-12-08 (README "Pipeline pool debug log"): delete this block and the POOL appender, then restart. -->
+  <!-- DEBUG per check: "Requesting pipeline" and "Fetching pipeline took {}ms; pool has {} active, {} idle" (a miss = a rebuild, seconds); INFO "Pipeline pool capacity reached". -->
+  <!-- File in the container's /tmp (disk, not RAM), at most 6 x 10 MB disk space; the replace drops object hashes and default/empty settings (947 -> ~390 bytes a line). -->
+  <appender name="POOL" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>/tmp/pool-debug.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+      <fileNamePattern>/tmp/pool-debug.%i.log</fileNamePattern>
+      <minIndex>1</minIndex>
+      <maxIndex>5</maxIndex>
+    </rollingPolicy>
+    <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+      <maxFileSize>10MB</maxFileSize>
+    </triggeringPolicy>
+    <encoder>
+      <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level %replace(%msg){'org\.languagetool\.[\w.\x24]+@[0-9a-f]+|globalConfig=[^,\]]*, ?|\w+=(false|&lt;null&gt;|null|.null.|\[\]|\x7b\x7d)(, ?|(?=[\]\x7d]))', ''}%n</pattern>
+    </encoder>
+  </appender>
+  <logger name="org.languagetool.server.PipelinePool" level="DEBUG" additivity="false">
+    <appender-ref ref="POOL"/>
+  </logger>
+
 </configuration>

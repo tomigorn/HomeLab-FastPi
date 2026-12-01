@@ -133,6 +133,36 @@ user. The Dockerfile only chowns the files `lt-entrypoint.sh` and `start.sh` wri
 start; if a new upstream version moves them, `docker logs languagetool` shows
 `Permission denied` and the list there needs updating.
 
+### Latency metric (Grafana "LanguageTool — usage watch")
+
+| Series | Meaning |
+|---|---|
+| p95 / p99 answered | checks LanguageTool answered: Traefik's histogram of the `languagetool-token-*` routers without HTTP 499. Recording rule `languagetool:answered_request_duration_seconds_bucket:rate5m` (`grafana/prometheus/rules/languagetool.yml`, test `prometheus/tests/languagetool_test.yml`), data from 2026-12-01 |
+| p95 all (dashed) | incl. cancelled checks, for comparison and older history |
+| HTTP 499 (response codes panel) | the browser extension cancels a running check when the user types on; those sat at 1-5 s and pushed p95 from 0.29 s to 1.15 s (2026-11-30) |
+
+Buckets are 0.1, 0.3, 1.2, 5 s, so a quantile is interpolated within its bucket.
+
+### Pipeline pool debug log
+
+**Debug log on since 2026-12-01, read and switch off by 2026-12-08** (Due-Dates reminder `languagetool-pool-log`). Purpose: size `maxPipelinePoolSize` from real hits, misses and rebuilds.
+
+| What | Value |
+|---|---|
+| Logger | `org.languagetool.server.PipelinePool` at DEBUG (`Raspi/config/logback.xml`, appender `POOL`) |
+| File | `/tmp/pool-debug.log` in the container (container disk, not RAM), rolled to `pool-debug.1-5.log`: at most 6 x 10 MB disk space, ~400 bytes a line, 2 lines per check (~6 MB a day) |
+| Hit | `Fetching pipeline took 0-5ms` |
+| Miss / rebuild | `Fetching pipeline took` seconds (2-11 s seen), `pool has N active, M idle`; INFO `Pipeline pool capacity reached` |
+| Pool key | `lang`, `query`, `user` in each line: a different value is a separate pipeline |
+| RAM | logging adds none measurable (anon heap, not the log); RAM 911 MiB before (15 h uptime), ~1.3 GiB right after a restart while all 5 pipelines warm up, same as before |
+
+```bash
+# fastpi, ~/Projects/Docker/LanguageTool: misses (fetch >= 1 s) per language
+docker exec languagetool sh -c 'cat /tmp/pool-debug.*log /tmp/pool-debug.log 2>/dev/null' | grep -E 'took [0-9]{4,}ms' | grep -o 'lang=[^,]*' | sort | uniq -c
+```
+
+The file survives a `restart`, not a recreate (`up -d`). Switch off: delete the `POOL` appender and the `PipelinePool` logger from `logback.xml`, drop `lt.pool-debug-log` from `_global/post-update.d/Raspi.sh` and the CUSTOMIZATIONS row, then `docker compose -f Raspi/docker-compose.yaml up -d --force-recreate`.
+
 ### CVE status (checked 2026-10-21)
 
 6.8 is the newest `erikvl87/languagetool` tag (identical digest to
