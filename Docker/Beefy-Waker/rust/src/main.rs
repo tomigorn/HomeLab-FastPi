@@ -42,7 +42,7 @@ const LONGER_TEXT: &str = "Taking longer than usual, still trying\u{2026}";
 const RETRY_TITLE: &str = "Taking longer than it should";
 const RETRY_TEXT: &str = "The server didn't start normally, so it is being restarted the hard way (power off and on). Trying once more\u{2026}";
 const BROKEN_TITLE: &str = "The server can't be started right now";
-const BROKEN_TEXT: &str = "Something seems to be broken, or maintenance work is going on. The admin has been notified. Please try again later.";
+const BROKEN_TEXT: &str = "Something seems to be broken, or maintenance work is going on. The admin has been notified. Try again in a few minutes, or tell the admin.";
 
 fn service_name(port: u16) -> String {
     match port {
@@ -327,7 +327,7 @@ impl App {
                 }
                 (RETRY_TITLE, p, true)
             }
-            _ => ("Waking up beefy...", vec!["A magic packet is on its way. This page refreshes automatically.".into()], true),
+            _ => ("Starting the media server...", vec!["The media server is booting. This page refreshes automatically.".into()], true),
         };
         let mut body = if spin { "<div class=\"spin\"></div>\n  ".to_string() } else { String::new() };
         body.push_str(&format!("<h1>{}</h1>", html_escape(title, false)));
@@ -338,6 +338,9 @@ impl App {
         for t in paras {
             body.push_str(&format!("\n  <p>{}</p>", html_escape(&t, false)));
         }
+        if title == BROKEN_TITLE {
+            body.push_str("\n  <a class=\"btn\" href=\"\">Try again</a>");
+        }
         if waited.is_some() {
             body.push_str(&format!("\n<script>\n{}let w = +document.getElementById('count').dataset.waited;\nsetInterval(() => showWait(++w), 1000);\n</script>", self.wait_js));
         }
@@ -346,7 +349,7 @@ impl App {
 
     fn signin_page(&self) -> String {
         if self.recovery.status().phase == "broken" {
-            let body = format!("<h1>{}</h1>\n  <p>{}</p>", html_escape(BROKEN_TITLE, false), html_escape(BROKEN_TEXT, false));
+            let body = format!("<h1>{}</h1>\n  <p>{}</p>\n  <a class=\"btn\" href=\"/beefy-wake/\">Try again</a>", html_escape(BROKEN_TITLE, false), html_escape(BROKEN_TEXT, false));
             return card_page(BROKEN_TITLE, &body, None);
         }
         let body = format!("<div class=\"moon\">&#128164;</div>\n  <h1>Jellyfin is asleep</h1>\n  <p>The media server sleeps to save power.</p>\n  <a class=\"btn\" href=\"/beefy-wake/\">Sign in to start it</a>\n  <p>It usually takes about {} s to start after you sign in.</p>", self.countdown);
