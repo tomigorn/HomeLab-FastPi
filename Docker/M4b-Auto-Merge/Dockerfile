@@ -1,5 +1,5 @@
 # Build context: the project folder (Docker/M4b-Auto-Merge).
-FROM rust:1-alpine@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 AS build
+FROM rust:1-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
 RUN apk add --no-cache musl-dev
 WORKDIR /src
 COPY rust/Cargo.toml rust/Cargo.lock* ./
@@ -7,7 +7,7 @@ COPY rust/src ./src
 ENV CARGO_BUILD_JOBS=2
 RUN cargo test --release --locked && cargo build --release --locked && cp target/release/m4b-auto-merge /m4b-auto-merge
 
-FROM rust:1-alpine@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 AS lock
+FROM rust:1-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS lock
 WORKDIR /src
 COPY rust/Cargo.toml ./
 COPY rust/src ./src
