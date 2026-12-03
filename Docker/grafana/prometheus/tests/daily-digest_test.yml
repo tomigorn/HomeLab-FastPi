@@ -445,3 +445,48 @@ tests:
             exp_annotations:
               summary: "Evening summary – 2 Jan (last 24 h)"
               description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• ✅ <b>Nightly Claude restart postponed</b> (fastpi)\n• ⏳ <b>App uses an old image (update missing)</b> (beefy)\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• ⏳ <b>App is not running</b> (jellyfin)\n• ⏳ <b>Rootkit check found something new</b> (fastpi)\n\n<b>📨 Notes from scripts</b>\n• netns-watch: restarted qbit &amp; sab &lt;2&gt;\n• restore-test: Backup restore test passed: 12 files, 3 SQLite dumps\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b> · beefy 0.0 h\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
+  - name: leaving the server - one line per title by date then title, capped at 6, html escaped, long names cut
+    interval: 1m
+    input_series:
+      # at 1d18h (151200 s): copy written 20 min ago, 7 titles
+      - series: 'beefy_retention_leaving_updated_timestamp_seconds'
+        values: '_x750 150000x1800'
+      - series: 'beefy_retention_leaving_info{key="movie/1",title="Zeta (2024)",delete_on="2026-12-05"}'
+        values: '_x750 1x1800'
+      - series: 'beefy_retention_leaving_info{key="movie/2",title="Alpha & Omega (2020)",delete_on="2026-12-05"}'
+        values: '_x750 1x1800'
+      - series: 'beefy_retention_leaving_info{key="tv/3",title="Beta (2023)",delete_on="2026-12-04"}'
+        values: '_x750 1x1800'
+      - series: 'beefy_retention_leaving_info{key="movie/4",title="A Very Long Film Title That Keeps Going Forever (2021)",delete_on="2026-12-09"}'
+        values: '_x750 1x1800'
+      - series: 'beefy_retention_leaving_info{key="movie/5",title="Gamma (2022)",delete_on="2026-12-10"}'
+        values: '_x750 1x1800'
+      - series: 'beefy_retention_leaving_info{key="movie/6",title="Delta (2019)",delete_on="2026-12-01"}'
+        values: '_x750 1x1800'
+      - series: 'beefy_retention_leaving_info{key="movie/7",title="Omega (2025)",delete_on="2027-01-11"}'
+        values: '_x750 1x1800'
+    alert_rule_test:
+      - eval_time: 1d18h
+        alertname: DailyDigest
+        exp_alerts:
+          - exp_labels: {severity: info}
+            exp_annotations:
+              summary: "Evening summary – 2 Jan (last 24 h)"
+              description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🗑️ Leaving the server (next 7 days)</b>\n• 1 Dec · Delta (2019)\n• 4 Dec · Beta (2023)\n• 5 Dec · Alpha &amp; Omega (2020)\n• 5 Dec · Zeta (2024)\n• 9 Dec · A Very Long Film Title That Keeps Going …\n• 10 Dec · Gamma (2022)\n• … 7 titles in total\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
+
+  - name: leaving the server - no section when the copy is older than 2 days
+    interval: 1h
+    input_series:
+      # at 7d18h (8 Jan 19:00 CET): copy written on 1 Jan
+      - series: 'beefy_retention_leaving_updated_timestamp_seconds'
+        values: '1000x200'
+      - series: 'beefy_retention_leaving_info{key="movie/1",title="Zeta (2024)",delete_on="2026-12-05"}'
+        values: '1x200'
+    alert_rule_test:
+      - eval_time: 7d18h
+        alertname: DailyDigest
+        exp_alerts:
+          - exp_labels: {severity: info}
+            exp_annotations:
+              summary: "Evening summary – 8 Jan (last 24 h)"
+              description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
