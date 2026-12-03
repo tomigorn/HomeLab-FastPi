@@ -440,7 +440,7 @@ WoL here brings it back.
 
 ## Chapters wake
 
-`chapters-wake/` wakes beefy every night at 01:50 (`beefy-chapters-wake.timer`, `User=pi`, runs `beefy-maintenance-wake`) for its chapters run at 01:55 (`HomeLab-BeefyServer` `Docker/Movie-Downloads/README.md` "Chapters"). beefy holds itself awake until 03:55, so the 03:55 maintenance wake finds it up: still one wake a night. Install: `sudo install -m 0644 chapters-wake/beefy-chapters-wake.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now beefy-chapters-wake.timer`.
+`chapters-wake/` wakes beefy every night at 01:50 (`beefy-chapters-wake.timer`, `User=pi`, runs `beefy-maintenance-wake`) for its chapters run at 01:55 (`HomeLab-BeefyServer` `Docker/Movie-Downloads/README.md` "Chapters"). beefy stays up while the run has files to do (until about 03:55); when the run ends early, beefy may go to sleep and the 03:55 maintenance wake wakes it again. Install: `sudo install -m 0644 chapters-wake/beefy-chapters-wake.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now beefy-chapters-wake.timer`.
 
 ## Night downloads wake
 

@@ -3,7 +3,7 @@ Description=01:50: wake beefy for its chapters run at 01:55 (low tariff; not 02:
 Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
 
 [Timer]
-# beefy's chapters.timer fires 01:55 and runs until 03:55; the 03:55 maintenance wake then finds it up: one wake a night.
+# beefy's chapters.timer fires 01:55 and runs while it has files (until about 03:55); if it ends early beefy may sleep and the 03:55 maintenance wake wakes it again.
 OnCalendar=*-*-* 01:50:00 Europe/Zurich
 Persistent=false
 

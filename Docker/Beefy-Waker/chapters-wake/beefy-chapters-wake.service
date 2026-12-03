@@ -1,5 +1,5 @@
 [Unit]
-Description=Wake beefy at 01:50 for its chapters run (01:55, then into the maintenance window)
+Description=Wake beefy at 01:50 for its chapters run (01:55-03:55)
 Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
 After=network-online.target docker.service
 Wants=network-online.target
