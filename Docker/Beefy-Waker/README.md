@@ -438,6 +438,10 @@ WoL here brings it back.
 
 `maintenance-wake/` sends the 03:55 wake. beefy then holds itself awake 03:58-04:45 (`HomeLab-BeefyServer`, `Server/9-Night-Schedule.md`), so the nightly jobs and the fastpi pulls (04:02-04:20, never waking) always find it up.
 
+## Chapters wake
+
+`chapters-wake/` wakes beefy every night at 01:50 (`beefy-chapters-wake.timer`, `User=pi`, runs `beefy-maintenance-wake`) for its chapters run at 01:55 (`HomeLab-BeefyServer` `Docker/Movie-Downloads/README.md` "Chapters"). beefy holds itself awake until 03:55, so the 03:55 maintenance wake finds it up: still one wake a night. Install: `sudo install -m 0644 chapters-wake/beefy-chapters-wake.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now beefy-chapters-wake.timer`.
+
 ## Night downloads wake
 
 `night-downloads-wake/` wakes beefy at 22:05 only when downloads wait for the low tariff (Seerr "Can wait", `HomeLab-BeefyServer` `Docker/Movie-Downloads/README.md` "Can wait: downloads at night").

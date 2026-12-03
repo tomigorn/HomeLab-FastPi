@@ -1,0 +1,11 @@
+[Unit]
+Description=01:50: wake beefy for its chapters run at 01:55 (low tariff; not 02:00-03:00, DST)
+Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
+
+[Timer]
+# beefy's chapters.timer fires 01:55 and runs until 03:55; the 03:55 maintenance wake then finds it up: one wake a night.
+OnCalendar=*-*-* 01:50:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target
