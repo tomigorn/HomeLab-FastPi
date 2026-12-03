@@ -91,11 +91,17 @@ pub struct Sources {
     pub qbit: Option<BaseUrl>,
     pub requests: Option<BaseUrl>,
     pub influx: Option<Influx>,
+    /// beefy's transcode limits file (pulled by beefy-idle-pull); None = off
+    pub limits: Option<PathBuf>,
 }
 
 impl Sources {
     pub fn new(abs: Option<(BaseUrl, PathBuf)>, qbit: Option<BaseUrl>, requests: Option<BaseUrl>, influx: Option<Influx>) -> Sources {
-        Sources { abs, qbit, requests, influx }
+        Sources { abs, qbit, requests, influx, limits: None }
+    }
+
+    pub fn with_limits(self, limits: Option<PathBuf>) -> Sources {
+        Sources { limits, ..self }
     }
 
     async fn requests(&self) -> Result<Requests, String> {
@@ -159,7 +165,15 @@ impl Sources {
             }
             None => None,
         };
-        (Local { listening, abr, requests, load }, errors)
+        let limits = match self.limits.as_deref().map(crate::limits::read) {
+            Some(Ok(l)) => l,
+            Some(Err(e)) => {
+                errors.push(format!("transcode limits: {e}"));
+                None
+            }
+            None => None,
+        };
+        (Local { listening, abr, requests, load, limits }, errors)
     }
 }
 
@@ -231,9 +245,14 @@ mod tests {
             Some(BaseUrl::parse(&format!("http://127.0.0.1:{port}/activity/qbit")).unwrap()),
             Some(BaseUrl::parse(&format!("http://127.0.0.1:{port}/activity/abr")).unwrap()),
             None,
-        );
+        )
+        .with_limits(Some(dir.join("limits.prom")));
         let (local, errors) = src.refresh(0).await;
-        assert_eq!(local, Local { listening: None, abr: Some(Abr { downloading: 5, queued: 1, paused: 2, problem: 2, eta: Some(600), left: 170_000_000 }), requests: Some(Requests { open: 3, failed: 1 }), load: None }, "{errors:?}");
+        assert_eq!(local, Local { listening: None, abr: Some(Abr { downloading: 5, queued: 1, paused: 2, problem: 2, eta: Some(600), left: 170_000_000 }), requests: Some(Requests { open: 3, failed: 1 }), load: None, limits: None }, "{errors:?}");
+        assert_eq!(errors.len(), 1, "no limits file yet is no error");
+        std::fs::write(dir.join("limits.prom"), include_str!("../fixtures/transcode-limits.prom")).unwrap();
+        let (local, errors) = src.refresh(0).await;
+        assert_eq!(local.limits.map(|l| l.parts.len()), Some(4), "read on every poll: a new measurement shows without a restart");
         assert_eq!(errors.len(), 1);
         assert!(errors[0].starts_with("audiobookshelf: "), "{errors:?}");
         let refused = Sources::new(None, Some(BaseUrl::parse(&format!("http://127.0.0.1:{port}/elsewhere")).unwrap()), Some(BaseUrl::parse(&format!("http://127.0.0.1:{port}/nowhere")).unwrap()), None);

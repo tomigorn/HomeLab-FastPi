@@ -221,6 +221,7 @@ class Sut:
             "INFLUX_URL": "http://127.0.0.6:8086", "INFLUX_TOKEN_FILE": str(TMP / "influx"),
             "DATA_DIR": str(TMP / "data"), "POLL_SECONDS": "1", "VIEWER_SECONDS": "10",
             "PAGE_ALLOW": "127.0.0.1/32", "METRICS_ALLOW": "127.0.0.1/32", "PATH": "/usr/bin:/bin",
+            "LIMITS_FILE": str(FIX / "transcode-limits.prom"),
         }
         self.env.update(env)
         self.lines = []
@@ -311,14 +312,25 @@ FASTPI_LOAD = {"audiobookshelf": {"cpu_pct": 2.1, "mem_bytes": 41730048, "up_kbp
                         "swap_used_bytes": 4642357248, "swap_total_bytes": 10737401856, "disks": [{"disk": "nvme", "used_bytes": 252914872320, "total_bytes": 477981716480},
                                   {"disk": "seagate-red", "used_bytes": 273804165120, "total_bytes": 1970545786880},
                                   {"disk": "seagate-black", "used_bytes": 408021393408, "total_bytes": 1970545786880}]}}
-NO_TC = {"accel": None, "reasons": []}
+NO_TC = {"accel": None, "reasons": [], "marks": [], "limit": None}
+# fixtures/transcode-limits.prom: 4K 3, HDR 2, subtitles 5, audio 16 (capped)
+LIMITS = {"4K": {"n": 3, "capped": False}, "HDR": {"n": 2, "capped": False}, "subtitles": {"n": 5, "capped": False}, "audio": {"n": 16, "capped": True}}
+
+
+def marks(*states):
+    return [{"part": p, "state": st, "limit": LIMITS[p]} for p, st in zip(["4K", "HDR", "subtitles", "audio"], states)]
+
+
 EXPECTED_WATCHING = [
     {"kind": "Movie", "quality": "4K HDR", "mode": "direct play", "paused": False, "n": 2, **NO_TC},
     {"kind": "Movie", "quality": "4K HDR", "mode": "direct play", "paused": True, "n": 1, **NO_TC},
     {"kind": "Movie", "quality": "1080p HDR", "mode": "direct stream", "paused": False, "n": 1, **NO_TC},
-    {"kind": "Episode", "quality": "1080p SDR", "mode": "transcode", "paused": False, "n": 1, "accel": "QSV", "reasons": ["HDR tone-mapping", "bitrate limit"]},
-    {"kind": "Episode", "quality": "1080p SDR", "mode": "transcode", "paused": True, "n": 1, "accel": "QSV", "reasons": ["subtitles"]},
-    {"kind": "Anime", "quality": "1080p SDR", "mode": "transcode (audio)", "paused": False, "n": 1, "accel": None, "reasons": ["audio"]},
+    {"kind": "Episode", "quality": "1080p SDR", "mode": "transcode", "paused": False, "n": 1, "accel": "QSV", "reasons": ["HDR tone-mapping", "bitrate limit"],
+     "marks": marks("n/a", "forces", "n/a", "n/a"), "limit": {"n": 2, "capped": False, "part": "HDR"}},
+    {"kind": "Episode", "quality": "1080p SDR", "mode": "transcode", "paused": True, "n": 1, "accel": "QSV", "reasons": ["subtitles"],
+     "marks": marks("n/a", "n/a", "forces", "n/a"), "limit": {"n": 5, "capped": False, "part": "subtitles"}},
+    {"kind": "Anime", "quality": "1080p SDR", "mode": "transcode (audio)", "paused": False, "n": 1, "accel": None, "reasons": ["audio"],
+     "marks": marks("n/a", "n/a", "n/a", "forces"), "limit": {"n": 16, "capped": True, "part": "audio"}},
     {"kind": "Music", "quality": None, "mode": "direct play", "paused": False, "n": 1, **NO_TC},
 ]
 
@@ -328,6 +340,7 @@ class Awake(Base):
         s = self.wait_state(lambda s: s["beefy_data"] == "live" and s["listening"] is not None and s["audiobook_downloads"] is not None and s["audiobook_requests"] is not None and s["fastpi_load"] is not None)
         self.assertEqual(s["beefy"], "up")
         self.assertEqual(s["watching"], EXPECTED_WATCHING)
+        self.assertEqual(s["limits_measured"], 1796300000)
         self.assertEqual(len(s["downloads"]), 15)
         self.assertEqual(s["downloads_gaps"], {"series_unavailable": False, "night_unavailable": False, "truncated": False})
         self.assertIn({"state": "waiting for night", "kind": "Episode", "quality": None, "items": 1, "seasons": 2, "episodes": 18, "eta": None, "left": None}, s["downloads"])

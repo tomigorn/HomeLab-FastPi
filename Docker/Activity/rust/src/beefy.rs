@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Deserialize;
 
-use crate::state::{Accel, DiskKind, DiskLoad, DlState, Download, History, Kind, Mode, Quality, Reason, SabPost, Stream, StreamLoad, Task, TaskLoad, WatchSummary};
+use crate::state::{Accel, DiskKind, DiskLoad, DlState, Download, History, Kind, Mark, MarkState, Mode, Part, Quality, Reason, SabPost, Stream, StreamLoad, Task, TaskLoad, WatchSummary};
 
 /// Paths on the gate (`GATE_URL`); the gate on beefy allow-lists exactly these GET paths and injects the API keys.
 pub const PATH_SESSIONS: &str = "/jellyfin/Sessions?ActiveWithinSeconds=60";
@@ -249,6 +249,8 @@ struct PlayState {
     play_method: Option<String>,
     is_paused: Option<bool>,
     audio_stream_index: Option<i64>,
+    /// -1 or missing = subtitles off
+    subtitle_stream_index: Option<i64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -273,14 +275,48 @@ fn reason(name: &str) -> Reason {
     }
 }
 
-fn reasons(t: &TranscodingInfo) -> Vec<Reason> {
+fn reason_names(t: &TranscodingInfo) -> Vec<String> {
     let names: Vec<String> = match &t.transcode_reasons {
         Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
         Some(serde_json::Value::String(s)) => s.split(',').map(str::to_string).collect(),
         _ => Vec::new(),
     };
-    let set: std::collections::BTreeSet<Reason> = names.iter().filter(|n| !n.trim().is_empty()).map(|n| reason(n)).collect();
+    names.into_iter().map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect()
+}
+
+fn reasons(t: &TranscodingInfo) -> Vec<Reason> {
+    let set: std::collections::BTreeSet<Reason> = reason_names(t).iter().map(|n| reason(n)).collect();
     set.into_iter().collect()
+}
+
+/// The four marks of a transcode (README "Watching rows"): which parts the stream has and which of them force the transcode.
+/// 4K: the picture is 4K and Jellyfin converts the picture itself (resolution, codec, level, bitrate…); HDR: tone-mapping to SDR;
+/// subtitles: burned in (picture subtitles); audio: the sound is converted. A part the stream does not have is "n/a", unless Jellyfin names it.
+fn marks(s: &Session, item: &Item, t: &TranscodingInfo, quality: Option<Quality>) -> Vec<Mark> {
+    let names = reason_names(t);
+    let named = |f: fn(&str) -> bool| names.iter().any(|n| f(n));
+    let ms = item.media_streams.as_deref().unwrap_or_default();
+    let video = ms.iter().find(|m| m.kind.as_deref() == Some("Video"));
+    let ps = s.play_state.as_ref();
+    let uhd = matches!(quality, Some(Quality::Uhd4kHdr | Quality::Uhd4kSdr));
+    let hdr = video.is_some_and(|v| is_hdr(v.video_range.as_deref(), v.video_range_type.as_deref()));
+    let subs_on = ps.and_then(|p| p.subtitle_stream_index).is_some_and(|i| i >= 0);
+    let audio = ms.iter().any(|m| m.kind.as_deref() == Some("Audio")) || ps.and_then(|p| p.audio_stream_index).is_some_and(|i| i >= 0);
+    let picture = |n: &str| n == "ContainerBitrateExceedsLimit" || n == "RefFramesNotSupported" || (n.starts_with("Video") && n != "VideoRangeTypeNotSupported");
+    let parts = [
+        (Part::Uhd, uhd, uhd && named(picture)),
+        (Part::Hdr, hdr, named(|n| n == "VideoRangeTypeNotSupported")),
+        (Part::Subtitles, subs_on, named(|n| n == "SubtitleCodecNotSupported")),
+        (Part::Audio, audio, named(|n| n.starts_with("Audio") || n == "SecondaryAudioNotSupported")),
+    ];
+    parts
+        .into_iter()
+        .map(|(part, has, forces)| Mark {
+            part,
+            state: if forces { MarkState::Forces } else if has { MarkState::Ok } else { MarkState::NotApplicable },
+            limit: None,
+        })
+        .collect()
 }
 
 fn accel(t: &TranscodingInfo) -> Option<Accel> {
@@ -469,17 +505,19 @@ fn stream_of(s: &Session, anime: &SeriesIndex) -> Option<Stream> {
         n: 1,
         accel: t.filter(|_| mode == Mode::Transcode).and_then(accel),
         reasons: t.map(reasons).unwrap_or_default(),
+        marks: t.map(|t| marks(s, item, t, quality)).unwrap_or_default(),
+        limit: None,
     })
 }
 
 /// Playing sessions grouped by kind × quality × mode × paused; sessions without a playing item are not streams.
 pub fn streams(sessions: &[Session], anime: &SeriesIndex) -> Vec<Stream> {
-    type G = (Kind, Option<Quality>, Mode, bool, Option<Accel>, Vec<Reason>);
+    type G = (Kind, Option<Quality>, Mode, bool, Option<Accel>, Vec<Reason>, Vec<Mark>);
     let mut groups: BTreeMap<G, u32> = BTreeMap::new();
     for s in sessions.iter().filter_map(|s| stream_of(s, anime)) {
-        *groups.entry((s.kind, s.quality, s.mode, s.paused, s.accel, s.reasons)).or_default() += 1;
+        *groups.entry((s.kind, s.quality, s.mode, s.paused, s.accel, s.reasons, s.marks)).or_default() += 1;
     }
-    groups.into_iter().map(|((kind, quality, mode, paused, accel, reasons), n)| Stream { kind, quality, mode, paused, n, accel, reasons }).collect()
+    groups.into_iter().map(|((kind, quality, mode, paused, accel, reasons, marks), n)| Stream { kind, quality, mode, paused, n, accel, reasons, marks, limit: None }).collect()
 }
 
 /// One row per playing session: its category, its bitrate, and its ffmpeg's CPU/GPU when the watcher measured one for exactly this session's file.
@@ -869,7 +907,7 @@ mod tests {
         streams(&[s], &index())
     }
     fn st(kind: Kind, quality: Option<Quality>, mode: Mode, paused: bool, n: u32) -> Stream {
-        Stream { kind, quality, mode, paused, n, accel: None, reasons: vec![] }
+        Stream { kind, quality, mode, paused, n, accel: None, reasons: vec![], marks: vec![], limit: None }
     }
     fn tr(s: Stream, accel: Option<Accel>, reasons: &[Reason]) -> Stream {
         Stream { accel, reasons: reasons.to_vec(), ..s }
@@ -899,13 +937,13 @@ mod tests {
     #[test]
     fn session_1080p_episode_transcode() {
         let s = one(r#"{"NowPlayingItem":{"Type":"Episode","SeriesName":"Fixture Show Beta","MediaStreams":[{"Type":"Video","Height":1080,"Width":1920,"VideoRange":"SDR"}]},"PlayState":{"PlayMethod":"Transcode","IsPaused":true},"TranscodingInfo":{"IsVideoDirect":false}}"#);
-        assert_eq!(s, vec![st(Kind::Episode, Some(Quality::Fhd1080Sdr), Mode::Transcode, true, 1)]);
+        assert_eq!(s, vec![Stream { marks: mk([NA, NA, NA, NA]), ..st(Kind::Episode, Some(Quality::Fhd1080Sdr), Mode::Transcode, true, 1) }], "a transcode always carries the four marks");
     }
 
     #[test]
     fn session_audio_only_transcode() {
         let s = one(r#"{"NowPlayingItem":{"Type":"Movie","MediaStreams":[{"Type":"Video","Height":720,"Width":1280}]},"PlayState":{"PlayMethod":"Transcode"},"TranscodingInfo":{"IsVideoDirect":true,"IsAudioDirect":false}}"#);
-        assert_eq!(s, vec![st(Kind::Movie, Some(Quality::Hd720), Mode::TranscodeAudio, false, 1)]);
+        assert_eq!(s, vec![Stream { marks: mk([NA, NA, NA, NA]), ..st(Kind::Movie, Some(Quality::Hd720), Mode::TranscodeAudio, false, 1) }], "no reason named, no audio stream listed: nothing red");
     }
 
     #[test]
@@ -946,9 +984,9 @@ mod tests {
                 st(Kind::Movie, Some(Quality::Uhd4kHdr), Mode::DirectPlay, false, 2),
                 st(Kind::Movie, Some(Quality::Uhd4kHdr), Mode::DirectPlay, true, 1),
                 st(Kind::Movie, Some(Quality::Fhd1080Hdr), Mode::DirectStream, false, 1),
-                tr(st(Kind::Episode, Some(Quality::Fhd1080Sdr), Mode::Transcode, false, 1), Some(Accel::Qsv), &[Reason::HdrToneMap, Reason::Bitrate]),
-                tr(st(Kind::Episode, Some(Quality::Fhd1080Sdr), Mode::Transcode, true, 1), Some(Accel::Qsv), &[Reason::Subtitles]),
-                tr(st(Kind::Anime, Some(Quality::Fhd1080Sdr), Mode::TranscodeAudio, false, 1), None, &[Reason::Audio]),
+                Stream { marks: mk([NA, F, NA, NA]), ..tr(st(Kind::Episode, Some(Quality::Fhd1080Sdr), Mode::Transcode, false, 1), Some(Accel::Qsv), &[Reason::HdrToneMap, Reason::Bitrate]) },
+                Stream { marks: mk([NA, NA, F, NA]), ..tr(st(Kind::Episode, Some(Quality::Fhd1080Sdr), Mode::Transcode, true, 1), Some(Accel::Qsv), &[Reason::Subtitles]) },
+                Stream { marks: mk([NA, NA, NA, F]), ..tr(st(Kind::Anime, Some(Quality::Fhd1080Sdr), Mode::TranscodeAudio, false, 1), None, &[Reason::Audio]) },
                 st(Kind::Music, None, Mode::DirectPlay, false, 1),
             ]
         );
@@ -966,6 +1004,49 @@ mod tests {
         assert_eq!(reasons("null"), vec![]);
         let direct = one(r#"{"NowPlayingItem":{"Type":"Movie"},"PlayState":{"PlayMethod":"DirectPlay"},"TranscodingInfo":{"TranscodeReasons":["ContainerNotSupported"],"HardwareAccelerationType":"qsv"}}"#);
         assert_eq!((direct[0].reasons.len(), direct[0].accel), (0, None), "only a transcode has reasons and an encoder");
+    }
+
+    fn mk(states: [MarkState; 4]) -> Vec<Mark> {
+        Part::ALL.iter().zip(states).map(|(&part, state)| Mark { part, state, limit: None }).collect()
+    }
+    use MarkState::{Forces as F, NotApplicable as NA, Ok as OK};
+
+    fn marks_of(video: &str, play: &str, reasons: &str) -> Vec<Mark> {
+        one(&format!(r#"{{"NowPlayingItem":{{"Type":"Movie","MediaStreams":[{video},{{"Type":"Audio","Index":1}},{{"Type":"Subtitle","Index":2}}]}},"PlayState":{{"PlayMethod":"Transcode",{play}}},"TranscodingInfo":{{"IsVideoDirect":false,"TranscodeReasons":{reasons}}}}}"#))[0].marks.clone()
+    }
+    const UHD_HDR: &str = r#"{"Type":"Video","Index":0,"Height":2160,"Width":3840,"VideoRange":"HDR","VideoRangeType":"DOVIWithHDR10"}"#;
+    const UHD_SDR: &str = r#"{"Type":"Video","Index":0,"Height":2160,"Width":3840,"VideoRange":"SDR","VideoRangeType":"SDR"}"#;
+    const FHD_SDR: &str = r#"{"Type":"Video","Index":0,"Height":1080,"Width":1920,"VideoRange":"SDR","VideoRangeType":"SDR"}"#;
+
+    #[test]
+    fn four_marks_on_every_transcode_red_where_jellyfin_names_the_part() {
+        assert_eq!(marks_of(UHD_HDR, r#""AudioStreamIndex":1,"SubtitleStreamIndex":2"#, r#"["VideoRangeTypeNotSupported","SubtitleCodecNotSupported"]"#), mk([OK, F, F, OK]), "4K HDR with picture subtitles: tone-mapping and the burn-in force it, 4K and audio are fine");
+        assert_eq!(marks_of(FHD_SDR, r#""AudioStreamIndex":1,"SubtitleStreamIndex":-1"#, r#"["AudioCodecNotSupported"]"#), mk([NA, NA, NA, F]), "audio-only: not 4K, not HDR, subtitles off");
+        assert_eq!(marks_of(FHD_SDR, r#""AudioStreamIndex":1,"SubtitleStreamIndex":2"#, r#"["ContainerNotSupported"]"#), mk([NA, NA, OK, OK]), "text subtitles on, sent as text; the container is no mark");
+        assert_eq!(marks_of(UHD_SDR, r#""AudioStreamIndex":1"#, r#"["VideoResolutionNotSupported"]"#), mk([F, NA, NA, OK]), "4K scaled down");
+        for r in ["VideoCodecNotSupported", "VideoLevelNotSupported", "VideoProfileNotSupported", "VideoBitDepthNotSupported", "VideoFramerateNotSupported", "RefFramesNotSupported", "VideoBitrateNotSupported", "ContainerBitrateExceedsLimit"] {
+            assert_eq!(marks_of(UHD_SDR, r#""AudioStreamIndex":1"#, &format!(r#"["{r}"]"#))[0].state, F, "{r}: the 4K picture itself is converted");
+            assert_eq!(marks_of(FHD_SDR, r#""AudioStreamIndex":1"#, &format!(r#"["{r}"]"#))[0].state, NA, "{r} on 1080p: no 4K mark");
+        }
+        for r in ["AudioChannelsNotSupported", "AudioProfileNotSupported", "AudioSampleRateNotSupported", "AudioBitDepthNotSupported", "AudioBitrateNotSupported", "SecondaryAudioNotSupported"] {
+            assert_eq!(marks_of(FHD_SDR, r#""AudioStreamIndex":1"#, &format!(r#"["{r}"]"#))[3].state, F, "{r}");
+        }
+        assert_eq!(marks_of(UHD_HDR, r#""AudioStreamIndex":1"#, r#""VideoRangeTypeNotSupported, SubtitleCodecNotSupported""#), mk([OK, F, F, OK]), "older servers: one string; a forcing reason makes the part apply even without a selected index");
+        assert_eq!(marks_of(r#"{"Type":"Video","Height":2160,"Width":3840,"VideoRangeType":"HDR10"}"#, r#""AudioStreamIndex":1"#, "null")[1].state, OK, "HDR from VideoRangeType alone");
+        assert_eq!(marks_of(r#"{"Type":"Video","Height":1600,"Width":3840}"#, r#""AudioStreamIndex":1"#, "null")[0].state, OK, "letterboxed 4K is 4K, as in the quality label");
+    }
+
+    #[test]
+    fn direct_plays_get_no_marks_and_marks_split_the_groups() {
+        let direct = one(r#"{"NowPlayingItem":{"Type":"Movie","MediaStreams":[{"Type":"Video","Height":2160,"Width":3840}]},"PlayState":{"PlayMethod":"DirectPlay"},"TranscodingInfo":{"TranscodeReasons":["VideoRangeTypeNotSupported"]}}"#);
+        assert_eq!(direct[0].marks, vec![]);
+        let ds = one(r#"{"NowPlayingItem":{"Type":"Movie","MediaStreams":[{"Type":"Video","Height":2160,"Width":3840}]},"PlayState":{"PlayMethod":"DirectStream"}}"#);
+        assert_eq!(ds[0].marks, vec![]);
+        let tc = |subs: i64| format!(r#"{{"NowPlayingItem":{{"Type":"Movie","MediaStreams":[{FHD_SDR},{{"Type":"Audio","Index":1}}]}},"PlayState":{{"PlayMethod":"Transcode","SubtitleStreamIndex":{subs}}},"TranscodingInfo":{{"IsVideoDirect":true,"TranscodeReasons":["AudioCodecNotSupported"]}}}}"#);
+        let s: Vec<Session> = [tc(2), tc(-1), tc(-1)].iter().map(|j| serde_json::from_str(j).unwrap()).collect();
+        let got = streams(&s, &index());
+        assert_eq!(got.iter().map(|g| (g.n, g.marks[2].state)).collect::<Vec<_>>(), vec![(1, OK), (2, NA)], "subtitles on or off are different rows");
+        assert!(got.iter().all(|g| g.limit.is_none()), "limits are added in the view");
     }
 
     #[test]

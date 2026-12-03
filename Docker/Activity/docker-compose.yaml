@@ -17,6 +17,8 @@ services:
       - influx_token
     volumes:
       - activity_data:/data        # last.json: last beefy snapshot, for "as of" after a restart
+      # beefy's measured transcode limits, copied by beefy-idle-pull (README "Transcode limits"); a folder, so a replaced file shows without a restart
+      - /var/lib/beefy-transcode-limits:/limits:ro
     healthcheck:
       test: ["CMD", "/activity", "--health"]
       interval: 30s
