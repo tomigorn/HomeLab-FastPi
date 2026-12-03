@@ -5,6 +5,7 @@
 # Storage: beefy SSD/HDD and the audiobook disk used % of their limit (80/90/80 %, storage-trends.yml), "limit in ~N days" when the 30-day trend (homelab:storage_days_until_limit) says under a year, "at the limit" once reached.
 # Playback (beefy playback-watch via beefy_playback.prom): counts by method and the newest converted playbacks (reversed by the started label); no section on a day without plays, "no data" when the metrics are missing or the watch's last poll is older than 24 h.
 # Leaving the server (beefy retention via beefy_retention_leaving.prom): temporary titles deleted within 7 days, one line per title by date then title; no section when none or when the copy is older than 2 days.
+# Transcode limits (beefy transcode-limits via beefy_transcode_limits.prom): only on the day of a measurement (first Sunday of the month), the streams at once per part ("+" = every step was fast enough), or why it was not measured.
 # Alerts silenced in Alertmanager show as one 🔇 line per section (homelab:alert_silenced); indexer_rate_limited events merge into one line.
 # Lists are capped (8 digest alerts, 6 others, 5 CVEs, 6 projects per host, 5 download events, 6 playback conversions, 6 titles leaving the server, 4 certificates, 4 disk alerts, 6 notes) to stay under Telegram's 4096 characters.
 groups:
@@ -95,7 +96,12 @@ groups:
             • … {{ len $cv }} conversions in total{{ end }}{{ end }}{{ else }}
 
             <b>🎞️ Playback (last 24 h)</b>
-            • no data from beefy{{ end }}{{ with query `((tls_cert_not_after_timestamp_seconds - time()) / 86400 <= 21) or ((domain_expiry_timestamp_seconds - time()) / 86400 <= 30) or (((subscription_expiry_timestamp_seconds{kind!="No-IP hostname"} - time()) / 86400 <= 30) or ((subscription_expiry_timestamp_seconds{kind="No-IP hostname"} - time()) / 86400 <= 5)) or ALERTS{alertstate="firing",alertname=~"Smart.+"}` }}
+            • no data from beefy{{ end }}{{ with query `beefy_transcode_limit_run_timestamp_seconds > time() - 86400` }}
+
+            <b>📏 Transcode limits (measured on beefy today)</b>{{ with query `beefy_transcode_limit_run_result` }}{{ $r := . | first }}{{ if eq $r.Labels.result "busy" }}
+            • not measured: {{ $r.Labels.reason | html }}{{ else }}
+            • at once: {{ range $i, $p := query `beefy_transcode_limit_streams` | sortByLabel "part" }}{{ if $i }} · {{ end }}{{ $p.Labels.part | reReplaceAll "^4k$" "4K" | reReplaceAll "^hdr$" "HDR" }} {{ $p.Value | printf "%.0f" }}{{ with query (printf `beefy_transcode_limit_capped{part="%s"} == 1` $p.Labels.part) }}+{{ end }}{{ end }}{{ if ne $r.Labels.result "ok" }}
+            • {{ $r.Labels.result }}: {{ $r.Labels.reason | html }}{{ end }}{{ end }}{{ end }}{{ end }}{{ with query `((tls_cert_not_after_timestamp_seconds - time()) / 86400 <= 21) or ((domain_expiry_timestamp_seconds - time()) / 86400 <= 30) or (((subscription_expiry_timestamp_seconds{kind!="No-IP hostname"} - time()) / 86400 <= 30) or ((subscription_expiry_timestamp_seconds{kind="No-IP hostname"} - time()) / 86400 <= 5)) or ALERTS{alertstate="firing",alertname=~"Smart.+"}` }}
 
             <b>⏰ Act soon</b>{{ range $i, $c := query `(tls_cert_not_after_timestamp_seconds - time()) / 86400 <= 21` | sortByLabel "host" }}{{ if lt $i 4 }}
             • 🔐 {{ $c.Labels.host }}: certificate {{ if le $c.Value 0.0 }}expired{{ else }}ends in {{ template "dg.days" $c.Value }}{{ end }}{{ end }}{{ end }}{{ range query `(domain_expiry_timestamp_seconds - time()) / 86400 <= 30` | sortByLabel "domain" }}
