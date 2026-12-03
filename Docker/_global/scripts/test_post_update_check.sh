@@ -149,6 +149,7 @@ case "$*" in
   *api/v3/json*) printf '%s' "$FAKE_CUP" ;;
   *api/v1/query*) printf '%s' "$FAKE_PROBE" ;;
   *api/v2/alerts*) printf '%s' "$FAKE_ALERTS" ;;
+  *:9002/nc*) printf '%s' "$FAKE_NC" ;;
   *) echo 000 ;;
 esac
 EOF
@@ -176,6 +177,14 @@ FAKE_ALERTS=$(stale images-beefy)
 [[ $(real Host host.security-scan-fresh) == *FAIL* ]] && ok "stale beefy scan fails" || bad "stale beefy scan fails" "$(real Host host.security-scan-fresh)"
 FAKE_ALERTS='[{"labels":{"alertname":"ContainerExporterStale"}}]'
 [[ $(real Host host.security-scan-fresh) == *FAIL* ]] && ok "stale alert without subject fails" || bad "stale alert without subject fails" "$(real Host host.security-scan-fresh)"
+
+tw_ver=$(cat "$HERE/../../Tower-Waker/app/VERSION")
+export FAKE_NC="<footer>v$tw_ver</footer>"
+[[ $(real Tower-Waker tower-waker.version) == *PASS* ]] && ok "tower-waker: footer v<VERSION> matches" || bad "tower-waker: footer v<VERSION> matches" "$(real Tower-Waker tower-waker.version)"
+export FAKE_NC="<footer>tower-waker $tw_ver</footer>"
+[[ $(real Tower-Waker tower-waker.version) == *FAIL* ]] && ok "tower-waker: old footer (old code, new VERSION mounted) fails" || bad "tower-waker: old footer (old code, new VERSION mounted) fails" "$(real Tower-Waker tower-waker.version)"
+export FAKE_NC="<footer>v0.0.1</footer>"
+[[ $(real Tower-Waker tower-waker.version) == *FAIL* ]] && ok "tower-waker: other version fails" || bad "tower-waker: other version fails" "$(real Tower-Waker tower-waker.version)"
 
 echo "$PASS passed, $FAIL failed"
 [[ $FAIL == 0 ]]
