@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy beefy's idle-watcher metrics into the node-exporter textfile dir; remove them when beefy is down or sends nothing valid. Never wakes beefy (beefy-direct).
-# Also copies the weekly database restore test result (db_restore_test_*, kept while beefy sleeps) and the queue-watchdog digest events (daily digest), the storage figures (storage.prom), the SSD->HDD mover result (mover.prom), SMART (smart-exporter), the request/download/indexer figures, retention and library sizes (media-metrics) and the Jellyfin popular job (jf_popular_*, optional), the Jellyfin playback watch (jellyfin_playback_*), the repo-vs-live drift counts (drift_*, `repo_drift_beefy.prom`), the OS update report (os_updates_*, `os_updates_beefy.prom`); those copies stay while beefy sleeps (nothing changes while it is off), their series carry their own timestamps.
+# Also copies the weekly database restore test result (db_restore_test_*, kept while beefy sleeps) and the queue-watchdog digest events (daily digest), the storage figures (storage.prom), the SSD->HDD mover result (mover.prom), SMART (smart-exporter), the request/download/indexer figures, retention and library sizes (media-metrics) and the Jellyfin popular job (jf_popular_*, optional), the Jellyfin playback watch (jellyfin_playback_*), the repo-vs-live drift counts (drift_*, `repo_drift_beefy.prom`), the OS update report (os_updates_*, `os_updates_beefy.prom`), the titles leaving the server within 7 days (beefy_retention_leaving_*, `beefy_retention_leaving.prom`, daily digest); those copies stay while beefy sleeps (nothing changes while it is off), their series carry their own timestamps.
 # The job heartbeat (job_heartbeat_beefy.prom, JobHeartbeatStale / SystemdUnitFailed for beefy's timers) is removed like the idle file while beefy is down: a kept copy would read as stale.
 # Each copy is validated: only that file's metric names, any host label must be beefy, families fastpi writes too (smart_*, indexer_*) need host="beefy"; one bad line rejects the whole file (old copy kept), so a compromised beefy cannot shadow fastpi's own series.
 set -u
@@ -27,6 +27,9 @@ DR_SRC=${DR_SRC:-/home/buntu/.local/state/repo-drift/drift.prom}
 
 OU_DEST=${OU_DEST:-/var/lib/node-exporter/textfile/os_updates_beefy.prom}
 OU_SRC=${OU_SRC:-/var/lib/os-updates/os_updates.prom}
+
+RL_DEST=${RL_DEST:-/var/lib/node-exporter/textfile/beefy_retention_leaving.prom}
+RL_SRC=${RL_SRC:-/home/buntu/.local/state/movie-downloads/retention-leaving.prom}
 
 RT_DEST=${RT_DEST:-/var/lib/node-exporter/textfile/beefy_restore_test.prom}
 RT_SRC=${RT_SRC:-/var/lib/beefy-restore-test/restore-test.prom}
@@ -93,4 +96,5 @@ fetch "$PB_SRC" "$PB_DEST" 'jellyfin_playback_watch_last_poll_timestamp_seconds 
 fetch "$DR_SRC" "$DR_DEST" 'drift_last_run_timestamp_seconds{host="beefy"} ' 'drift_(items|collect_errors|last_run_timestamp_seconds)' 'drift_(items|collect_errors|last_run_timestamp_seconds)' || true
 fetch "$HB_SRC" "$HB_DEST" 'systemd_job_updated_timestamp_seconds{host="beefy"} ' 'systemd_job_[a-z_]+|systemd_unit_failed' 'systemd_job_[a-z_]+|systemd_unit_failed' || true
 fetch "$OU_SRC" "$OU_DEST" 'os_updates_run_ok{host="beefy"} ' 'os_updates_[a-z_]+' 'os_updates_[a-z_]+' || true
+fetch "$RL_SRC" "$RL_DEST" 'beefy_retention_leaving_updated_timestamp_seconds ' 'beefy_retention_leaving_(info|titles|updated_timestamp_seconds)' || true
 fetch "$RT_SRC" "$RT_DEST" 'db_restore_test_run_timestamp_seconds{host="beefy"} ' 'db_restore_test_[a-z_]+' 'db_restore_test_[a-z_]+' || true
