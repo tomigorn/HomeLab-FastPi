@@ -490,3 +490,55 @@ tests:
             exp_annotations:
               summary: "Evening summary – 8 Jan (last 24 h)"
               description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
+
+  - name: transcode limits - the streams at once per part on the day of a measurement, "+" when capped, the reason when partial
+    interval: 1h
+    input_series:
+      # at 1d18h (151200 s): measured that morning
+      - series: 'beefy_transcode_limit_run_timestamp_seconds'
+        values: '_x30 120000x20'
+      - series: 'beefy_transcode_limit_run_result{result="partial",reason="a Jellyfin stream"}'
+        values: '_x30 1x20'
+      - series: 'beefy_transcode_limit_streams{part="4k"}'
+        values: '_x30 3x20'
+      - series: 'beefy_transcode_limit_streams{part="hdr"}'
+        values: '_x30 2x20'
+      - series: 'beefy_transcode_limit_streams{part="subtitles"}'
+        values: '_x30 5x20'
+      - series: 'beefy_transcode_limit_streams{part="audio"}'
+        values: '_x30 16x20'
+      - series: 'beefy_transcode_limit_capped{part="audio"}'
+        values: '_x30 1x20'
+      - series: 'beefy_transcode_limit_capped{part="hdr"}'
+        values: '_x30 0x20'
+    alert_rule_test:
+      - eval_time: 1d18h
+        alertname: DailyDigest
+        exp_alerts:
+          - exp_labels: {severity: info}
+            exp_annotations:
+              summary: "Evening summary – 2 Jan (last 24 h)"
+              description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n\n<b>📏 Transcode limits (measured on beefy today)</b>\n• at once: 4K 3 · audio 16+ · HDR 2 · subtitles 5\n• partial: a Jellyfin stream\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
+
+  - name: transcode limits - not measured says why; no section on other days
+    interval: 1h
+    input_series:
+      - series: 'beefy_transcode_limit_run_timestamp_seconds'
+        values: '_x30 120000x200'
+      - series: 'beefy_transcode_limit_run_result{result="busy",reason="a Jellyfin stream & more"}'
+        values: '_x30 1x200'
+    alert_rule_test:
+      - eval_time: 1d18h
+        alertname: DailyDigest
+        exp_alerts:
+          - exp_labels: {severity: info}
+            exp_annotations:
+              summary: "Evening summary – 2 Jan (last 24 h)"
+              description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n\n<b>📏 Transcode limits (measured on beefy today)</b>\n• not measured: a Jellyfin stream &amp; more\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
+      - eval_time: 3d18h
+        alertname: DailyDigest
+        exp_alerts:
+          - exp_labels: {severity: info}
+            exp_annotations:
+              summary: "Evening summary – 4 Jan (last 24 h)"
+              description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
