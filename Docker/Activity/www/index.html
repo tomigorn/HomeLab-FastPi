@@ -64,6 +64,16 @@
   .spark .area { fill: var(--accent); fill-opacity: 0.15; stroke: none; }
   .cores rect { fill: var(--accent); }
   .cores rect.bg { fill: var(--line); }
+  .marks { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; align-items: center; position: relative; }
+  .m { font-size: 0.8rem; border: 1px solid var(--line); border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; cursor: help; }
+  .m.ok { color: #22c55e; }
+  .m.bad { color: #fff; background: #5c1a1a; border-color: #ef4444; }
+  .m.na { color: var(--muted); opacity: 0.6; }
+  .m:hover::after, .m:focus::after { content: attr(data-tip); position: absolute; left: 0; right: 0; top: 100%; margin-top: 0.25rem; z-index: 5; background: #000; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 0.3rem 0.5rem; font-size: 0.75rem; white-space: normal; }
+  .m:focus { outline: 1px solid var(--accent); }
+  .limit { font-size: 0.8rem; color: var(--muted); margin-left: 0.2rem; }
+  .limit b { color: #fbbf24; }
+  .why { font-size: 0.8rem; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -133,10 +143,42 @@ function label(kind, quality) { const k = KIND[kind] || kind; return quality ? k
 const sum = (xs, f) => (xs || []).reduce((a, x) => a + f(x), 0);
 // Jellyfin's HardwareAccelerationType is the server's encoder setting, not proof that this transcode ran on it
 const ACCEL = { "QSV": "configured encoder: QSV", "VA-API": "configured encoder: VA-API", "hardware": "configured encoder: hardware", "software": "configured encoder: software" };
-function streamRow(w) {
+// The four marks of a transcode (4K, HDR, subtitles, audio): what each part does, and how many streams of that kind beefy takes at once (measured monthly on beefy).
+const MARK = {
+  "4K": { name: "4K", forces: "The 4K picture is converted (the device can't play it as it is).", ok: "4K plays without scaling down.", na: "Not 4K: does not apply.", many: "4K transcodes" },
+  "HDR": { name: "HDR", forces: "HDR → SDR tone-mapping forces this transcode.", ok: "HDR plays as it is.", na: "Not HDR: does not apply.", many: "HDR tone-maps" },
+  "subtitles": { name: "Subtitles", forces: "Picture subtitles are burned into the video.", ok: "Subtitles are sent as text (no burn-in).", na: "No subtitles on: does not apply.", many: "Subtitle burn-ins" },
+  "audio": { name: "Audio", forces: "The device can't play this audio; it is converted.", ok: "Audio plays as it is.", na: "No audio: does not apply.", many: "Audio conversions" },
+};
+// reasons the marks do not cover stay as words
+const MARKED = ["subtitles", "HDR tone-mapping", "audio"];
+function day(t) { return new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short" }); }
+function markTip(m, d, measured) {
+  if (m.state === "n/a") return d.na;
+  const text = m.state === "forces" ? d.forces : d.ok;
+  if (!m.limit) return text + " Limit not measured yet.";
+  return text + " " + d.many + " at once: " + (m.limit.capped ? "at least " : "up to ") + m.limit.n + (measured ? " (measured " + day(measured) + ")" : "") + ".";
+}
+function marks(w, measured) {
+  const box = el("div", { class: "marks" });
+  for (const m of w.marks) {
+    const d = MARK[m.part];
+    if (!d) continue;
+    const cls = { forces: "bad", ok: "ok" }[m.state] || "na";
+    box.append(el("span", { class: "m " + cls, tabindex: "0", "data-tip": markTip(m, d, measured) }, d.name + " " + ({ bad: "❌", ok: "✅" }[cls] || "–")));
+  }
+  if (w.limit) box.append(el("span", { class: "limit" }, "limit ", el("b", {}, w.limit.n + (w.limit.capped ? "+" : "") + " at once"), " (" + w.limit.part + ")"));
+  else if (w.marks.some((m) => m.state === "forces")) box.append(el("span", { class: "limit" }, "limit not measured yet"));
+  const why = (w.reasons || []).filter((r) => !MARKED.includes(r));
+  if (why.length) box.append(el("span", { class: "why" }, why.join(", ")));
+  return box;
+}
+function streamRow(w, measured) {
+  const tc = w.marks && w.marks.length;
+  const sub = w.mode + (w.accel ? " · " + (ACCEL[w.accel] || w.accel) : "") + (!tc && w.reasons && w.reasons.length ? " · " + w.reasons.join(", ") : "") + (w.paused ? " · paused" : "");
   return el("tr", {},
     el("td", { class: "e" }, w.paused ? "⏸" : "▶️"),
-    el("td", {}, label(w.kind, w.quality), el("div", { class: "sub" }, w.mode + (w.accel ? " · " + (ACCEL[w.accel] || w.accel) : "") + (w.reasons && w.reasons.length ? " · " + w.reasons.join(", ") : "") + (w.paused ? " · paused" : ""))),
+    el("td", {}, label(w.kind, w.quality), el("div", { class: "sub" }, sub), ...(tc ? [marks(w, measured)] : [])),
     el("td", { class: "n" }, String(w.n)));
 }
 const video = (s) => (s.watching || []).filter((w) => !AUDIO.includes(w.kind));
@@ -201,7 +243,7 @@ function watching(s) {
     n.textContent = "0";
   } else {
     n.textContent = String(sum(vs, (w) => w.n));
-    box.append(el("table", {}, ...vs.map(streamRow)));
+    box.append(el("table", {}, ...vs.map((w) => streamRow(w, s.limits_measured))));
   }
   const ws = s.watching_summary;
   if (ws) {

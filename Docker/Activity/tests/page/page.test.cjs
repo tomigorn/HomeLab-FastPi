@@ -245,11 +245,68 @@ test("Watching and Downloads use the same kind labels", async () => {
   await p.ctx.close();
 });
 
-test("a transcode says why and on which encoder", async () => {
-  const p = await open([base({ watching: [Object.assign(W("Movie", "transcode", false, 1), { accel: "QSV", reasons: ["subtitles", "HDR tone-mapping"] }), Object.assign(W("Episode", "transcode", false, 1), { accel: "software", reasons: [] })] })]);
-  const t = await p.text("#watching");
-  assert.match(t, /transcode · configured encoder: QSV · subtitles, HDR tone-mapping/, "HardwareAccelerationType is the server setting, not this transcode");
-  assert.match(t, /transcode · configured encoder: software/);
+const PARTS = ["4K", "HDR", "subtitles", "audio"];
+const LIM = { "4K": { n: 3, capped: false }, "HDR": { n: 2, capped: false }, "subtitles": { n: 5, capped: false }, "audio": { n: 16, capped: true } };
+// marks("ok", "forces", ...) in the order 4K, HDR, subtitles, audio; limits from LIM unless `limits` is false
+const MK = (states, limits = true) => states.map((state, i) => ({ part: PARTS[i], state, limit: limits ? LIM[PARTS[i]] : null }));
+const TC = (kind, quality, mode, states, limit, extra) => Object.assign(W(kind, mode, false, 1), { quality, accel: mode === "transcode" ? "QSV" : null, reasons: [], marks: MK(states, limit !== undefined), limit: limit || null }, extra);
+
+test("a transcode says on which encoder; reasons without a mark stay as plain words", async () => {
+  const p = await open([base({ watching: [TC("Movie", "4K HDR", "transcode", ["ok", "forces", "forces", "ok"], { n: 2, capped: false, part: "HDR" }, { reasons: ["container", "subtitles", "HDR tone-mapping", "bitrate limit"] }),
+    Object.assign(TC("Episode", "1080p SDR", "transcode", ["n/a", "n/a", "n/a", "ok"]), { accel: "software", reasons: ["video codec", "other"] })], limits_measured: NOW - 86400 })]);
+  const rows = (await p.page.locator("#watching tr").allInnerTexts()).map((r) => r.replace(/\s+/g, " "));
+  assert.match(rows[0], /transcode · configured encoder: QSV 4K ✅ HDR ❌ Subtitles ❌ Audio ✅ limit 2 at once \(HDR\) container, bitrate limit/, "HardwareAccelerationType is the server setting; subtitles and HDR are marks, not words");
+  assert.doesNotMatch(rows[0], /tone-mapping|subtitles,/);
+  assert.match(rows[1], /transcode · configured encoder: software 4K – HDR – Subtitles – Audio ✅ video codec, other/);
+  assert.doesNotMatch(rows[1], /limit/, "nothing red: no part limit");
+  await p.ctx.close();
+});
+
+test("the four marks: red forces, green fine, grey dash n/a, the limit in the hover", async () => {
+  const p = await open([base({ watching: [TC("Movie", "4K HDR", "transcode", ["ok", "forces", "forces", "ok"], { n: 2, capped: false, part: "HDR" }),
+    TC("Anime", "1080p SDR", "transcode (audio)", ["n/a", "n/a", "n/a", "forces"], { n: 16, capped: true, part: "audio" })], limits_measured: Date.UTC(2026, 10, 8, 12) / 1000 })]);
+  const marks = p.page.locator("#watching tr").first().locator(".m");
+  assert.deepEqual(await marks.evaluateAll((ms) => ms.map((m) => m.className)), ["m ok", "m bad", "m bad", "m ok"]);
+  const tip = (i) => marks.nth(i).getAttribute("data-tip");
+  assert.equal(await tip(1), "HDR → SDR tone-mapping forces this transcode. HDR tone-maps at once: up to 2 (measured 8 Nov).");
+  assert.equal(await tip(2), "Picture subtitles are burned into the video. Subtitle burn-ins at once: up to 5 (measured 8 Nov).");
+  assert.equal(await tip(0), "4K plays without scaling down. 4K transcodes at once: up to 3 (measured 8 Nov).");
+  assert.equal(await tip(3), "Audio plays as it is. Audio conversions at once: at least 16 (measured 8 Nov).");
+  const audio = p.page.locator("#watching tr").nth(1);
+  assert.equal(await audio.locator(".m").first().getAttribute("data-tip"), "Not 4K: does not apply.");
+  assert.equal(await audio.locator(".m").first().innerText(), "4K –");
+  assert.match((await audio.innerText()).replace(/\s+/g, " "), /limit 16\+ at once \(audio\)/, "the run stopped at its top step: at least 16");
+  await p.ctx.close();
+});
+
+test("before the first measurement the marks say so", async () => {
+  const p = await open([base({ watching: [TC("Movie", "4K HDR", "transcode", ["ok", "forces", "n/a", "ok"])] })]);
+  const t = (await p.page.locator("#watching tr").first().innerText()).replace(/\s+/g, " ");
+  assert.match(t, /4K ✅ HDR ❌ Subtitles – Audio ✅ limit not measured yet/);
+  assert.equal(await p.page.locator("#watching .m").nth(1).getAttribute("data-tip"), "HDR → SDR tone-mapping forces this transcode. Limit not measured yet.");
+  await p.ctx.close();
+});
+
+test("a tap on a mark shows its limit on a phone", async () => {
+  browser = browser || await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: "Europe/Zurich", locale: "en-GB" });
+  const page = await ctx.newPage();
+  await page.route("**/api/state", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(base({ watching: [TC("Movie", "4K HDR", "transcode", ["ok", "forces", "forces", "ok"], { n: 2, capped: false, part: "HDR" })], limits_measured: NOW })) }));
+  await page.route("http://activity.test/", (r) => r.fulfill({ contentType: "text/html", headers: { "content-security-policy": CSP }, body: PAGE }));
+  await page.goto("http://activity.test/");
+  const m = page.locator("#watching .m").nth(1);
+  await m.waitFor();
+  const shown = () => m.evaluate((e) => getComputedStyle(e, "::after").content);
+  assert.equal(await shown(), "none", "hidden until tapped");
+  await m.tap();
+  assert.match(await shown(), /tone-mapping forces this transcode\. HDR tone-maps at once: up to 2/);
+  await ctx.close();
+});
+
+test("direct plays get no marks", async () => {
+  const p = await open([base({ watching: [Object.assign(W("Movie", "direct play", false, 1), { quality: "4K HDR", accel: null, reasons: [], marks: [], limit: null })] })]);
+  assert.equal(await p.page.locator("#watching .m").count(), 0);
+  assert.doesNotMatch(await p.text("#watching"), /limit/);
   await p.ctx.close();
 });
 

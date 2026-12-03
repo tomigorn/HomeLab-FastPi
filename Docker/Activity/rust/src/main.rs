@@ -8,6 +8,7 @@ mod client;
 mod csp;
 mod demand;
 mod influx;
+mod limits;
 mod local;
 mod state;
 mod waker;
@@ -458,7 +459,8 @@ fn main() {
         cache: Mutex::new(BeefyCache::default()),
         tunnel,
     });
-    let src = local::Sources::new(abs, qbit, requests, influx);
+    let limits = Some(env_or("LIMITS_FILE", "/limits/beefy_transcode_limits.prom")).filter(|p| p != "off").map(PathBuf::from);
+    let src = local::Sources::new(abs, qbit, requests, influx).with_limits(limits);
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap_or_else(|e| fail(&format!("runtime: {e}")));
     rt.block_on(async move {
         let listener = TcpListener::bind((bind.as_str(), port)).await.unwrap_or_else(|e| fail(&format!("bind {bind}:{port}: {e}")));

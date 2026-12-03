@@ -1,0 +1,15 @@
+# beefy transcode limits: streams at once per part (Jellyfin's own ffmpeg command, every copy >= 1.2x realtime)
+beefy_transcode_limit_streams{part="4k"} 3
+beefy_transcode_limit_capped{part="4k"} 0
+beefy_transcode_limit_measured_timestamp_seconds{part="4k"} 1796200000
+beefy_transcode_limit_streams{part="hdr"} 2
+beefy_transcode_limit_capped{part="hdr"} 0
+beefy_transcode_limit_measured_timestamp_seconds{part="hdr"} 1796300000
+beefy_transcode_limit_streams{part="subtitles"} 5
+beefy_transcode_limit_capped{part="subtitles"} 0
+beefy_transcode_limit_measured_timestamp_seconds{part="subtitles"} 1796200000
+beefy_transcode_limit_streams{part="audio"} 16
+beefy_transcode_limit_capped{part="audio"} 1
+beefy_transcode_limit_measured_timestamp_seconds{part="audio"} 1796200000
+beefy_transcode_limit_run_timestamp_seconds 1796300000
+beefy_transcode_limit_run_result{result="ok"} 1
