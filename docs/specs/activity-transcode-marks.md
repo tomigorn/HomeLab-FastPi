@@ -1,6 +1,6 @@
 # Activity: transcode reasons as marks, with limits
 
-Status: 📋 spec waits for the owner's OK (2026-12-03); mockup https://claude-mockups.holy-grail.ch/activity-transcode-marks/
+Status: 📋 spec OK by the owner 2026-12-03, build next; mockup https://claude-mockups.holy-grail.ch/activity-transcode-marks/
 
 ## Goal
 The Watching card shows per transcoding stream at a glance which part forces the transcode (4K, HDR, subtitles, audio) and how many streams of that kind beefy can take at once, measured, not guessed.
