@@ -22,6 +22,7 @@ case "${*: -1}" in
   "head -c 262145 /var/lib/beefy-restore-test/restore-test.prom") cat "$FAKE_RT" ;;
   "head -c 262145 /home/buntu/.local/state/repo-drift/drift.prom") cat "$FAKE_DR" ;;
   "head -c 262145 /var/lib/os-updates/os_updates.prom") cat "$FAKE_OU" ;;
+  "head -c 262145 /home/buntu/.local/state/movie-downloads/retention-leaving.prom") cat "$FAKE_RL" ;;
   *) exit 1 ;;
 esac
 STUB
@@ -39,6 +40,8 @@ printf '%s\n' 'drift_items{host="beefy",kind="compose"} 4' 'drift_items{host="be
 export DR_DEST="$T/dr.prom" FAKE_DR="$T/dr"
 printf '%s\n' 'os_updates_run_ok{host="beefy"} 1' 'os_updates_last_run_timestamp_seconds{host="beefy"} 1100' 'os_updates_held{host="beefy",reason="engine",packages="docker-ce 5:29.10.1"} 1' > "$T/ou"
 export OU_DEST="$T/ou.prom" FAKE_OU="$T/ou"
+printf '%s\n' '# TYPE beefy_retention_leaving_info gauge' 'beefy_retention_leaving_info{key="movie/1",title="Some \"Film\" (2024)",delete_on="2026-12-07"} 1' 'beefy_retention_leaving_titles 1' 'beefy_retention_leaving_updated_timestamp_seconds 1200' > "$T/rl"
+export RL_DEST="$T/rl.prom" FAKE_RL="$T/rl"
 export PB_DEST="$T/pb.prom" FAKE_PB="$T/pb" HB_DEST="$T/hb.prom" FAKE_HB="$T/hb"
 export FAKE_ID="$T/id" SM_DEST="$T/sm.prom" MM_DEST="$T/mm.prom" JP_DEST="$T/jp.prom" FAKE_SM="$T/sm" FAKE_MM="$T/mm" FAKE_JP="$T/jp"
 export PATH="$T:$PATH" DEST="$T/idle.prom" WD_DEST="$T/wd.prom" FAKE_WD="$T/wd" ST_DEST="$T/st.prom" MV_DEST="$T/mv.prom" FAKE_ST="$T/st" FAKE_MV="$T/mv"
@@ -63,6 +66,7 @@ grep -q '^systemd_unit_failed{host="beefy",scope="system",unit="x.service"} 1' "
 
 grep -q '^drift_items{host="beefy",kind="compose"} 4' "$T/dr.prom" && grep -q 'drift_last_run_timestamp_seconds{host="beefy"} 900' "$T/dr.prom" && ok "drift metrics copied" || bad "drift metrics copied"
 grep -q '^os_updates_held{host="beefy",reason="engine",packages="docker-ce 5:29.10.1"} 1' "$T/ou.prom" && ok "OS update metrics copied" || bad "OS update metrics copied"
+grep -q '^beefy_retention_leaving_info{key="movie/1",title="Some \\"Film\\" (2024)",delete_on="2026-12-07"} 1' "$T/rl.prom" && grep -q 'beefy_retention_leaving_updated_timestamp_seconds 1200' "$T/rl.prom" && ok "titles leaving soon copied" || bad "titles leaving soon copied"
 
 printf '%s\n' 'db_restore_test_run_timestamp_seconds{host="beefy"} 1000' 'db_restore_test_ok{host="beefy",db="seerr",engine="sqlite"} 1' 'db_restore_test_last_success_timestamp_seconds{host="beefy",db="seerr",engine="sqlite"} 1000' > "$T/rt"
 export RT_DEST="$T/rt.prom" FAKE_RT="$T/rt"
@@ -73,6 +77,7 @@ FAKE_DOWN=1 "$S"
 grep -q 1000 "$T/rt.prom" && ok "restore test metrics kept while beefy is down (weekly job, they only change while beefy runs)" || bad "restore test metrics kept while beefy is down"
 grep -q 900 "$T/dr.prom" && ok "drift kept while beefy is down (it only changes while beefy runs)" || bad "drift kept while beefy is down"
 grep -q 1100 "$T/ou.prom" && ok "OS update metrics kept while beefy is down" || bad "OS update metrics kept while beefy is down"
+grep -q 1200 "$T/rl.prom" && ok "titles leaving soon kept while beefy is down" || bad "titles leaving soon kept while beefy is down"
 [[ ! -e $T/hb.prom ]] && ok "job heartbeat removed while beefy is down (a kept copy would read as stale)" || bad "job heartbeat removed while beefy is down"
 [[ ! -e $T/idle.prom ]] && ok "idle metrics removed while beefy is down" || bad "idle metrics removed while beefy is down"
 grep -q 'timestamp_seconds 100' "$T/wd.prom" && ok "watchdog digest kept while beefy is down" || bad "watchdog digest kept while beefy is down"
@@ -102,6 +107,7 @@ good() { printf '%s\n' 'smart_standby{host="beefy",disk="hdd-cold"} 1' 'smart_ex
          printf '%s\n' 'drift_items{host="beefy",kind="compose"} 4' 'drift_last_run_timestamp_seconds{host="beefy"} 900' > "$T/dr"
          printf '%s\n' 'db_restore_test_run_timestamp_seconds{host="beefy"} 1000' 'db_restore_test_ok{host="beefy",db="seerr",engine="sqlite"} 1' > "$T/rt"
          printf '%s\n' 'os_updates_run_ok{host="beefy"} 1' 'os_updates_last_run_timestamp_seconds{host="beefy"} 1100' > "$T/ou"
+         printf '%s\n' 'beefy_retention_leaving_titles 0' 'beefy_retention_leaving_updated_timestamp_seconds 1200' > "$T/rl"
          printf '%s\n' 'beefy_idle_busy{reason="ssh"} 1' > "$T/id"; }
 reject() {  # reject <fixture> <dest> <name> <lines...>
     local fx=$1 dst=$2 name=$3; shift 3
@@ -133,6 +139,8 @@ reject "$T/ou" "$T/ou.prom" "OS updates: host=fastpi rejected (fastpi writes the
 reject "$T/ou" "$T/ou.prom" "OS updates: series without host rejected" 'os_updates_run_ok 0'
 reject "$T/ou" "$T/ou.prom" "OS updates: TYPE for the shared family rejected" '# TYPE os_updates_run_ok gauge'
 reject "$T/ou" "$T/ou.prom" "OS updates: foreign family rejected" 'auto_update_result{host="beefy"} 1'
+reject "$T/rl" "$T/rl.prom" "leaving soon: other retention family rejected" 'beefy_retention_bytes{state="keep"} 1'
+reject "$T/rl" "$T/rl.prom" "leaving soon: host=fastpi rejected" 'beefy_retention_leaving_titles{host="fastpi"} 1'
 reject "$T/jp" "$T/jp.prom" "popular: malformed sample rejected" 'jf_popular_items{list="a"} 1 2 3'
 reject "$T/jp" "$T/jp.prom" "popular: unterminated label rejected" 'jf_popular_items{list="a} 1'
 reject "$T/rt" "$T/rt.prom" "restore test: host=fastpi rejected (fastpi writes the same family)" 'db_restore_test_ok{host="fastpi",db="authentik",engine="postgres"} 1'
