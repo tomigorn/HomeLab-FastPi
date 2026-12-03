@@ -5,7 +5,7 @@
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01; next batch: version-bump and engine-update lines in the digest, skopeo Docker Hub login |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
-| Activity: transcode reasons as marks with measured limits ([spec](specs/activity-transcode-marks.md)) | 📋 spec + mockup wait for the owner's OK (2026-12-03) |
+| Activity: transcode reasons as marks with measured limits ([spec](specs/activity-transcode-marks.md)) | 📋 spec OK 2026-12-03 (variant A), build next |
 
 ## Open questions
 
