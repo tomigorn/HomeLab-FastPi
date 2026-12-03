@@ -23,6 +23,7 @@ case "${*: -1}" in
   "head -c 262145 /home/buntu/.local/state/repo-drift/drift.prom") cat "$FAKE_DR" ;;
   "head -c 262145 /var/lib/os-updates/os_updates.prom") cat "$FAKE_OU" ;;
   "head -c 262145 /home/buntu/.local/state/movie-downloads/retention-leaving.prom") cat "$FAKE_RL" ;;
+  "head -c 262145 /var/lib/transcode-limits/limits.prom") cat "$FAKE_TL" ;;
   *) exit 1 ;;
 esac
 STUB
@@ -42,6 +43,9 @@ printf '%s\n' 'os_updates_run_ok{host="beefy"} 1' 'os_updates_last_run_timestamp
 export OU_DEST="$T/ou.prom" FAKE_OU="$T/ou"
 printf '%s\n' '# TYPE beefy_retention_leaving_info gauge' 'beefy_retention_leaving_info{key="movie/1",title="Some \"Film\" (2024)",delete_on="2026-12-07"} 1' 'beefy_retention_leaving_titles 1' 'beefy_retention_leaving_updated_timestamp_seconds 1200' > "$T/rl"
 export RL_DEST="$T/rl.prom" FAKE_RL="$T/rl"
+printf '%s\n' 'beefy_transcode_limit_streams{part="hdr"} 2' 'beefy_transcode_limit_bottleneck_info{part="hdr",bottleneck="GPU"} 1' 'beefy_transcode_limit_run_timestamp_seconds 1300' 'beefy_transcode_limit_run_result{result="ok",reason=""} 1' > "$T/tl"
+mkdir -p "$T/activity"
+export TL_DEST="$T/tl.prom" TL_COPY="$T/activity/beefy_transcode_limits.prom" FAKE_TL="$T/tl"
 export PB_DEST="$T/pb.prom" FAKE_PB="$T/pb" HB_DEST="$T/hb.prom" FAKE_HB="$T/hb"
 export FAKE_ID="$T/id" SM_DEST="$T/sm.prom" MM_DEST="$T/mm.prom" JP_DEST="$T/jp.prom" FAKE_SM="$T/sm" FAKE_MM="$T/mm" FAKE_JP="$T/jp"
 export PATH="$T:$PATH" DEST="$T/idle.prom" WD_DEST="$T/wd.prom" FAKE_WD="$T/wd" ST_DEST="$T/st.prom" MV_DEST="$T/mv.prom" FAKE_ST="$T/st" FAKE_MV="$T/mv"
@@ -67,6 +71,8 @@ grep -q '^systemd_unit_failed{host="beefy",scope="system",unit="x.service"} 1' "
 grep -q '^drift_items{host="beefy",kind="compose"} 4' "$T/dr.prom" && grep -q 'drift_last_run_timestamp_seconds{host="beefy"} 900' "$T/dr.prom" && ok "drift metrics copied" || bad "drift metrics copied"
 grep -q '^os_updates_held{host="beefy",reason="engine",packages="docker-ce 5:29.10.1"} 1' "$T/ou.prom" && ok "OS update metrics copied" || bad "OS update metrics copied"
 grep -q '^beefy_retention_leaving_info{key="movie/1",title="Some \\"Film\\" (2024)",delete_on="2026-12-07"} 1' "$T/rl.prom" && grep -q 'beefy_retention_leaving_updated_timestamp_seconds 1200' "$T/rl.prom" && ok "titles leaving soon copied" || bad "titles leaving soon copied"
+grep -q '^beefy_transcode_limit_streams{part="hdr"} 2' "$T/tl.prom" && grep -q 'beefy_transcode_limit_run_timestamp_seconds 1300' "$T/tl.prom" && ok "transcode limits copied" || bad "transcode limits copied"
+cmp -s "$T/tl.prom" "$T/activity/beefy_transcode_limits.prom" && [[ $(stat -c %a "$T/activity/beefy_transcode_limits.prom") == 644 ]] && ok "transcode limits also in the Activity folder, 0644" || bad "transcode limits also in the Activity folder, 0644"
 
 printf '%s\n' 'db_restore_test_run_timestamp_seconds{host="beefy"} 1000' 'db_restore_test_ok{host="beefy",db="seerr",engine="sqlite"} 1' 'db_restore_test_last_success_timestamp_seconds{host="beefy",db="seerr",engine="sqlite"} 1000' > "$T/rt"
 export RT_DEST="$T/rt.prom" FAKE_RT="$T/rt"
@@ -78,6 +84,7 @@ grep -q 1000 "$T/rt.prom" && ok "restore test metrics kept while beefy is down (
 grep -q 900 "$T/dr.prom" && ok "drift kept while beefy is down (it only changes while beefy runs)" || bad "drift kept while beefy is down"
 grep -q 1100 "$T/ou.prom" && ok "OS update metrics kept while beefy is down" || bad "OS update metrics kept while beefy is down"
 grep -q 1200 "$T/rl.prom" && ok "titles leaving soon kept while beefy is down" || bad "titles leaving soon kept while beefy is down"
+grep -q 1300 "$T/tl.prom" && grep -q 1300 "$T/activity/beefy_transcode_limits.prom" && ok "transcode limits kept while beefy is down (monthly)" || bad "transcode limits kept while beefy is down"
 [[ ! -e $T/hb.prom ]] && ok "job heartbeat removed while beefy is down (a kept copy would read as stale)" || bad "job heartbeat removed while beefy is down"
 [[ ! -e $T/idle.prom ]] && ok "idle metrics removed while beefy is down" || bad "idle metrics removed while beefy is down"
 grep -q 'timestamp_seconds 100' "$T/wd.prom" && ok "watchdog digest kept while beefy is down" || bad "watchdog digest kept while beefy is down"
@@ -95,6 +102,8 @@ grep -q 400 "$T/sm.prom" && grep -q 500 "$T/mm.prom" && grep -q 600 "$T/jp.prom"
 grep -q 700 "$T/pb.prom" && ok "invalid playback file does not replace the copy" || bad "invalid playback file does not replace the copy"
 echo 'garbage' > "$T/dr"; "$S"
 grep -q 900 "$T/dr.prom" && ok "invalid drift file does not replace the copy" || bad "invalid drift file does not replace the copy"
+echo 'garbage' > "$T/tl"; "$S"
+grep -q 1300 "$T/tl.prom" && grep -q 1300 "$T/activity/beefy_transcode_limits.prom" && ok "invalid transcode limits file replaces neither copy" || bad "invalid transcode limits file replaces neither copy"
 ls "$T" | grep -qE '(wd|st|mv|sm|mm|jp|pb|dr).prom\.' && bad "no temp file left" || ok "no temp file left"
 
 # Only each file's own metric names, host="beefy" on families fastpi also writes; anything else rejects the whole file.
@@ -108,6 +117,7 @@ good() { printf '%s\n' 'smart_standby{host="beefy",disk="hdd-cold"} 1' 'smart_ex
          printf '%s\n' 'db_restore_test_run_timestamp_seconds{host="beefy"} 1000' 'db_restore_test_ok{host="beefy",db="seerr",engine="sqlite"} 1' > "$T/rt"
          printf '%s\n' 'os_updates_run_ok{host="beefy"} 1' 'os_updates_last_run_timestamp_seconds{host="beefy"} 1100' > "$T/ou"
          printf '%s\n' 'beefy_retention_leaving_titles 0' 'beefy_retention_leaving_updated_timestamp_seconds 1200' > "$T/rl"
+         printf '%s\n' 'beefy_transcode_limit_streams{part="hdr"} 2' 'beefy_transcode_limit_run_timestamp_seconds 1300' > "$T/tl"
          printf '%s\n' 'beefy_idle_busy{reason="ssh"} 1' > "$T/id"; }
 reject() {  # reject <fixture> <dest> <name> <lines...>
     local fx=$1 dst=$2 name=$3; shift 3
@@ -141,6 +151,8 @@ reject "$T/ou" "$T/ou.prom" "OS updates: TYPE for the shared family rejected" '#
 reject "$T/ou" "$T/ou.prom" "OS updates: foreign family rejected" 'auto_update_result{host="beefy"} 1'
 reject "$T/rl" "$T/rl.prom" "leaving soon: other retention family rejected" 'beefy_retention_bytes{state="keep"} 1'
 reject "$T/rl" "$T/rl.prom" "leaving soon: host=fastpi rejected" 'beefy_retention_leaving_titles{host="fastpi"} 1'
+reject "$T/tl" "$T/tl.prom" "transcode limits: foreign family rejected" 'beefy_mover_moved_titles 1'
+reject "$T/tl" "$T/tl.prom" "transcode limits: host label other than beefy rejected" 'beefy_transcode_limit_streams{host="fastpi",part="4k"} 1'
 reject "$T/jp" "$T/jp.prom" "popular: malformed sample rejected" 'jf_popular_items{list="a"} 1 2 3'
 reject "$T/jp" "$T/jp.prom" "popular: unterminated label rejected" 'jf_popular_items{list="a} 1'
 reject "$T/rt" "$T/rt.prom" "restore test: host=fastpi rejected (fastpi writes the same family)" 'db_restore_test_ok{host="fastpi",db="authentik",engine="postgres"} 1'

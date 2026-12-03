@@ -11,6 +11,8 @@ echo "==> state and metric directories"
 sudo install -d -o pi -g pi -m 0755 /var/lib/security-scan
 # node-exporter reads this directory; pi and the gid-65046 writers (clamav-scan) write to it (docs/container-hardening.md).
 sudo install -d -o pi -g 65046 -m 2775 /var/lib/node-exporter/textfile
+# beefy's transcode limits for the Activity container (beefy-idle-pull writes, Activity mounts it read-only)
+sudo install -d -o pi -g pi -m 0755 /var/lib/beefy-transcode-limits
 # Dependency-Track feed: own Trivy cache, API key (team fastpi-scanner, README "Dependency-Track") in secrets/
 sudo install -d -o pi -g pi -m 0755 /var/lib/security-scan/trivy-cache-dt
 sudo install -d -o pi -g pi -m 0700 /var/lib/security-scan/secrets
