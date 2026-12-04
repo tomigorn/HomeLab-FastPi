@@ -1,5 +1,5 @@
 [Unit]
-Description=01:50: wake beefy for its chapters run at 01:55 (low tariff; not 02:00-03:00, DST)
+Description=01:50: wake beefy for its chapters run at 01:55 if chapters files wait (low tariff; not 02:00-03:00, DST)
 Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
 
 [Timer]
