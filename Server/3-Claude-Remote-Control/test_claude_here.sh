@@ -129,7 +129,7 @@ echo "Wed 2026-11-25 07:00:00 CET" > "$W/fake/since/$(unit "auto:$H/landingpage"
 mkdir -p "$H/.claude/projects/$(sed 's/[^A-Za-z0-9]/-/g' <<<"$H/landingpage")"
 NOW=$(date -d '2026-11-25 10:00' +%s)
 touch -d '2026-11-25 09:30' "$H/.claude/projects/$(sed 's/[^A-Za-z0-9]/-/g' <<<"$H/landingpage")/s.jsonl"
-ch --list
+TZ=CET-1 ch --list
 check "list shows both" [ "$(grep -c 'fastpi' <<<"$OUT")" -ge 2 ]
 grep 'fastpi-landingpage' <<<"$OUT" | grep -q '30m' && ok "list shows idle from the newest transcript" || bad "list idle" "$OUT"
 grep 'fastpi-landingpage' <<<"$OUT" | grep -q '07:00' && ok "list shows since" || bad "list since" "$OUT"
