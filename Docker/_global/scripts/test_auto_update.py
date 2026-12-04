@@ -593,7 +593,7 @@ def test_a_timeout_in_one_row_still_saves_state_and_metrics():
                  "repo_digests": lambda img: ["x@sha256:old"],
                  "remote_digest": remote,
                  "fix_stale": lambda rows, state, results, applied, dry, skip=frozenset(): applied,
-                 "write_stale_prom": lambda: None}
+                 "write_stale_prom": lambda: None, "registry_login": lambda: "stored"}
         saved = {k: getattr(auto_update, k) for k in patch}
         for k, v in patch.items():
             setattr(auto_update, k, v)
@@ -610,6 +610,25 @@ def test_a_timeout_in_one_row_still_saves_state_and_metrics():
     assert state is not None and "P2|p2:1" in state, state
     assert 'project="P1"' in prom and 'result="error"' in prom, prom
     assert 'project="P2"' in prom, prom
+
+
+def test_a_run_logs_in_to_docker_hub_first():
+    import tempfile
+    calls = []
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        (tmp / "conf").write_text("")
+        patch = {"CONF": tmp / "conf", "STATE": tmp / "state", "TEXTFILE": tmp / "tf", "registry_login": lambda: calls.append(1) or "anonymous",
+                 "fix_stale": lambda rows, state, results, applied, dry, skip=frozenset(): applied, "write_stale_prom": lambda: None}
+        saved = {k: getattr(auto_update, k) for k in patch}
+        for k, v in patch.items():
+            setattr(auto_update, k, v)
+        try:
+            assert auto_update.main(["--dry-run"]) == 0
+        finally:
+            for k, v in saved.items():
+                setattr(auto_update, k, v)
+    assert calls == [1]
 
 
 def test_bump_flag_hands_over_to_version_bump():
