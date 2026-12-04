@@ -5,7 +5,6 @@
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01; next batch: version-bump and engine-update lines in the digest, skopeo Docker Hub login |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
-| Activity: transcode reasons as marks with measured limits ([spec](specs/activity-transcode-marks.md)) | 🔨 built 2026-12-04, 4K/HDR limits measured; subtitles/audio limits and verifier screenshots next |
 
 ## Open questions
 
@@ -26,6 +25,7 @@
 - ✅ SSO: block "unlink account" in every app, Traefik 403 + hidden buttons (2026-11-27, [spec](specs/archive/sso-unlink-block.md))
 - ✅ claude-here: browser-reachable session in any allowed folder, auto or batch mode (2026-11-25, [spec](specs/archive/claude-here.md))
 - ✅ Wiki: catch-up November 2026 (parts A and B) (2026-11-24, [spec](specs/archive/wiki-catch-up-2026-11.md))
+- ✅ Activity: transcode marks with measured limits (4K 5, HDR 4, subtitles 9, audio ≥ 24 at once; monthly re-measure) ([spec](specs/activity-transcode-marks.md)) (2026-12-04)
 - ✅ Activity: audiobook request rows (open, failed) via importer `/counts` (2026-11-24)
 - ✅ Activity: host boxes in Resources, fastpi NVMe + both HDDs (downloads, library) (2026-11-24)
 - ✅ Music: Feishin web UI at music.holy-grail.ch/feishin/, 2026-11-24 → [spec](specs/archive/feishin-web.md)

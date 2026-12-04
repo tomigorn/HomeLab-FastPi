@@ -1,6 +1,6 @@
 # Activity: transcode reasons as marks, with limits
 
-Status: 🔨 built 2026-12-04 (page, limits file, measurement, monthly timer, digest); subtitles and audio limits and the verifier screenshots (5) open; mockup https://claude-mockups.holy-grail.ch/activity-transcode-marks/
+Status: ✅ done 2026-12-04 (page, limits file, measurement of all four parts, monthly timer, digest, verifier screenshots); mockup https://claude-mockups.holy-grail.ch/activity-transcode-marks/
 
 ## Goal
 The Watching card shows per transcoding stream at a glance which part forces the transcode (4K, HDR, subtitles, audio) and how many streams of that kind beefy can take at once, measured, not guessed.
@@ -20,8 +20,8 @@ The Watching card shows per transcoding stream at a glance which part forces the
 |---|---|---|---|
 | 4K HEVC SDR → 1080p | 5 | GPU 100 %, CPU 8 % | 1: 6.42× · 2: 3.12× · 3: 2.07× · 4: 1.55× · 5: ok · 6: 1.03× |
 | 4K HDR → 1080p SDR tone-map | 4 | GPU 100 %, CPU 9–16 % | 1: 5.74× · 2: 2.72× · 3: 1.80× · 4: 1.37× · 5: 1.10× |
-| 1080p H.264 PGS burn-in | open | – | blocked tonight by the chapters night run; one-off run 05:52 |
-| audio only, EAC3 → AAC | open | – | same |
+| 1080p H.264 PGS burn-in | 9 | GPU 100 %, CPU ≤ 10 % | 1: 12.61× · 2: 6.24× · 3: 4.09× … (one-off run 2026-12-04 05:52) |
+| audio only, EAC3 → AAC | ≥ 24 (test maximum) | nothing | same run |
 
 ## Measuring the limits (beefy, daytime, nobody watching, outside 03:55-04:45)
 - Per type, the ffmpeg command Jellyfin really runs (copied from the transcode log of one real play each): 4K HDR → 1080p SDR tone-map; 1080p H.264 with PGS burn-in; 4K HEVC SDR scaled to 1080p; audio-only (video copy, EAC3 → AAC).
