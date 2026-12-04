@@ -35,6 +35,7 @@ git -C ~/notes add -A && git -C ~/notes commit -m "notes: <topic>"
 | `claude/roadmaps/<repo>.md` | generated: copy of each repo's `docs/roadmap.md` or `docs/working/roadmap.md` (`ROADMAP_REPOS` in `gen-pages.sh`), links into the repo become plain text |
 | `claude/open-questions.md` | generated: roadmaps' Open questions, the latest report's ❓ sections, the reminders' open table; report links are rewritten for the claude/ folder |
 | `claude/due-dates.md` | generated: `Docker/Due-Dates` list (`due_dates.py md` over `/var/lib/due-dates/due-dates.json`, env `DUE_DATES_JSON`); refreshed on every notes build |
+| `hardware-inventory.md` (top level) | generated: `Server-Specs/inventory.py md` joined with `~/notes/data/hardware-serials.toml` (private), Server-Specs README "Inventory" |
 | all generated pages above | gitignored in `~/notes`, never committed: the build writes them |
 `gen-pages.sh -h`; tests: `tests/gen-pages.sh`. `docs/working/` is never published (`exclude_docs`). Old URLs (`/batch-backlog/`, `/reminders/`, `/batches/…`) redirect in the `Caddyfile`.
 

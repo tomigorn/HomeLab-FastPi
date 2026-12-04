@@ -17,7 +17,7 @@ sleep 1
 case "$3" in
   once) [ "\$c" = 1 ] && printf '# A2\n' > "$n/docs/a.md" ;;
   always) printf '# A%s\n' "\$c" > "$n/docs/a.md" ;;
-  generated) printf '# Recent %s\n' "\$c" > "$n/docs/recent.md"; printf '# Open\n' > "$n/docs/claude/open-questions.md" ;;
+  generated) printf '# Recent %s\n' "\$c" > "$n/docs/recent.md"; printf '# Inv %s\n' "\$c" > "$n/docs/hardware-inventory.md"; printf '# Open\n' > "$n/docs/claude/open-questions.md" ;;
 esac
 exit 0
 EOF

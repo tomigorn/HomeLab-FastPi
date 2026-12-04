@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 NOTES_DIR=${NOTES_DIR:-$(sed -n 's/^NOTES_DIR=//p' .env)}
 MAX_RUNS=3
 # written by gen-pages.sh, so they change during every build
-GENERATED='^docs/(recent\.md|claude/(batches/index\.md|reports/index\.md|roadmaps/.*|open-questions\.md|due-dates\.md))$'
+GENERATED='^docs/(recent\.md|hardware-inventory\.md|claude/(batches/index\.md|reports/index\.md|roadmaps/.*|open-questions\.md|due-dates\.md))$'
 
 build_once() {
   local image
