@@ -148,10 +148,10 @@ date = 2026-11-29
 notes = "Delete early test title, 7-day cleanup; its unmonitored Radarr entry and the canary's Seerr request stay."
 
 # --- Warranties (hardware inventory) ----------------------------------------------
-# One entry per device: date = warranty end; purchased, serial and the shop go into notes.
+# Source: warranty_end in Server-Specs/inventory.toml; id = "warranty-<inventory id>", same date. `python3 ../Server-Specs/inventory.py due` prints the missing blocks, `inventory.py check` compares. No serials here: the repo is public.
 # [[due]]
-# id = "warranty-example"
-# title = "Example device"
+# id = "warranty-beefy-nvme"
+# title = "Warranty: beefy System SSD SSD 970 EVO 1TB (NVMe)"
 # kind = "warranty"
 # date = 2028-01-31
-# notes = "bought 2026-01-31 at …"
+# notes = "bought 2023-01-31 at …; inventory id beefy-nvme"

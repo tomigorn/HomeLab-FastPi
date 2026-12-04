@@ -22,7 +22,7 @@ Every date that needs the owner in one place: subscriptions, domains, No-IP conf
 | No-IP hostnames | manual: `confirmed` = last confirm day, end = +30 days | none: No-IP has no API for the confirm deadline |
 | Docker Hub token | manual | Docker Hub's `GET /v2/access-tokens` refuses a login made with a personal access token (403, tested 2026-11-25); the token on fastpi is one |
 | GitHub tokens | manual (none listed yet) | no GitHub token on fastpi |
-| Warranties | manual, `kind = "warranty"` (section ready in the source) | - |
+| Warranties | `warranty_end` in `Server-Specs/inventory.toml` (hardware inventory), copied as `kind = "warranty"`, id `warranty-<inventory id>`: `inventory.py due` prints the blocks, `inventory.py check` (and its tests) fail on a mismatch | - |
 
 ## Warnings
 
