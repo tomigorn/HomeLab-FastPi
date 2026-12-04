@@ -149,8 +149,8 @@ How many streams of each kind beefy transcodes at once, each copy at least 1.2×
 |---|---|---|---|
 | 4K HEVC SDR → 1080p (4K) | 5 (6 too slow: 1.03×) | GPU (100 %, CPU 8 %) | 2026-12-04, iHD 26.3.5, Jellyfin 12.4.0 |
 | 4K HDR → 1080p SDR, tone-mapping (HDR) | 4 (5 too slow: 1.10×) | GPU (100 %, CPU 9 %) | 2026-12-04, iHD 26.3.5, Jellyfin 12.4.0 |
-| 1080p H.264, picture subtitles burned in (subtitles) | not measured yet (night jobs ran; one-off run 2026-12-04 05:52) | | |
-| audio only: video copied, EAC3 → AAC (audio) | not measured yet (same) | | |
+| 1080p H.264, picture subtitles burned in (subtitles) | 9 | GPU (100 %, CPU ≤ 10 %) | 2026-12-04, iHD 26.3.5, Jellyfin 12.4.0 |
+| audio only: video copied, EAC3 → AAC (audio) | 24 or more (the most the test tries; nothing ran out) | none | 2026-12-04, iHD 26.3.5, Jellyfin 12.4.0 |
 
 | Part | Where |
 |---|---|
