@@ -21,7 +21,7 @@ DIGEST_RULES = HERE.parent / "prometheus" / "rules" / "daily-digest.yml"
 CONFIG = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 else HERE / "alertmanager.yml.example"
 IMAGE = "quay.io/prometheus/alertmanager:v0.34.1"
 TEMPLATES = HERE / "templates"
-CTEST = "/usr/local/libexec/fastpi/ctest.sh"
+CTEST = "/usr/local/libexec/fastpi/ctest.sh"  # fastpi only; elsewhere (CI) the same sandbox flags go to plain docker run
 ZRH = ZoneInfo("Europe/Zurich")
 
 # labels, receiver, muted in quiet hours
@@ -220,7 +220,12 @@ class Template(unittest.TestCase):
             path = Path(d) / "data.json"
             path.write_text(json.dumps(data))
             path.chmod(0o644)
-            r = subprocess.run(["bash", CTEST, "-v", f"{TEMPLATES}:/t", "-v", f"{d}:/d", "--entrypoint", "amtool", IMAGE, "template", "render",
+            if os.path.exists(CTEST):
+                sandbox = ["bash", CTEST, "-v", f"{TEMPLATES}:/t", "-v", f"{d}:/d"]
+            else:
+                sandbox = ["docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--user", "65534:65534",
+                           "-v", f"{TEMPLATES}:/t:ro", "-v", f"{d}:/d:ro"]
+            r = subprocess.run([*sandbox, "--entrypoint", "amtool", IMAGE, "template", "render",
                                 "--template.glob=/t/*.tmpl", "--template.data=/d/data.json", '--template.text={{ template "tg.message" . }}'],
                                capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
