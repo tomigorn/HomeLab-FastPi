@@ -46,7 +46,7 @@ The page fetches `/api/state` every 30 s only while its tab is visible (stops on
 | 📊 Resources card (top) | Task-Manager style, one row per figure: meter, value, sparkline of the watcher's last 15 min (beefy only). beefy: CPU (per-core bars, "busiest core 75 %"), RAM, Swap, GPU, Net "↓ 1.9 · ↑ 27 Mbit/s", then one row per pool disk "SSD 1 · 50 % (busy) · R 0.2 · W 1.5 MB/s" with its space "80 % used · 5.4 TB free to the 80 % limit" / "limit 80 % reached" (meter in the Seerr indexer bar's colours: green, yellow from the mover mark, orange, red at the limit; ticks at yellow and limit); a parked HDD: "💤 asleep". Each host in its own box with a bold header: "🖥️ beefy · last minute", "🍓 fastpi · last 10 s"; beefy asleep: header only, "🖥️ beefy · 💤 asleep — not woken for this". fastpi: CPU (per core), RAM, Swap, then one space row per disk (no limit set): "NVMe", "HDD red · downloads", "HDD black · library", each "53 % used · 225 GB free" |
 | Listening card | Audiobookshelf sessions plus the Jellyfin Music/Audiobook rows (these are not in Watching) |
 | Watching / Downloads | one label per kind in both: Movie, Series (`Episode`), Anime, Audiobook, Music, Live TV, Other |
-| Watching rows | kind · quality, mode; transcodes add "configured encoder: QSV/software" (Jellyfin's HardwareAccelerationType is the server's encoder setting; a transcode that fell back to software still shows QSV) and the reasons ("subtitles, HDR tone-mapping") |
+| Watching rows | kind · quality, mode; transcodes add "configured encoder: QSV/software" (Jellyfin's HardwareAccelerationType is the server's encoder setting; a transcode that fell back to software still shows QSV), then four marks "4K ✅ HDR ❌ Subtitles ❌ Audio ✅": ❌ red = this part forces the transcode, ✅ = the part is there and plays as it is, "–" grey = the stream has no such part; hover or tap a mark: what it means and "… at once: up to N (measured 8 Nov)" ("at least N" when every step was fast enough, "Limit not measured yet" before the first measurement); next to them "limit N at once (HDR)" = the lowest measured limit among the red marks (none when nothing is red), then the reasons without a mark as words ("container, bitrate limit, video codec, other"). Direct plays get no marks. Limits: [Transcode limits](#transcode-limits) |
 | Under Watching | "≈ 143 Mbit/s · 4 LAN, 3 remote · 4 people on 7 streams" (`watching_summary`, over all Jellyfin streams incl. music/audiobooks; below 1 Mbit/s in kbit/s) |
 | beefy load (under that) | "CPU 23 % (Jellyfin 18 %: streams 2.1 %, background: preview images 4.0 %) · GPU 41 % (streams 41 %) · RAM 9.2 / 61 GiB (Jellyfin 1.0 GiB) · ↑ 27 Mbit/s" (`beefy_resources`, live only, also with nobody watching; a figure beefy did not report is left out; each part wraps as a whole). The parentheses name what measured ffmpeg runs account for (parts ≥ 0.1 %); GPU in use with none of it from Jellyfin's ffmpeg: "(not Jellyfin's ffmpeg)" |
 | Per stream (under that) | "Stream 2 · 1080p SDR transcode · CPU 0.6 % · GPU 8.3 % · ≈ ↑ 5 Mbit/s" (`stream_loads`, video only; music and audiobooks go to Listening as "Listener n"): CPU/GPU only when the stream's own ffmpeg was measured (direct play has none: no CPU shown, never a share of Jellyfin); "≈ ↑" is the stream's bitrate, not measured traffic; paused: "paused" |
@@ -101,6 +101,7 @@ The last downloads are kept in the volume `activity_data` (`/data/last.json`, `{
 | kind | by the Jellyfin item type: `Movie`, `Episode` (series), `Anime`, `Music` (Audio), `Audiobook` (AudioBook), `Live TV` (TvChannel, LiveTvChannel, Program, LiveTvProgram), `Other` (music videos, trailers, …); quality only when a video stream is known |
 | quality | `4K HDR`, `4K SDR`, `1080p HDR`, `1080p SDR`, `720p`, `SD`: height ≥ 2000 or width ≥ 3800 → 4K, ≥ 1000 / 1900 → 1080p, ≥ 700 / 1260 → 720p (width catches letterboxed films); HDR = VideoRangeType HDR10/HDR10+/DOVI*/HLG; queue items: Radarr/Sonarr resolution, HDR from the custom format names (HDR, DV, Dolby Vision, HLG); waiting requests have no quality yet |
 | mode | `direct play`, `direct stream`, `transcode`, `transcode (audio)` (Transcode with `IsVideoDirect`) |
+| marks (transcodes) | always the four parts in this order, from `TranscodeReasons` and the playing file: **4K** applies when the picture is 4K (as the quality label: height ≥ 2000 or width ≥ 3800), red when Jellyfin converts the picture itself (Video*NotSupported except the range type, RefFrames, ContainerBitrateExceedsLimit); **HDR** applies when `VideoRange`/`VideoRangeType` is HDR, red on `VideoRangeTypeNotSupported` (tone-mapping); **subtitles** applies when `PlayState.SubtitleStreamIndex` ≥ 0, red on `SubtitleCodecNotSupported` (burn-in); **audio** applies when the file has an audio stream, red on Audio*/SecondaryAudio reasons. A red reason makes its part apply even without the stream data. Each mark carries its part's limit from the limits file; the stream's `limit` is the lowest among the red ones. Not in the metrics |
 | reasons (transcodes) | from `TranscodingInfo.TranscodeReasons`: `video codec` (Video*, RefFrames, Anamorphic, Interlaced), `container`, `subtitles` (burn-in), `HDR tone-mapping` (VideoRangeType), `bitrate limit` (ContainerBitrateExceedsLimit, Video/AudioBitrateNotSupported), `audio` (Audio*, SecondaryAudio), `other` |
 | accel (video transcodes) | `TranscodingInfo.HardwareAccelerationType` (the server's encoder setting): `QSV`, `VA-API`, `hardware` (any other), `software` (`none`); null = not reported |
 | state | `downloading`, `importing`, `queued`, `stalled`, `paused`, `waiting for night`, `waiting for release`, `problem` |
@@ -139,6 +140,23 @@ Radarr/Sonarr v3 queue records (`trackedDownloadState`, `trackedDownloadStatus`,
 | anything else | downloading |
 
 Gaps are flagged in `downloads_gaps` and named under Downloads: `truncated` (a queue reports more records than its page: `pageSize` 200 Radarr / 500 Sonarr, fixed by the gate contract), `series_unavailable` (no anime, no season counts; also `streams_series_unavailable` for the streams), `night_unavailable` (night-held items show as paused). Each also gets one log line per change ("beefy poll incomplete: …").
+
+## Transcode limits
+
+How many streams of each kind beefy transcodes at once, each copy at least 1.2× realtime (one copy alone: 4K 6.4×, HDR 5.7×; the iGPU's video engine is the limit, copies share it evenly): measured on beefy by `transcode-limits` (beefy repo `Docker/Jellyfin/transcode-limits/`, monthly, first Sunday 04:48, only when nobody watches), Jellyfin's own ffmpeg command per kind.
+
+| Kind (mark) | Streams at once | Ran out | Measured |
+|---|---|---|---|
+| 4K HEVC SDR → 1080p (4K) | 5 (6 too slow: 1.03×) | GPU (100 %, CPU 8 %) | 2026-12-04, iHD 26.3.5, Jellyfin 12.4.0 |
+| 4K HDR → 1080p SDR, tone-mapping (HDR) | 4 (5 too slow: 1.10×) | GPU (100 %, CPU 9 %) | 2026-12-04, iHD 26.3.5, Jellyfin 12.4.0 |
+| 1080p H.264, picture subtitles burned in (subtitles) | not measured yet (night jobs ran; one-off run 2026-12-04 05:52) | | |
+| audio only: video copied, EAC3 → AAC (audio) | not measured yet (same) | | |
+
+| Part | Where |
+|---|---|
+| beefy | `/var/lib/transcode-limits/limits.prom` (`beefy_transcode_limit_streams{part}`, `_capped`, `_measured_timestamp_seconds`, `_bottleneck_info`, `_run_result{result,reason}`, `_run_info{jellyfin,driver}`); a part not measured in a run keeps its last value |
+| fastpi | `beefy-idle-pull` (every 5 min while beefy is awake, `Server/4-Security-Monitoring/`) validates it and copies it to `beefy_transcode_limits.prom` (digest section 📏 on the day of a measurement) and to `/var/lib/beefy-transcode-limits/`, mounted read-only at `/limits`; the service reads `LIMITS_FILE` on every poll (≤ 16 KiB, unknown lines ignored), no restart after a new measurement |
+| Test transcodes (checks of this page) | on beefy: `~/Projects/Docker/Jellyfin/transcode-limits/test-transcodes.py start` (4K HDR + picture subtitles and an audio-only play as `canary-test`, 15 min), `… stop` |
 
 ## Gate path contract
 
