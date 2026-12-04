@@ -4,6 +4,8 @@ rule_files:
   - ../rules/weekly-digest.yml
   - ../rules/daily-digest.yml
 evaluation_interval: 10m
+# weekly-digest first: its homelab:local_utc_offset_hours is older than the 5-minute lookback at a 10-minute interval, so DailyDigest only sees it when evaluated after it
+group_eval_order: [weekly-digest, daily-digest]
 tests:
   - name: summer 19:00 CEST is 17:00 UTC, an empty day renders every section
     interval: 10m
