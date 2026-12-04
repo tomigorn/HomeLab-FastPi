@@ -2,7 +2,7 @@
 
 | Feature | Status |
 |---|---|
-| Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01; next batch: version-bump and engine-update lines in the digest, skopeo Docker Hub login |
+| Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 
@@ -16,6 +16,7 @@
 - ✋ Finamp on your phone: install Finamp, server `https://music.holy-grail.ch/jellyfin`, Quick Connect, approve the code in the browser at `https://music.holy-grail.ch/` (user menu → Quick Connect), download an album, play it in flight mode. Why: no script can run the real app ([spec](specs/navidrome-finamp.md), Navidrome README "Phone: Finamp").
 - ✋ SSO unlink block, item 2: sign in to Jellyfin once with Holy Grail in the browser and once with Quick Connect (TV or phone), both must still work. Why: the Traefik 403 rules sit next to the login routes ([spec](specs/archive/sso-unlink-block.md)).
 - ✋ Telegram alert links: tap the "Details" link in one real Telegram alert (behind SSO); the verifier could not open Grafana ([spec](specs/archive/telegram-owner-only.md)).
+- ✋ Docker Hub token for beefy: hub.docker.com → Account settings → Personal access tokens → new token, access "Public Repo Read-only"; on beefy `~/Projects/Docker/_global/secrets/dockerhub.env` with `DOCKERHUB_USER=<name>` and `DOCKERHUB_TOKEN=<token>`, `chmod 600`. Why: beefy pulls anonymously and shares the 100/h limit with fastpi; the next run logs in by itself ([spec](specs/update-automation.md)).
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
