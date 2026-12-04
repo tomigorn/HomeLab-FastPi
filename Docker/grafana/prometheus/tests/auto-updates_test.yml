@@ -199,3 +199,30 @@ tests:
       - eval_time: 72h
         alertname: AutoUpdateNotRunning
         exp_alerts: []
+
+  - name: weekly version bump or engine update missing for 9 days
+    interval: 1m
+    input_series:
+      - series: 'version_bump_last_run_timestamp_seconds{host="fastpi"}'
+        values: '0x14500'
+      - series: 'version_bump_last_run_timestamp_seconds{host="beefy"}'
+        values: '604800x14500'
+      - series: 'docker_engine_update_last_run_timestamp_seconds{host="beefy"}'
+        values: '0x14500'
+    alert_rule_test:
+      - eval_time: 8d
+        alertname: VersionBumpNotRunning
+      - eval_time: 10d
+        alertname: VersionBumpNotRunning
+        exp_alerts:
+          - exp_labels: {severity: info, notify: digest, host: fastpi}
+            exp_annotations:
+              summary: "Weekly version bump on fastpi has not run for 10d 0h 0m 0s"
+              description: "Check <code>systemctl list-timers version-bump.timer</code> and <code>journalctl -u version-bump</code> on fastpi (beefy: its file reaches fastpi with beefy-idle-pull while beefy is awake)"
+      - eval_time: 3d
+        alertname: DockerEngineUpdateNotRunning
+        exp_alerts:
+          - exp_labels: {severity: info, notify: digest, host: beefy}
+            exp_annotations:
+              summary: "Docker engine update on beefy has not run for 3d 0h 0m 0s"
+              description: "Check <code>systemctl list-timers docker-engine-update.timer</code> and <code>journalctl -u docker-engine-update</code> on beefy"

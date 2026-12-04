@@ -41,3 +41,25 @@ groups:
         annotations:
           summary: "Nightly auto-update on {{ $labels.host }} has not run for {{ $value | humanizeDuration }}"
           description: "Check <code>systemctl status auto-update.timer</code> and <code>journalctl -u auto-update</code> (beefy: its file reaches fastpi with the 04:20 security-av pull)"
+
+      # Weekly version bump (Docker/_global/scripts/version_bump.py, Sun 00:47 fastpi / 04:27 beefy); results are lines in the 19:00 digest (daily-digest.yml).
+      - alert: VersionBumpNotRunning
+        expr: time() - version_bump_last_run_timestamp_seconds > 9 * 86400
+        for: 1h
+        labels:
+          severity: info
+          notify: digest
+        annotations:
+          summary: "Weekly version bump on {{ $labels.host }} has not run for {{ $value | humanizeDuration }}"
+          description: "Check <code>systemctl list-timers version-bump.timer</code> and <code>journalctl -u version-bump</code> on {{ $labels.host }} (beefy: its file reaches fastpi with beefy-idle-pull while beefy is awake)"
+
+      # beefy docker-engine-update.timer 04:44 nightly (beefy repo Server/11-OS-Updates); its result is a line in the 19:00 digest.
+      - alert: DockerEngineUpdateNotRunning
+        expr: time() - docker_engine_update_last_run_timestamp_seconds > 2 * 86400
+        for: 1h
+        labels:
+          severity: info
+          notify: digest
+        annotations:
+          summary: "Docker engine update on {{ $labels.host }} has not run for {{ $value | humanizeDuration }}"
+          description: "Check <code>systemctl list-timers docker-engine-update.timer</code> and <code>journalctl -u docker-engine-update</code> on {{ $labels.host }}"
