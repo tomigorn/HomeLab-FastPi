@@ -24,6 +24,8 @@ case "${*: -1}" in
   "head -c 262145 /var/lib/os-updates/os_updates.prom") cat "$FAKE_OU" ;;
   "head -c 262145 /home/buntu/.local/state/movie-downloads/retention-leaving.prom") cat "$FAKE_RL" ;;
   "head -c 262145 /var/lib/transcode-limits/limits.prom") cat "$FAKE_TL" ;;
+  "head -c 262145 /var/lib/auto-update/textfile/version_bump.prom") cat "$FAKE_VB" ;;
+  "head -c 262145 /var/lib/os-updates/docker_engine_update.prom") cat "$FAKE_EU" ;;
   *) exit 1 ;;
 esac
 STUB
@@ -47,6 +49,9 @@ printf '%s\n' 'beefy_transcode_limit_streams{part="hdr"} 2' 'beefy_transcode_lim
 mkdir -p "$T/activity"
 export TL_DEST="$T/tl.prom" TL_COPY="$T/activity/beefy_transcode_limits.prom" FAKE_TL="$T/tl"
 export PB_DEST="$T/pb.prom" FAKE_PB="$T/pb" HB_DEST="$T/hb.prom" FAKE_HB="$T/hb"
+printf '%s\n' 'version_bump_result{host="beefy",project="Jellyfin",kind="tag",name="jellyfin/jellyfin",from="10.11.2",to="11.0.0",age_days="9",result="major",where="Jellyfin/docker-compose.yaml: docker-compose.yaml line 9"} 1' 'version_bump_registry_auth{host="beefy",mode="anonymous"} 1' 'version_bump_last_run_timestamp_seconds{host="beefy"} 1400' > "$T/vb"
+printf '%s\n' '# TYPE docker_engine_update_result gauge' 'docker_engine_update_result{host="beefy",result="updated",from="29.10.1",to="29.10.2"} 1' '# TYPE docker_engine_update_last_run_timestamp_seconds gauge' 'docker_engine_update_last_run_timestamp_seconds{host="beefy"} 1500' > "$T/eu"
+export VB_DEST="$T/vb.prom" FAKE_VB="$T/vb" EU_DEST="$T/eu.prom" FAKE_EU="$T/eu"
 export FAKE_ID="$T/id" SM_DEST="$T/sm.prom" MM_DEST="$T/mm.prom" JP_DEST="$T/jp.prom" FAKE_SM="$T/sm" FAKE_MM="$T/mm" FAKE_JP="$T/jp"
 export PATH="$T:$PATH" DEST="$T/idle.prom" WD_DEST="$T/wd.prom" FAKE_WD="$T/wd" ST_DEST="$T/st.prom" MV_DEST="$T/mv.prom" FAKE_ST="$T/st" FAKE_MV="$T/mv"
 S="$HERE/beefy-idle-pull.sh"
@@ -72,6 +77,8 @@ grep -q '^drift_items{host="beefy",kind="compose"} 4' "$T/dr.prom" && grep -q 'd
 grep -q '^os_updates_held{host="beefy",reason="engine",packages="docker-ce 5:29.10.1"} 1' "$T/ou.prom" && ok "OS update metrics copied" || bad "OS update metrics copied"
 grep -q '^beefy_retention_leaving_info{key="movie/1",title="Some \\"Film\\" (2024)",delete_on="2026-12-07"} 1' "$T/rl.prom" && grep -q 'beefy_retention_leaving_updated_timestamp_seconds 1200' "$T/rl.prom" && ok "titles leaving soon copied" || bad "titles leaving soon copied"
 grep -q '^beefy_transcode_limit_streams{part="hdr"} 2' "$T/tl.prom" && grep -q 'beefy_transcode_limit_run_timestamp_seconds 1300' "$T/tl.prom" && ok "transcode limits copied" || bad "transcode limits copied"
+grep -q '^version_bump_result{host="beefy",project="Jellyfin".*result="major"' "$T/vb.prom" && grep -q 'version_bump_last_run_timestamp_seconds{host="beefy"} 1400' "$T/vb.prom" && ok "version bump results copied" || bad "version bump results copied"
+grep -q '^docker_engine_update_result{host="beefy",result="updated",from="29.10.1",to="29.10.2"} 1' "$T/eu.prom" && grep -q 'last_run_timestamp_seconds{host="beefy"} 1500' "$T/eu.prom" && ok "engine update result copied" || bad "engine update result copied"
 cmp -s "$T/tl.prom" "$T/activity/beefy_transcode_limits.prom" && [[ $(stat -c %a "$T/activity/beefy_transcode_limits.prom") == 644 ]] && ok "transcode limits also in the Activity folder, 0644" || bad "transcode limits also in the Activity folder, 0644"
 
 printf '%s\n' 'db_restore_test_run_timestamp_seconds{host="beefy"} 1000' 'db_restore_test_ok{host="beefy",db="seerr",engine="sqlite"} 1' 'db_restore_test_last_success_timestamp_seconds{host="beefy",db="seerr",engine="sqlite"} 1000' > "$T/rt"
@@ -118,6 +125,8 @@ good() { printf '%s\n' 'smart_standby{host="beefy",disk="hdd-cold"} 1' 'smart_ex
          printf '%s\n' 'os_updates_run_ok{host="beefy"} 1' 'os_updates_last_run_timestamp_seconds{host="beefy"} 1100' > "$T/ou"
          printf '%s\n' 'beefy_retention_leaving_titles 0' 'beefy_retention_leaving_updated_timestamp_seconds 1200' > "$T/rl"
          printf '%s\n' 'beefy_transcode_limit_streams{part="hdr"} 2' 'beefy_transcode_limit_run_timestamp_seconds 1300' > "$T/tl"
+         printf '%s\n' 'version_bump_result{host="beefy",project="A",kind="tag",name="a",from="1",to="2",age_days="4",result="applied",where=""} 1' 'version_bump_last_run_timestamp_seconds{host="beefy"} 1400' > "$T/vb"
+         printf '%s\n' 'docker_engine_update_result{host="beefy",result="current",from="1",to="1"} 1' 'docker_engine_update_last_run_timestamp_seconds{host="beefy"} 1500' > "$T/eu"
          printf '%s\n' 'beefy_idle_busy{reason="ssh"} 1' > "$T/id"; }
 reject() {  # reject <fixture> <dest> <name> <lines...>
     local fx=$1 dst=$2 name=$3; shift 3
@@ -153,6 +162,11 @@ reject "$T/rl" "$T/rl.prom" "leaving soon: other retention family rejected" 'bee
 reject "$T/rl" "$T/rl.prom" "leaving soon: host=fastpi rejected" 'beefy_retention_leaving_titles{host="fastpi"} 1'
 reject "$T/tl" "$T/tl.prom" "transcode limits: foreign family rejected" 'beefy_mover_moved_titles 1'
 reject "$T/tl" "$T/tl.prom" "transcode limits: host label other than beefy rejected" 'beefy_transcode_limit_streams{host="fastpi",part="4k"} 1'
+reject "$T/vb" "$T/vb.prom" "version bump: host=fastpi rejected (fastpi writes the same family)" 'version_bump_result{host="fastpi",project="A",kind="tag",name="a",from="1",to="2",age_days="",result="applied",where=""} 1'
+reject "$T/vb" "$T/vb.prom" "version bump: TYPE for the shared family rejected" '# TYPE version_bump_result gauge'
+reject "$T/vb" "$T/vb.prom" "version bump: foreign family rejected" 'auto_update_result{host="beefy"} 1'
+reject "$T/eu" "$T/eu.prom" "engine update: host=fastpi rejected" 'docker_engine_update_result{host="fastpi",result="updated",from="1",to="2"} 1'
+reject "$T/eu" "$T/eu.prom" "engine update: foreign family rejected" 'os_updates_run_ok{host="beefy"} 1'
 reject "$T/jp" "$T/jp.prom" "popular: malformed sample rejected" 'jf_popular_items{list="a"} 1 2 3'
 reject "$T/jp" "$T/jp.prom" "popular: unterminated label rejected" 'jf_popular_items{list="a} 1'
 reject "$T/rt" "$T/rt.prom" "restore test: host=fastpi rejected (fastpi writes the same family)" 'db_restore_test_ok{host="fastpi",db="authentik",engine="postgres"} 1'

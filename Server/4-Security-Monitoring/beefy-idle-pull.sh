@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy beefy's idle-watcher metrics into the node-exporter textfile dir; remove them when beefy is down or sends nothing valid. Never wakes beefy (beefy-direct).
-# Also copies the weekly database restore test result (db_restore_test_*, kept while beefy sleeps) and the queue-watchdog digest events (daily digest), the storage figures (storage.prom), the SSD->HDD mover result (mover.prom), SMART (smart-exporter), the request/download/indexer figures, retention and library sizes (media-metrics) and the Jellyfin popular job (jf_popular_*, optional), the Jellyfin playback watch (jellyfin_playback_*), the repo-vs-live drift counts (drift_*, `repo_drift_beefy.prom`), the OS update report (os_updates_*, `os_updates_beefy.prom`), the titles leaving the server within 7 days (beefy_retention_leaving_*, `beefy_retention_leaving.prom`, daily digest), the monthly transcode limits (beefy_transcode_limit_*, `beefy_transcode_limits.prom`, digest; also into /var/lib/beefy-transcode-limits for the Activity page); those copies stay while beefy sleeps (nothing changes while it is off), their series carry their own timestamps.
+# Also copies the weekly database restore test result (db_restore_test_*, kept while beefy sleeps) and the queue-watchdog digest events (daily digest), the storage figures (storage.prom), the SSD->HDD mover result (mover.prom), SMART (smart-exporter), the request/download/indexer figures, retention and library sizes (media-metrics) and the Jellyfin popular job (jf_popular_*, optional), the Jellyfin playback watch (jellyfin_playback_*), the repo-vs-live drift counts (drift_*, `repo_drift_beefy.prom`), the OS update report (os_updates_*, `os_updates_beefy.prom`), the titles leaving the server within 7 days (beefy_retention_leaving_*, `beefy_retention_leaving.prom`, daily digest), the monthly transcode limits (beefy_transcode_limit_*, `beefy_transcode_limits.prom`, digest; also into /var/lib/beefy-transcode-limits for the Activity page), the weekly version bump (version_bump_*, `version_bump_beefy.prom`, digest) and the Docker engine update (docker_engine_update_*, `docker_engine_update_beefy.prom`, digest); those copies stay while beefy sleeps (nothing changes while it is off), their series carry their own timestamps.
 # The job heartbeat (job_heartbeat_beefy.prom, JobHeartbeatStale / SystemdUnitFailed for beefy's timers) is removed like the idle file while beefy is down: a kept copy would read as stale.
 # Each copy is validated: only that file's metric names, any host label must be beefy, families fastpi writes too (smart_*, indexer_*) need host="beefy"; one bad line rejects the whole file (old copy kept), so a compromised beefy cannot shadow fastpi's own series.
 set -u
@@ -35,6 +35,11 @@ TL_DEST=${TL_DEST:-/var/lib/node-exporter/textfile/beefy_transcode_limits.prom}
 TL_SRC=${TL_SRC:-/var/lib/transcode-limits/limits.prom}
 # the Activity container reads this folder (its Watching marks)
 TL_COPY=${TL_COPY:-/var/lib/beefy-transcode-limits/beefy_transcode_limits.prom}
+
+VB_DEST=${VB_DEST:-/var/lib/node-exporter/textfile/version_bump_beefy.prom}
+VB_SRC=${VB_SRC:-/var/lib/auto-update/textfile/version_bump.prom}
+EU_DEST=${EU_DEST:-/var/lib/node-exporter/textfile/docker_engine_update_beefy.prom}
+EU_SRC=${EU_SRC:-/var/lib/os-updates/docker_engine_update.prom}
 
 RT_DEST=${RT_DEST:-/var/lib/node-exporter/textfile/beefy_restore_test.prom}
 RT_SRC=${RT_SRC:-/var/lib/beefy-restore-test/restore-test.prom}
@@ -106,4 +111,6 @@ fetch "$TL_SRC" "$TL_DEST" 'beefy_transcode_limit_run_timestamp_seconds ' 'beefy
 if [[ -f $TL_DEST ]] && ! cmp -s "$TL_DEST" "$TL_COPY"; then
     install -m 0644 "$TL_DEST" "$TL_COPY.tmp" && mv "$TL_COPY.tmp" "$TL_COPY"
 fi
+fetch "$VB_SRC" "$VB_DEST" 'version_bump_last_run_timestamp_seconds{host="beefy"} ' 'version_bump_[a-z_]+' 'version_bump_[a-z_]+' || true
+fetch "$EU_SRC" "$EU_DEST" 'docker_engine_update_last_run_timestamp_seconds{host="beefy"} ' 'docker_engine_update_[a-z_]+' || true
 fetch "$RT_SRC" "$RT_DEST" 'db_restore_test_run_timestamp_seconds{host="beefy"} ' 'db_restore_test_[a-z_]+' 'db_restore_test_[a-z_]+' || true
