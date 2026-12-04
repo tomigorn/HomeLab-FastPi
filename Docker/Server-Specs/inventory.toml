@@ -1,0 +1,357 @@
+# Hardware inventory of the homelab (README.md "Inventory"). Public repo: NO serials, MACs or other identifiers; those go into ~/notes/data/hardware-serials.toml (private), joined by id.
+# inventory.py renders the notes page (Notes/gen-pages.sh) and checks the warranty entries in ../Due-Dates/due-dates.toml.
+#
+# Fields of an [[item]]:
+#   id, host, category, name   required; host = fastpi | beefy | tower | home | spare
+#   category   board | cpu | ram | disk | cooler | case | psu | hat | nic | plug | router | switch | ap | ups | accessory
+#   make, model, size (disk space), facts
+#   smart, smart_read   disks: health when last read (TOML date), no history
+#   purchased (TOML date), price (number, CHF), shop, warranty_end (TOML date or "none"), location   owner fields; empty = ✋ on the page
+#   notes, open (a to-do for the owner, listed under "For the owner")
+# A dated warranty_end needs [[due]] id = "warranty-<id>" in due-dates.toml: `python3 inventory.py due` prints it, `inventory.py check` compares.
+
+# --- fastpi ---------------------------------------------------------------------
+
+[[item]]
+id = "fastpi-board"
+host = "fastpi"
+category = "board"
+name = "Single-board computer"
+make = "Raspberry Pi"
+model = "5 Model B Rev 1.0, 8 GB"
+facts = "BCM2712, 8 GB LPDDR4X on board, 1 GbE"
+
+[[item]]
+id = "fastpi-cooler"
+host = "fastpi"
+category = "cooler"
+name = "Cooler"
+make = "Raspberry Pi"
+model = "Active Cooler (fan + heatsink)"
+
+[[item]]
+id = "fastpi-hat"
+host = "fastpi"
+category = "hat"
+name = "NVMe HAT"
+make = "Geekworm"
+model = "X1001 PCIe to M.2 NVMe shield"
+
+[[item]]
+id = "fastpi-case"
+host = "fastpi"
+category = "case"
+name = "Case"
+make = "DIYzone"
+model = "3-layer open acrylic case"
+
+[[item]]
+id = "fastpi-psu"
+host = "fastpi"
+category = "psu"
+name = "Power supply"
+make = "Raspberry Pi"
+model = "27 W USB-C power supply (5.1 V / 5 A)"
+
+[[item]]
+id = "fastpi-nvme"
+host = "fastpi"
+category = "disk"
+name = "System SSD"
+make = "Samsung"
+model = "PM961 NVMe 512GB"
+size = "512 GB"
+smart = "PASSED, 2% used, 21.6 TB written, 2,175 h on, 196 unsafe shutdowns"
+smart_read = 2026-12-04
+notes = "OEM drive (sold with PCs), so Samsung may not grant an end-user warranty"
+
+[[item]]
+id = "fastpi-hdd-expansion"
+host = "fastpi"
+category = "disk"
+name = "USB HDD"
+make = "Seagate"
+model = "Expansion (USB)"
+size = "2 TB"
+smart = "not read: asleep, left alone"
+smart_read = 2026-12-04
+
+[[item]]
+id = "fastpi-hdd-onetouch"
+host = "fastpi"
+category = "disk"
+name = "USB HDD"
+make = "Seagate"
+model = "One Touch HDD (USB)"
+size = "2 TB"
+smart = "not read: asleep, left alone"
+smart_read = 2026-12-04
+
+# --- beefy ----------------------------------------------------------------------
+
+[[item]]
+id = "beefy-board"
+host = "beefy"
+category = "board"
+name = "Mainboard"
+make = "Gigabyte"
+model = "H510M H V2"
+facts = "mATX, Realtek RTL8111 1 GbE"
+
+[[item]]
+id = "beefy-cpu"
+host = "beefy"
+category = "cpu"
+name = "CPU"
+make = "Intel"
+model = "Core i5-11400"
+facts = "6 cores, UHD 730 (Quick Sync)"
+
+[[item]]
+id = "beefy-ram"
+host = "beefy"
+category = "ram"
+name = "RAM kit 2x 32 GB"
+make = "Corsair"
+model = "CMK64GX4M2A2666C16 (DDR4-2666)"
+facts = "64 GB, runs at 2133 MT/s, 2 of 4 slots used"
+
+[[item]]
+id = "beefy-psu"
+host = "beefy"
+category = "psu"
+name = "Power supply"
+open = "model not recorded anywhere"
+
+[[item]]
+id = "beefy-case"
+host = "beefy"
+category = "case"
+name = "Case"
+open = "model not recorded anywhere"
+
+[[item]]
+id = "beefy-cooler"
+host = "beefy"
+category = "cooler"
+name = "CPU cooler"
+open = "model not recorded anywhere"
+
+[[item]]
+id = "beefy-ssd-qvo-a"
+host = "beefy"
+category = "disk"
+name = "SATA SSD"
+make = "Samsung"
+model = "SSD 870 QVO 8TB"
+size = "8 TB"
+smart = "PASSED, 0 reallocated, wear count 9, about 37 TB written, 11,691 h on"
+smart_read = 2026-12-04
+
+[[item]]
+id = "beefy-ssd-qvo-b"
+host = "beefy"
+category = "disk"
+name = "SATA SSD"
+make = "Samsung"
+model = "SSD 870 QVO 8TB"
+size = "8 TB"
+smart = "PASSED, 0 reallocated, wear count 1, about 6.1 TB written, 2,466 h on"
+smart_read = 2026-12-04
+
+[[item]]
+id = "beefy-hdd-exos"
+host = "beefy"
+category = "disk"
+name = "HDD"
+make = "Seagate"
+model = "Exos ST30000NM004K"
+size = "30 TB"
+smart = "not read: in standby, left alone"
+smart_read = 2026-12-04
+
+[[item]]
+id = "beefy-nvme"
+host = "beefy"
+category = "disk"
+name = "System SSD"
+make = "Samsung"
+model = "SSD 970 EVO 1TB (NVMe)"
+size = "1 TB"
+smart = "PASSED, 1% used, 38.6 TB written, 7,685 h on, 673 unsafe shutdowns"
+smart_read = 2026-12-04
+
+# --- tower ----------------------------------------------------------------------
+
+[[item]]
+id = "tower-board"
+host = "tower"
+category = "board"
+name = "Mainboard with CPU"
+make = "BKHD"
+model = "1338NAS-17, Intel Celeron N5105"
+facts = "4 cores, ASM1166 SATA, Intel I226-V 2.5 GbE"
+
+[[item]]
+id = "tower-ram"
+host = "tower"
+category = "ram"
+name = "RAM 2x 8 GB SO-DIMM"
+make = "SK hynix"
+model = "HMA81GS6AFR8N-UH (DDR4-2400)"
+facts = "16 GB, runs at 2400 MT/s; fitted 2026-10-30"
+
+[[item]]
+id = "tower-case"
+host = "tower"
+category = "case"
+name = "Case"
+model = "P60"
+facts = "ITX/mATX, 1x 3.5\" + 1x 2.5\" bays"
+open = "make of the P60 case"
+
+[[item]]
+id = "tower-psu"
+host = "tower"
+category = "psu"
+name = "Power supply"
+facts = "fitted 2026-11-15, burn-in passed on it"
+open = "model of the PSU fitted 2026-11-15 (the notes name an MWE 750 as the swap candidate)"
+
+[[item]]
+id = "tower-hdd-red"
+host = "tower"
+category = "disk"
+name = "Array disk1 (HDD, SMR)"
+make = "WD"
+model = "Red WD60EFAX"
+size = "6 TB"
+smart = "PASSED, 0 reallocated, 0 pending, 1,840 h on"
+smart_read = 2026-12-04
+
+[[item]]
+id = "tower-ssd-ironwolf"
+host = "tower"
+category = "disk"
+name = "Pool data SSD (btrfs RAID1)"
+make = "Seagate"
+model = "IronWolf 125 SSD ZA2000NM10002"
+size = "2 TB"
+smart = "PASSED, 3,200 h on"
+smart_read = 2026-12-04
+
+[[item]]
+id = "tower-ssd-wdred"
+host = "tower"
+category = "disk"
+name = "Pool data SSD (btrfs RAID1)"
+make = "WD"
+model = "Red SA500 WDS200T1R0A"
+size = "2 TB"
+smart = "PASSED, 0 reallocated, 3,173 h on"
+smart_read = 2026-12-04
+
+[[item]]
+id = "tower-nvme-shiji"
+host = "tower"
+category = "disk"
+name = "Unassigned NVMe (burn-in scratch)"
+make = "ShiJi"
+model = "128GB M.2 NVMe"
+size = "128 GB"
+smart = "PASSED, 0% used, 381 GB written, 1,374 h on"
+smart_read = 2026-12-04
+notes = "owner plans to replace it with an Intel 512 GB NVMe"
+
+[[item]]
+id = "tower-flash"
+host = "tower"
+category = "disk"
+name = "Unraid boot stick"
+make = "Silicon Power"
+model = "16G USB stick"
+size = "16 GB"
+smart = "no SMART over USB"
+smart_read = 2026-12-04
+
+# --- Spares ---------------------------------------------------------------------
+
+[[item]]
+id = "spare-ram-crucial"
+host = "spare"
+category = "ram"
+name = "RAM 2x 8 GB SO-DIMM (out of tower)"
+make = "Crucial"
+model = "CT8G4SFS832A (DDR4-3200)"
+facts = "removed 2026-10-30: Memtest86+ 72 errors in tower at 3200 MT/s"
+open = "Crucial offers a lifetime warranty on this RAM: RMA or test in another box?"
+
+[[item]]
+id = "spare-psu-seasonic"
+host = "spare"
+category = "psu"
+name = "Power supply (out of tower)"
+make = "Seasonic"
+model = "PRIME PX-1000 (SSR-1000PD)"
+facts = "removed 2026-11-15, suspected cause of tower's self power-offs"
+open = "check its warranty: RMA or dispose?"
+
+# --- Plugs, network, power, accessories -----------------------------------------
+
+[[item]]
+id = "plug-fastpi"
+host = "home"
+category = "plug"
+name = "Smart plug fastpi"
+make = "myStrom"
+model = "WiFi Switch v2 CH (WS2)"
+facts = "Home Assistant package plug_fastpi.yaml"
+
+[[item]]
+id = "plug-beefy"
+host = "home"
+category = "plug"
+name = "Smart plug beefy"
+make = "myStrom"
+model = "WiFi Switch v2 CH (WS2)"
+facts = "Beefy-Waker power-cycles it after a failed wake"
+
+[[item]]
+id = "plug-tower"
+host = "home"
+category = "plug"
+name = "Smart plug tower"
+make = "myStrom"
+model = "WiFi Switch v2 CH (WS2)"
+facts = "recovery: off 60 s or more, then on"
+
+[[item]]
+id = "router-isp"
+host = "home"
+category = "router"
+name = "Router"
+make = "Zyxel"
+model = "AX7501-B1"
+facts = "ISP router"
+open = "bought or on loan from the ISP?"
+
+[[item]]
+id = "network-switch"
+host = "home"
+category = "switch"
+name = "Switches and access points"
+open = "none recorded: add each one, or delete this row if there are none"
+
+[[item]]
+id = "ups"
+host = "home"
+category = "ups"
+name = "UPS"
+open = "none recorded: add it, or delete this row if there is none"
+
+[[item]]
+id = "accessories"
+host = "home"
+category = "accessory"
+name = "Monitor, keyboard, USB sticks"
+open = "only mentioned in notes: one row per device worth tracking"
