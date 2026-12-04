@@ -1,8 +1,21 @@
 #!/usr/bin/env bash
-# Runs the live CrowdSec parsers on sample Traefik lines: signed-in Seerr and Tech Stack traffic is whitelisted, everything else is not.
+# Runs the CrowdSec parsers on sample Traefik lines: signed-in Seerr and Tech Stack traffic is whitelisted, everything else is not. Uses the live crowdsec container, or a throwaway one with the repo's parser (CI).
 set -uo pipefail
 fail=0
+HERE=$(cd "$(dirname "$0")" && pwd)
 CS_CONTAINER=${CS_CONTAINER:-crowdsec}
+if [[ $(docker inspect -f '{{.State.Running}}' "$CS_CONTAINER" 2>/dev/null) != true ]]; then
+  tag=$(sed -n 's/^CROWDSEC_TAG=//p' "$HERE/../.env.example")
+  CS_CONTAINER=crowdsec-whitelist-test-$$
+  trap 'docker kill "$CS_CONTAINER" >/dev/null 2>&1' EXIT
+  docker run -d --rm --name "$CS_CONTAINER" -e COLLECTIONS=crowdsecurity/traefik -e DISABLE_ONLINE_API=true -e CROWDSEC_BYPASS_DB_VOLUME_CHECK=true \
+    -v "$HERE/../config/parsers/requests-signed-in.yaml:/etc/crowdsec/parsers/s02-enrich/requests-signed-in.yaml:ro" \
+    "crowdsecurity/crowdsec:$tag" >/dev/null || { echo "FAIL could not start the throwaway crowdsec"; exit 1; }
+  for _ in $(seq 120); do
+    docker exec "$CS_CONTAINER" cscli parsers list 2>/dev/null | grep -q 'crowdsecurity/traefik-logs' && break
+    sleep 2
+  done
+fi
 explain() { docker exec "$CS_CONTAINER" cscli explain --type traefik --log "$1" 2>&1; }
 expect() {
   local want=$1 name=$2 line=$3 out got
