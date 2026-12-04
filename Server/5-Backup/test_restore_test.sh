@@ -79,7 +79,7 @@ setup() {
 run() {
     env PATH="$T/bin:$PATH" FAKE_BREPO="$T/brepo" FAKE_BSNAP="$T/bsnap" BREPO="$T/brepo" BPASS=/dev/null FAKE_LOG="$T/log" FAKE_MSG="$T/msg" FAKE_SNAP="$T/snap" FAKE_READY="$T/ready" \
         WORK_BASE="$T/work" PROM="$T/prom" OOB="$T/bin/oob" LIVE_ROOT="$T/live" FDB_SPEC="app|/data/app.db|t:1" \
-        BEEFY_TCP="$T/up" LOCK="$T/lock" NOW="$(date -d 2026-10-29T04:33:00 +%s)" "$@" "$S" > "$T/out" 2>&1
+        BEEFY_TCP="$T/up" LOCK="$T/lock" NOW="$(date -d 2026-10-29T04:33:00+01:00 +%s)" "$@" "$S" > "$T/out" 2>&1
 }
 status() { awk '/^backup_restore_test_last_status /{print $2}' "$T/prom"; }
 metric() { awk -v k="$1" '$1==k{print $2}' "$T/prom"; }
