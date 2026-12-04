@@ -18,6 +18,7 @@
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
+- ✅ Beefy-Waker: night-job wakes only when files wait: chapters 01:50, PGS 22:10 (installed, off until the PGS run is armed on beefy); count from beefy's `waiting-files`, unknown or stale wakes (2026-12-04, README "Night jobs wake")
 - ✅ Friend pages: wait, error, login and ban pages (U6–U10), Tower-Waker 2.2.0 live (2026-12-03, post-update check matches the `v<VERSION>` footer)
 - ✅ Wiki: What's new 24–30 Nov, poster status, suggestion lists, burnt-in, fan favourite, My library (2026-11-30, 0d2fde7 c6da5e8)
 - ✅ Tower: waker parity with Beefy-Waker, tower sleeps again and wakes in ~2 min (2026-11-30, [spec](specs/archive/tower-waker-parity.md))

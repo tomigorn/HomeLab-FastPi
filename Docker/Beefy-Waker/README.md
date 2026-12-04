@@ -438,9 +438,32 @@ WoL here brings it back.
 
 `maintenance-wake/` sends the 03:55 wake. beefy then holds itself awake 03:58-04:45 (`HomeLab-BeefyServer`, `Server/9-Night-Schedule.md`), so the nightly jobs and the fastpi pulls (04:02-04:20, never waking) always find it up.
 
-## Chapters wake
+## Night jobs wake
 
-`chapters-wake/` wakes beefy every night at 01:50 (`beefy-chapters-wake.timer`, `User=pi`, runs `beefy-maintenance-wake`) for its chapters run at 01:55 (`HomeLab-BeefyServer` `Docker/Movie-Downloads/README.md` "Chapters"). beefy stays up while the run has files to do (until about 03:55); when the run ends early, beefy may go to sleep and the 03:55 maintenance wake wakes it again. Install: `sudo install -m 0644 chapters-wake/beefy-chapters-wake.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now beefy-chapters-wake.timer`.
+`night-jobs-wake/` wakes beefy for a night job only when that job has files waiting (`HomeLab-BeefyServer` `Docker/Movie-Downloads/README.md` "Chapters", "PGS subtitles", "Night jobs: files waiting").
+
+| Unit | When | Does |
+|---|---|---|
+| `beefy-night-jobs-poll.timer` | every 5 min | Waker `/status` up: `ssh beefy-direct cat ~/.local/state/movie-downloads/waiting-files.json` (beefy counts every 15 min) → `/var/lib/beefy-night-jobs/waiting-files.json`. Asleep: nothing, cache kept (never wakes) |
+| `beefy-chapters-wake.timer` | 01:50 | for the chapters run 01:55-03:55: beefy down and `chapters` > 0 → `beefy-maintenance-wake`. An early run end lets beefy sleep; the 03:55 wake wakes it again |
+| `beefy-pgs-wake.timer` | 22:10, **disabled** | for the PGS run 22:15-01:45, same rule with `pgs-subtitles`. A 22:05 night-downloads wake already has beefy up: then nothing. Armed by the owner together with beefy's `pgs-subtitles.timer` |
+
+| Cached count | Wake |
+|---|---|
+| > 0 | yes |
+| 0, counted ≤ 26 h ago (`BNJ_MAX_AGE`) | no, logged "no … files waiting: beefy stays off" |
+| no cache, unreadable, job missing (its count failed on beefy), older than 26 h | yes, logged "(fail open)": work is never dropped silently |
+
+beefy is woken at 03:55 every night, so the count is at most ~22 h old at 01:50. A file imported after beefy's last count waits at most one more night.
+
+```bash
+cd ~/Projects/Docker/Beefy-Waker/night-jobs-wake
+sudo install -m 0644 beefy-night-jobs-poll.* beefy-chapters-wake.* beefy-pgs-wake.* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now beefy-night-jobs-poll.timer beefy-chapters-wake.timer
+sudo systemctl enable --now beefy-pgs-wake.timer   # only when arming the PGS run
+./beefy-night-jobs wake chapters --dry-run          # decision now, never wakes
+python3 test_beefy_night_jobs.py
+```
 
 ## Night downloads wake
 
