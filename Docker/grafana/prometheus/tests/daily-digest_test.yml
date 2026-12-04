@@ -542,3 +542,60 @@ tests:
             exp_annotations:
               summary: "Evening summary – 4 Jan (last 24 h)"
               description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
+
+  - name: version bumps and engine - one line per bump by host, project, name; waiting left out; old runs left out; engine and Docker Hub login lines
+    interval: 1m
+    input_series:
+      # at 1d18h (151200 s): fastpi ran 10 h ago, beefy's bump copy is 2 days old (left out), beefy's engine ran 14 h ago
+      - series: 'version_bump_last_run_timestamp_seconds{host="fastpi"}'
+        values: '_x750 115200x1800'
+      - series: 'version_bump_last_run_timestamp_seconds{host="beefy"}'
+        values: '_x750 1000x1800'
+      - series: 'version_bump_result{host="fastpi",project="Traefik",kind="tag",name="traefik",from="v3.6.1",to="v4.0.0",age_days="9",result="major",where="Traefik/docker-compose.yaml line 12"}'
+        values: '_x750 1x1800'
+      - series: 'version_bump_result{host="fastpi",project="Feishin",kind="tag",name="ghcr.io/jeffvli/feishin",from="1.17.0",to="1.18.0",age_days="5",result="applied",where=""}'
+        values: '_x750 1x1800'
+      - series: 'version_bump_result{host="fastpi",project="Authentik",kind="lockfile",name="sidecar/Cargo.lock",from="",to="12 packages",age_days="",result="prepare",where="Authentik/sidecar/Cargo.lock"}'
+        values: '_x750 1x1800'
+      - series: 'version_bump_result{host="fastpi",project="Activity",kind="base",name="rust",from="1.91-alpine",to="1.92-alpine",age_days="4",result="rolled_back",where=""}'
+        values: '_x750 1x1800'
+      - series: 'version_bump_result{host="fastpi",project="Wiki",kind="tag",name="nginx",from="1.29.1-alpine",to="1.29.2-alpine",age_days="1",result="waiting",where=""}'
+        values: '_x750 1x1800'
+      - series: 'version_bump_result{host="beefy",project="Jellyfin",kind="tag",name="jellyfin/jellyfin",from="10.11.2",to="10.11.3",age_days="5",result="applied",where=""}'
+        values: '_x750 1x1800'
+      - series: 'version_bump_registry_auth{host="fastpi",mode="anonymous"}'
+        values: '_x750 1x1800'
+      - series: 'docker_engine_update_last_run_timestamp_seconds{host="beefy"}'
+        values: '_x750 100800x1800'
+      - series: 'docker_engine_update_result{host="beefy",result="rolled_back",from="29.10.1",to="29.10.2"}'
+        values: '_x750 1x1800'
+    alert_rule_test:
+      - eval_time: 1d18h
+        alertname: DailyDigest
+        exp_alerts:
+          - exp_labels: {severity: info}
+            exp_annotations:
+              summary: "Evening summary – 2 Jan (last 24 h)"
+              description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>⬆️ Version bumps and Docker engine</b>\n✅ applied · ❌ failed, rolled back · ✋ prepared, waits for you · ⏸️ held back or postponed\n• ❌ fastpi Activity · rust 1.91-alpine → 1.92-alpine\n• ✋ fastpi Authentik · sidecar/Cargo.lock: 12 packages · edit Authentik/sidecar/Cargo.lock\n• ✅ fastpi Feishin · feishin 1.17.0 → 1.18.0\n• ✋ fastpi Traefik · traefik v3.6.1 → v4.0.0 · major · edit Traefik/docker-compose.yaml line 12\n• ❌ beefy Docker engine 29.10.1 → 29.10.2 (rolled_back)\n• 🔑 fastpi: Docker Hub anonymous (pull limit): add a read-only token to Docker/_global/secrets/dockerhub.env\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
+
+  - name: version bumps - no section when the last run is older than 24 h and nothing else is due
+    interval: 1m
+    input_series:
+      - series: 'version_bump_last_run_timestamp_seconds{host="fastpi"}'
+        values: '_x750 1000x1800'
+      - series: 'version_bump_result{host="fastpi",project="Feishin",kind="tag",name="ghcr.io/jeffvli/feishin",from="1.17.0",to="1.18.0",age_days="5",result="applied",where=""}'
+        values: '_x750 1x1800'
+      - series: 'version_bump_registry_auth{host="fastpi",mode="token"}'
+        values: '_x750 1x1800'
+      - series: 'docker_engine_update_last_run_timestamp_seconds{host="beefy"}'
+        values: '_x750 100800x1800'
+      - series: 'docker_engine_update_result{host="beefy",result="current",from="29.10.1",to="29.10.1"}'
+        values: '_x750 1x1800'
+    alert_rule_test:
+      - eval_time: 1d18h
+        alertname: DailyDigest
+        exp_alerts:
+          - exp_labels: {severity: info}
+            exp_annotations:
+              summary: "Evening summary – 2 Jan (last 24 h)"
+              description: "⏳ still a problem · ✅ fixed by itself\n\n<b>🔕 Only shown here (no separate message)</b>\n• none\n\n<b>🔔 Problems (each was also sent as its own message)</b>\n• none\n\n<b>🛡️ Security holes with a fix ready (CVE)</b>\n• none\n\n<b>📦 Automatic updates last night</b>\n✅ updated · ❌ failed · ⏳ waiting or held back · 📦 new version, waits for you · 🔁 recreated\n• no update run in the last 24 h\n\n<b>💤 Time switched on (24 h)</b>\n\n<b>🎞️ Playback (last 24 h)</b>\n• no data from beefy\n<blockquote expandable>Small problems at night (22:00–07:00) wait until 07:00. Updates and old security holes: Monday summary. History: Grafana → updates-security.</blockquote>"
