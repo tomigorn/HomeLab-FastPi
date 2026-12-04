@@ -1,0 +1,11 @@
+[Unit]
+Description=22:10: wake beefy for its PGS subtitles run at 22:15 if PGS files wait (low tariff)
+Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
+
+[Timer]
+# beefy's pgs-subtitles.timer fires 22:15; a 22:05 night-downloads wake already has beefy up, then this one does nothing. Off until the owner arms it with beefy's pgs-subtitles.timer.
+OnCalendar=*-*-* 22:10:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target

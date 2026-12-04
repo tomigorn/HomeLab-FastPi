@@ -1,0 +1,17 @@
+[Unit]
+Description=Wake beefy at 22:10 for its PGS subtitles run (22:15-01:45), only when PGS files wait
+Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# pi, not root: the script is pi-writable; beefy-maintenance-wake needs no root (Waker HTTP, wakeonlan, ping).
+User=pi
+Group=pi
+ExecStart=/home/pi/Projects/Docker/Beefy-Waker/night-jobs-wake/beefy-night-jobs wake pgs-subtitles
+TimeoutStartSec=330
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true

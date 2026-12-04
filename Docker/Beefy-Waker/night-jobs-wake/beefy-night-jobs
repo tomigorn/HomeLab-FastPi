@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Wakes beefy for a night job only when that job has files waiting: chapters at 01:50, pgs-subtitles at 22:10 (HomeLab-BeefyServer docs/specs/chapters.md, pgs-subtitles.md).
+`poll` (every 5 min): while the Waker sees beefy up, copies its waiting-files.json (files waiting per job, counted every 15 min on beefy) over ssh beefy-direct (never wakes it); asleep = cache kept.
+`wake JOB [--dry-run]`: beefy down and the job's last count > 0 = the maintenance wake script sends the WoL. A fresh count of 0 = beefy stays off. No count, no number for the job or a count older than BNJ_MAX_AGE (26 h) = wake too (fail open: work is never dropped silently).
+Usage: beefy-night-jobs poll | wake chapters|pgs-subtitles [--dry-run]"""
+import datetime
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import urllib.request
+
+JOBS = ("chapters", "pgs-subtitles")
+WAKER_STATUS = os.environ.get("BNJ_WAKER_STATUS", "http://192.168.1.2:9001/status")
+REMOTE = os.environ.get("BNJ_REMOTE", ".local/state/movie-downloads/waiting-files.json")
+CACHE = pathlib.Path(os.environ.get("BNJ_CACHE", "/var/lib/beefy-night-jobs/waiting-files.json"))
+WAKE = os.environ.get("BNJ_WAKE", "/usr/local/sbin/beefy-maintenance-wake")
+MAX_AGE = int(os.environ.get("BNJ_MAX_AGE", str(26 * 3600)))
+
+
+class FetchError(Exception):
+    pass
+
+
+def count_ok(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+def valid(text):
+    try:
+        d = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(d, dict) or not isinstance(d.get("updated"), str):
+        return None
+    return d if all(count_ok(d[j]) for j in JOBS if j in d) else None
+
+
+def counted_at(d):
+    try:
+        t = datetime.datetime.fromisoformat(d["updated"])
+    except ValueError:
+        return None
+    return t.timestamp() if t.tzinfo else None
+
+
+def decision(job, d, now):
+    """(wake, why) from the cached count."""
+    if d is None:
+        return True, "no count from beefy yet (fail open)"
+    if job not in d:
+        return True, f"beefy sent no {job} count (fail open)"
+    at = counted_at(d)
+    if at is None:
+        return True, f"count time unreadable: {d['updated']} (fail open)"
+    if now - at > MAX_AGE:
+        return True, f"count stale ({(now - at) / 3600:.0f} h old, {d[job]} {job} file(s), counted {d['updated']}) (fail open)"
+    if d[job] == 0:
+        return False, f"no {job} files waiting (counted {d['updated']})"
+    return True, f"{d[job]} {job} file(s) waiting (counted {d['updated']})"
+
+
+def poll(is_up, fetch, cache, **_):
+    if not is_up():
+        print("beefy asleep, cache kept")
+        return 0
+    try:
+        d = valid(fetch())
+    except FetchError as e:
+        print(f"beefy counts not readable, cache kept: {e}", file=sys.stderr)
+        return 1
+    if d is None:
+        print("beefy counts invalid, cache kept", file=sys.stderr)
+        return 1
+    cache = pathlib.Path(cache)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    tmp = cache.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d) + "\n")
+    tmp.replace(cache)
+    print("beefy files waiting: " + ", ".join(f"{j} {d.get(j, '?')}" for j in JOBS) + f" (counted {d['updated']})")
+    return 0
+
+
+def wake_if_waiting(job, is_up, wake, cache, now=time.time, dry_run=False, **_):
+    if is_up():
+        print(f"beefy is up: its own {job} timer runs")
+        return 0
+    cache = pathlib.Path(cache)
+    d = valid(cache.read_text()) if cache.exists() else None
+    go, why = decision(job, d, now())
+    if not go:
+        print(f"{why}: beefy stays off")
+        return 0
+    if dry_run:
+        print(f"would wake beefy: {why}")
+        return 0
+    print(f"waking beefy: {why}")
+    return 0 if wake() == 0 else 1
+
+
+def waker_up():
+    try:
+        with urllib.request.urlopen(WAKER_STATUS, timeout=5) as r:
+            return bool(json.load(r).get("up"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def ssh_fetch():
+    r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "beefy-direct", f"cat {REMOTE}"],
+                       capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        raise FetchError(r.stderr.strip()[:200] or f"rc={r.returncode}")
+    return r.stdout
+
+
+def main(argv):
+    env = dict(is_up=waker_up, fetch=ssh_fetch, wake=lambda: subprocess.run([WAKE]).returncode, cache=CACHE)
+    if argv[:1] == ["poll"]:
+        return poll(**env)
+    if argv[:1] == ["wake"] and argv[1:2] and argv[1] in JOBS:
+        return wake_if_waiting(argv[1], dry_run="--dry-run" in argv, **env)
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
