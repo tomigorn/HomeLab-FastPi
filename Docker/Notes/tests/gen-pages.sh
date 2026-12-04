@@ -73,6 +73,7 @@ printf '# Roadmap (b)\n\n## Open questions\n\n## Done\n' > "$tmp/repo-b/docs/wor
 
 printf '{"version": 1, "generated": "2026-11-25T10:00:00Z", "items": [{"id": "e", "title": "Eweka", "kind": "subscription", "category": "Usenet provider", "date": "2028-02-19", "lifetime": false, "source": "manual", "lead": [30, 7, 0], "alert": "telegram", "show": ["seerr"]}]}\n' > "$tmp/due-dates.json"
 export DUE_DATES_JSON="$tmp/due-dates.json"
+mkdir -p "$n/data"; printf '[fastpi-nvme]\nserial = "TEST-SERIAL-1"\n' > "$n/data/hardware-serials.toml"
 ROADMAP_REPOS="alpha=$tmp/repo-a beta=$tmp/repo-b gamma=$tmp/repo-c" "$GEN" "$n" || { echo "FAIL gen-pages exit $?"; fails=$((fails + 1)); }
 
 check "reports index lists newest first" "$c/reports/index.md" "2026-11-22"
@@ -104,6 +105,10 @@ check "open q: reminder done rows left out" "$q" "Old thing" absent
 
 check "due dates page" "$c/due-dates.md" "| 2028-02-19 |"
 check "due dates page names its source" "$c/due-dates.md" "Due-Dates/due-dates.toml"
+
+check "inventory page" "$n/docs/hardware-inventory.md" "^# Hardware inventory"
+check "inventory page joins the private serials" "$n/docs/hardware-inventory.md" "TEST-SERIAL-1"
+check "inventory page lists owner to-dos" "$n/docs/hardware-inventory.md" "For the owner"
 
 before=$(stat -c %Y "$q"); sleep 1
 ROADMAP_REPOS="alpha=$tmp/repo-a beta=$tmp/repo-b" "$GEN" "$n"
