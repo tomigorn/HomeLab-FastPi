@@ -12,6 +12,7 @@ Files: `Docker/Server-Specs/inventory.toml`, `inventory.py`, `test_inventory.py`
 ## Done-list
 - ✅ Tests first: 24 in `test_inventory.py` (serial field refused, private serials not in the public file, warranty match), gen-pages 3 new checks, build-rerun covers the new generated page
 - ✅ Public TOML filled read-only: fastpi (`/proc/cpuinfo`, lsblk, smartctl), beefy (dmidecode, lsblk, smartctl `-n standby`), tower (woken, same reads), myStrom `/info`, notes and memory for spares and parts
+- ✅ fastpi purchase dates, prices and shops from the owner's record in `Specs/specs.md` (2026-07-03), plus the Zigbee dongle, sensors and NVMe heatsink listed there
 - ✅ Private serials file, page in nav (Servers and homelab) and chapter row
 - ✅ Due-dates warranty section points to the inventory
 - ✋ Owner: purchase date, price, shop, warranty end, location for every row; models of beefy PSU, case, cooler, tower PSU and case make; switch, APs, UPS, accessories

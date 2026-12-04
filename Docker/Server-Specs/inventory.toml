@@ -20,6 +20,8 @@ name = "Single-board computer"
 make = "Raspberry Pi"
 model = "5 Model B Rev 1.0, 8 GB"
 facts = "BCM2712, 8 GB LPDDR4X on board, 1 GbE"
+price = 89.90
+notes = "bought 2024-07, day not recorded (Specs/specs.md)"
 
 [[item]]
 id = "fastpi-cooler"
@@ -28,6 +30,8 @@ category = "cooler"
 name = "Cooler"
 make = "Raspberry Pi"
 model = "Active Cooler (fan + heatsink)"
+price = 10.20
+notes = "bought with the board"
 
 [[item]]
 id = "fastpi-hat"
@@ -36,6 +40,9 @@ category = "hat"
 name = "NVMe HAT"
 make = "Geekworm"
 model = "X1001 PCIe to M.2 NVMe shield"
+facts = "with metal case"
+purchased = 2024-07-20
+price = 24.59
 
 [[item]]
 id = "fastpi-case"
@@ -44,6 +51,10 @@ category = "case"
 name = "Case"
 make = "DIYzone"
 model = "3-layer open acrylic case"
+facts = "PWM fan included"
+purchased = 2024-08-23
+price = 8.49
+shop = "AliExpress (DIYzone Store)"
 
 [[item]]
 id = "fastpi-psu"
@@ -52,6 +63,9 @@ category = "psu"
 name = "Power supply"
 make = "Raspberry Pi"
 model = "27 W USB-C power supply (5.1 V / 5 A)"
+purchased = 2024-08-23
+price = 15.35
+shop = "AliExpress"
 
 [[item]]
 id = "fastpi-nvme"
@@ -66,6 +80,16 @@ smart_read = 2026-12-04
 notes = "OEM drive (sold with PCs), so Samsung may not grant an end-user warranty"
 
 [[item]]
+id = "fastpi-nvme-heatsink"
+host = "fastpi"
+category = "cooler"
+name = "NVMe heatsink"
+make = "be quiet!"
+model = "MC1 M.2 SSD heatsink"
+price = 11.20
+notes = "one of a 2-pack at CHF 22.40"
+
+[[item]]
 id = "fastpi-hdd-expansion"
 host = "fastpi"
 category = "disk"
@@ -75,6 +99,7 @@ model = "Expansion (USB)"
 size = "2 TB"
 smart = "not read: asleep, left alone"
 smart_read = 2026-12-04
+price = 59.00
 
 [[item]]
 id = "fastpi-hdd-onetouch"
@@ -297,6 +322,39 @@ facts = "removed 2026-11-15, suspected cause of tower's self power-offs"
 open = "check its warranty: RMA or dispose?"
 
 # --- Plugs, network, power, accessories -----------------------------------------
+
+[[item]]
+id = "zigbee-dongle"
+host = "fastpi"
+category = "accessory"
+name = "Zigbee coordinator (USB)"
+make = "SONOFF"
+model = "ZBDongle-P (TI CC2652P)"
+facts = "Home Assistant ZHA"
+purchased = 2024-11-29
+price = 19.67
+shop = "AliExpress (SONOFF Smart Home Store)"
+
+[[item]]
+id = "zigbee-vibration"
+host = "home"
+category = "accessory"
+name = "Zigbee vibration sensors (2)"
+make = "Tuya"
+model = "TS0210"
+purchased = 2025-07-25
+price = 7.75
+notes = "price for both"
+
+[[item]]
+id = "zigbee-contact"
+host = "home"
+category = "accessory"
+name = "Zigbee contact sensor"
+make = "Tuya"
+model = "TS0203"
+purchased = 2025-07-25
+price = 5.30
 
 [[item]]
 id = "plug-fastpi"
