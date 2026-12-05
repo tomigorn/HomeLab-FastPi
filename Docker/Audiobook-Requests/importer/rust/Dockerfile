@@ -1,5 +1,5 @@
 # Static musl binary, final image from scratch. Build: see README "Rust importer" (flock + CARGO_BUILD_JOBS=2 on fastpi).
-FROM rust:1.91-alpine AS builder
+FROM rust:1.100-alpine AS builder
 RUN apk add --no-cache musl-dev gcc
 WORKDIR /src
 ENV CARGO_HOME=/usr/local/cargo CARGO_TERM_COLOR=never
