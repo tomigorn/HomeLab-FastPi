@@ -58,7 +58,7 @@ services:
 # Node Exporter ###########################################
 # #########################################################
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     container_name: node-exporter
     user: "65044:65044"   # dedicated (was the shared nobody 65534)
     security_opt:
