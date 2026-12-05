@@ -47,6 +47,7 @@ tell them apart.
 | WG-Chores-v2 | ❌ | ❌ | | |  |
 | WG-Chores-Demo | ❌ | ❌ | | |  |
 | Due-Dates | ❌ | ❌ | | |  |
+| Navod | ❌ | ❌ | | |  |
 
 ## beefy — `HomeLab-BeefyServer`, `/home/buntu/Projects/Docker/`
 
