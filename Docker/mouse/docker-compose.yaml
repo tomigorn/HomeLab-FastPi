@@ -30,17 +30,20 @@ services:
     network_mode: host
 
     # The image only reads ACCOUNT_<user> from the env, so the passwords come from secret files at start.
-    entrypoint: ["/bin/sh", "-c", "export ACCOUNT_mouse=\"$$(cat /run/secrets/samba_account_mouse)\" ACCOUNT_books=\"$$(cat /run/secrets/samba_account_books)\"; exec /container/scripts/entrypoint.sh \"$$@\"", "--"]
+    entrypoint: ["/bin/sh", "-c", "export ACCOUNT_mouse=\"$$(cat /run/secrets/samba_account_mouse)\" ACCOUNT_books=\"$$(cat /run/secrets/samba_account_books)\" ACCOUNT_navod=\"$$(cat /run/secrets/samba_account_navod)\"; exec /container/scripts/entrypoint.sh \"$$@\"", "--"]
     command: ["runsvdir", "-P", "/container/config/runit"]
     secrets:
       - samba_account_mouse
       - samba_account_books
+      - samba_account_navod
 
     environment:
       # --- USERS ---
       UID_mouse: 1101
 
       UID_books: 1102
+
+      UID_navod: 1103   # tutorials for the grandparents (../Navod), own share only
 
       # --- GROUP ---
       GROUP_sambashare: 1100
@@ -97,6 +100,21 @@ services:
         level2 oplocks = no
         wide links = no
 
+      SAMBA_VOLUME_CONFIG_navod: |
+        [navod]
+        path = /srv/navod
+        browseable = yes
+        read only = no
+        writable = yes
+        valid users = navod
+        create mask = 0644
+        directory mask = 0755
+        force create mode = 0644
+        force directory mode = 0755
+        oplocks = no
+        level2 oplocks = no
+        wide links = no
+
       SAMBA_VOLUME_CONFIG_books: |
         [books]
         path = /mnt/seagate-black/library
@@ -127,6 +145,11 @@ services:
       - type: bind
         source: /mnt/seagate-black/library
         target: /mnt/seagate-black/library
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /home/pi/Navod
+        target: /srv/navod
         bind:
           create_host_path: false
     logging:
@@ -563,6 +586,8 @@ secrets:
     file: ./secrets/samba_account_mouse
   samba_account_books:
     file: ./secrets/samba_account_books
+  samba_account_navod:
+    file: ./secrets/samba_account_navod
   mousehole_auth_password:
     file: ./secrets/mousehole_auth_password
   qbit_pass:

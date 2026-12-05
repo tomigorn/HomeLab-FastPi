@@ -10,10 +10,11 @@ The samba container mounts only the folders below; the qBittorrent/SABnzbd confi
 | `mouse` | `/srv/downloads/usenet` | `/mnt/seagate-red/sabnzbd/config/Downloads` | rw | mouse |
 | `admin_books` | `/mnt/seagate-black/library` | same | rw | mouse |
 | `books` | `/mnt/seagate-black/library` | same | ro | books, mouse |
+| `navod` | `/srv/navod` | `/home/pi/Navod` | rw | navod (tutorials, `../Navod`) |
 
 The Audiobookshelf library is `library/audiobooks` (inside `admin_books`).
 
-Connect: `\\fastpi\mouse`, `smb://fastpi.homelab/mouse` (same for `admin_books`, `books`).
+Connect: `\\fastpi\mouse`, `smb://fastpi.homelab/mouse` (same for `admin_books`, `books`, `navod`).
 
 Host network, but smbd/nmbd, wsdd2 (Windows discovery) and avahi (`_smb._tcp`, Finder) only on `lo` + `eth0`, not on the Docker bridges. SMB2 minimum, encryption required (`server smb encrypt = required`). Global options go through `SAMBA_GLOBAL_CONFIG_*`: the image ignores most `SAMBA_CONF_*` names. Check: `mouse.samba-lan-only`.
 
