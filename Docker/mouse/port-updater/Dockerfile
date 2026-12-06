@@ -1,5 +1,5 @@
 # Static musl binary on scratch. The unit tests (stage test) gate every build.
-FROM rust:1.91-alpine AS build
+FROM rust:1.100-alpine AS build
 RUN apk add --no-cache musl-dev
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
