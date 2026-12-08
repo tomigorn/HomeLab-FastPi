@@ -9,7 +9,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -215,19 +214,13 @@ class Template(unittest.TestCase):
 
     def render(self, alerts: list) -> str:
         data = {"status": "firing", "alerts": alerts, "commonLabels": {"alertname": alerts[0]["labels"]["alertname"], "severity": "warning"}, "commonAnnotations": {}}
-        with tempfile.TemporaryDirectory(dir=HERE, prefix=".tmpltest-") as d:
-            os.chmod(d, 0o755)
-            path = Path(d) / "data.json"
-            path.write_text(json.dumps(data))
-            path.chmod(0o644)
-            if os.path.exists(CTEST):
-                sandbox = ["bash", CTEST, "-v", f"{TEMPLATES}:/t", "-v", f"{d}:/d"]
-            else:
-                sandbox = ["docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--user", "65534:65534",
-                           "-v", f"{TEMPLATES}:/t:ro", "-v", f"{d}:/d:ro"]
-            r = subprocess.run([*sandbox, "--entrypoint", "amtool", IMAGE, "template", "render",
-                                "--template.glob=/t/*.tmpl", "--template.data=/d/data.json", '--template.text={{ template "tg.message" . }}'],
-                               capture_output=True, text=True)
+        if os.path.exists(CTEST):
+            sandbox = ["bash", CTEST, "-v", f"{TEMPLATES}:/t"]
+        else:
+            sandbox = ["docker", "run", "--rm", "-i", "--network", "none", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL", "--user", "65534:65534",
+                       "-v", f"{TEMPLATES}:/t:ro"]
+        render = 'cat > /tmp/data.json && exec amtool template render --template.glob="/t/*.tmpl" --template.data=/tmp/data.json --template.text="{{ template \\"tg.message\\" . }}"'
+        r = subprocess.run([*sandbox, "--entrypoint", "sh", IMAGE, "-c", render], input=json.dumps(data), capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.strip()
 
