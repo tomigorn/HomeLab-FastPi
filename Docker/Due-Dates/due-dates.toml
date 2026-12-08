@@ -126,9 +126,9 @@ howto = "fastpi, ~: ssh beefy-direct 'sudo docker system df'; images reclaimable
 id = "languagetool-pool-log"
 title = "LanguageTool pool debug log: read and switch off"
 kind = "reminder"
-date = 2026-12-08
+date = 2026-12-15
 lead = [0]
-notes = "Pipeline pool debug log on since 2026-12-01 (/tmp/pool-debug.log in the container, at most 60 MB disk space), for sizing maxPipelinePoolSize."
+notes = "Pipeline pool debug log on since 2026-12-08 (/tmp/pool-debug.log in the container, at most 60 MB disk space), for sizing maxPipelinePoolSize."
 howto = "Read: LanguageTool README \"Pipeline pool debug log\" (misses per language). Then switch off as written there and size the pool from it."
 
 [[due]]

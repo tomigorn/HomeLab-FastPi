@@ -145,7 +145,7 @@ Buckets are 0.1, 0.3, 1.2, 5 s, so a quantile is interpolated within its bucket.
 
 ### Pipeline pool debug log
 
-**Debug log on since 2026-12-01, read and switch off by 2026-12-08** (Due-Dates reminder `languagetool-pool-log`). Purpose: size `maxPipelinePoolSize` from real hits, misses and rebuilds.
+**Debug log on since 2026-12-08 (restarted: the first file went with the recreate on 2026-12-04, after which a `--` inside an XML comment made logback reject the file), read and switch off by 2026-12-15** (Due-Dates reminder `languagetool-pool-log`). Purpose: size `maxPipelinePoolSize` from real hits, misses and rebuilds.
 
 | What | Value |
 |---|---|
