@@ -1,2 +1,3 @@
 .env
 config/logrotate.status
+config/duck.log.*.gz
