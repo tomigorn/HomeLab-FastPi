@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs claude-here: script and completion links, root-owned batch settings, template unit (scratch drop-in: Server/8-Claude-Scratch/install.sh), reap timer, the two always-on instances enabled at boot. Idempotent; starts and stops no session.
+# Installs claude-here: script and completion links, root-owned batch settings, template unit (scratch drop-in: Server/8-Claude-Scratch/install.sh), reap timer, the three always-on instances enabled at boot. Idempotent; starts and stops no session.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 U=$HOME/.config/systemd/user
@@ -13,6 +13,7 @@ install -m 0644 "$HERE/claude-remote@.service" "$HERE/claude-here-reap.service" 
 systemctl --user daemon-reload
 systemctl --user enable --now claude-here-reap.timer
 systemctl --user enable 'claude-remote@batch:-home-pi-batch.service'
+systemctl --user enable 'claude-remote@auto:-home-pi-Projects.service'
 # One Remote Control per folder: the template instance for ~ only once the old unit is gone (README "Migration").
 systemctl --user is-enabled --quiet claude-remote.service 2>/dev/null || systemctl --user enable 'claude-remote@auto:-home-pi.service'
 echo "installed: claude-here, completions, /etc/claude-here/batch-settings.json, claude-remote@.service, claude-here-reap.timer"

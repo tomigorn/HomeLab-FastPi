@@ -141,6 +141,8 @@ reset_units
 add_running "$(unit "auto:$H")"; add_running "$(unit "batch:$H/batch")"; add_running "$(unit "auto:$H/landingpage")"; add_running "$(unit "batch:$H/landingpage")"
 ch --stop fastpi; if [ $RC = 1 ] && running "$(unit "auto:$H")"; then ok "stop fastpi: refused"; else bad "stop fastpi: refused" "$OUT"; fi
 ch --stop "$H/batch"; if [ $RC = 1 ] && running "$(unit "batch:$H/batch")"; then ok "stop ~/batch: refused"; else bad "stop ~/batch: refused" "$OUT"; fi
+add_running "$(unit "auto:$H/Projects")"
+ch --stop fastpi-Projects; if [ $RC = 1 ] && running "$(unit "auto:$H/Projects")"; then ok "stop fastpi-Projects: refused"; else bad "stop fastpi-Projects: refused" "$OUT"; fi
 grep -q 'always on' <<<"$OUT" && ok "refusal explains always-on" || bad "refusal explains always-on" "$OUT"
 ch --stop landingpage; if [ $RC = 1 ] && grep -q 'fastpi-landingpage-batch' <<<"$OUT"; then ok "ambiguous folder: refused, lists names"; else bad "ambiguous folder: refused, lists names" "$OUT"; fi
 ch --stop fastpi-landingpage-batch; if [ $RC = 0 ] && ! running "$(unit "batch:$H/landingpage")"; then ok "stop by session name"; else bad "stop by session name" "$OUT"; fi
@@ -158,8 +160,8 @@ ch --done; check "done outside an instance: exit 1" [ $RC = 1 ]
 
 echo "reap"
 reset_units
-A=$(unit "auto:$H/landingpage"); B=$(unit "batch:$H/Projects"); B2=$(unit "batch:$H/notes"); HOMEU=$(unit "auto:$H"); BATCHU=$(unit "batch:$H/batch")
-for u in "$A" "$B" "$B2" "$HOMEU" "$BATCHU"; do add_running "$u"; echo "Tue 2026-11-24 22:00:00 CET" > "$W/fake/since/$u"; done
+A=$(unit "auto:$H/landingpage"); B=$(unit "batch:$H/Projects"); B2=$(unit "batch:$H/notes"); HOMEU=$(unit "auto:$H"); BATCHU=$(unit "batch:$H/batch"); PROJU=$(unit "auto:$H/Projects")
+for u in "$A" "$B" "$B2" "$HOMEU" "$BATCHU" "$PROJU"; do add_running "$u"; echo "Tue 2026-11-24 22:00:00 CET" > "$W/fake/since/$u"; done
 LP=$H/.claude/projects/$(sed 's/[^A-Za-z0-9]/-/g' <<<"$H/landingpage")
 mkdir -p "$LP/s1/subagents"; rm -f "$LP"/*.jsonl
 touch -d '2026-11-25 01:00' "$LP/s1/subagents/a.jsonl"
@@ -177,6 +179,7 @@ NOW=$(date -d '2026-11-25 10:00' +%s) ch --reap
 check "batch stopped at 10:00" bash -c "! grep -qxF -- '$B' '$W/fake/units'"
 check "always-on home survives everything" running "$HOMEU"
 check "always-on batch survives everything" running "$BATCHU"
+check "always-on Projects (auto) survives everything" running "$PROJU"
 reset_units; add_running "$A"; echo "Wed 2026-11-25 00:00:00 CET" > "$W/fake/since/$A"
 echo 4242 > "$W/cg/app.slice/$A/cgroup.procs"; mkdir -p "$W/proc/4242"; ln -sfn /usr/bin/sleep "$W/proc/4242/exe"
 NOW=$(date -d '2026-11-25 12:00' +%s) ch --reap
