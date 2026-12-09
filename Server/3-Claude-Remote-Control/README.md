@@ -16,6 +16,7 @@ claude-here --done                   # inside a batch session: stop it at the ne
 |---|---|---|---|
 | `fastpi` | `~` | auto | always: enabled at boot, `Restart=always`, never auto-stopped, `--stop` refuses |
 | `fastpi-batch` | `~/batch` | batch | always, same as `fastpi` |
+| `fastpi-Projects` | `~/Projects` | auto | always, same as `fastpi` (owner 2026-12-09: the repo must stay reachable); its batch session still stops at 10:00 |
 | `fastpi-<folder>[-batch]` | an allowlist folder | auto / batch | until stopped or auto-stopped; not after a reboot |
 
 | Mode | Permission mode | Extra |
@@ -28,7 +29,7 @@ claude-here --done                   # inside a batch session: stop it at the ne
 - **Allowlist** (`allowlist`, `/*` = every folder directly below): `~/Projects`, `~/landingpage`, `~/notes`, `~/batch`, `~/Documents/development/*`, `~/HomeLab-Unraid-Tower`. Paths are resolved (`readlink -f`), symlinks out of an allowed folder are refused. `~` is only `fastpi`.
 - **Trust:** Remote Control refuses an untrusted folder. `claude-here` checks `projects["<repo root>"].hasTrustDialogAccepted` in `~/.claude.json` first; fix: run `claude` once in the folder and accept the dialog. A repo is keyed on its root; a parent's trust does not cover a nested repo.
 - **Start check:** a session that restarts within 15 s is stopped again; the hint names `journalctl --user-unit <unit>` (`--user -u` shows nothing here).
-- **Auto-stop** (`claude-here-reap.timer`, every 15 min): auto after 8 h without a transcript write (`~/.claude/projects/<folder>/`) and no tool process in its cgroup; batch after `--done` or at 10:00 (the first 10:00 after its start). `fastpi` and `fastpi-batch` are exempt.
+- **Auto-stop** (`claude-here-reap.timer`, every 15 min): auto after 8 h without a transcript write (`~/.claude/projects/<folder>/`) and no tool process in its cgroup; batch after `--done` or at 10:00 (the first 10:00 after its start). `fastpi`, `fastpi-batch` and `fastpi-Projects` are exempt.
 - **04:00 restart** (`Server/8-Claude-Scratch/`, "Restart guard"): restarts every running `claude-remote@*` (and a leftover `claude-remote.service`) once no session is busy.
 - Memory per instance: `MemoryHigh=1500M`, `MemoryMax=2G` (RAM). Scratch drop-in `claude-remote@.service.d/scratch.conf` (`Server/8-Claude-Scratch/README.md`).
 

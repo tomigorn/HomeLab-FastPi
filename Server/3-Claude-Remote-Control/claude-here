@@ -20,7 +20,7 @@ claude-here: a Remote Control session in an allowed folder, reachable from claud
 
   claude-here <folder> [auto|batch]   start (auto = default; batch = bypass mode, cannot ask)
   claude-here --list                  running sessions: name, folder, mode, since, idle
-  claude-here --stop <folder|name>    stop one (not the always-on fastpi / fastpi-batch)
+  claude-here --stop <folder|name>    stop one (not the always-on fastpi / fastpi-batch / fastpi-Projects)
   claude-here --done                  from inside a batch session: stop it at the next check
   claude-here --reap                  stop idle ones (timer, every 15 min)
   claude-here -h | --help
@@ -76,7 +76,7 @@ sys.exit(0 if any(projects.get(k, {}).get("hasTrustDialogAccepted") for k in key
 PY_
 }
 
-always_on() { [[ $1 == "auto:$HOME" || $1 == "batch:$HOME/batch" ]]; }
+always_on() { [[ $1 == "auto:$HOME" || $1 == "batch:$HOME/batch" || $1 == "auto:$HOME/Projects" ]]; }
 
 unit_of() { echo "claude-remote@$(systemd-escape -- "$1").service"; }
 instance_of() { local u=${1#claude-remote@}; systemd-escape -u -- "${u%.service}"; }
