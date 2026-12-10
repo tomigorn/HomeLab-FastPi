@@ -5,34 +5,32 @@ services:
 # #########################################################
 # Due-Dates ###############################################
 # #########################################################
-  # Read-only JSON for beefy's Seerr bar: https://due-dates.holy-grail.ch/due-dates.json, LAN/VPN only (Traefik local-networks@file).
+  # Page for every due date and the MAM points: https://due-dates.holy-grail.ch (LAN/VPN + Holy Grail login, one user); /due-dates.json for beefy without login (LAN/VPN). No calls to MAM.
   due-dates:
-    image: caddy:alpine
+    build: .                       # Rust, static binary in a scratch image; the same binary is the host CLI and the timers (README)
+    image: due-dates:local
     container_name: due-dates
-    user: "65064:65064"
-    mem_limit: 32m
     restart: unless-stopped
+    environment:
+      - DUE_DATES_FILE=/data/due-dates.toml
+      - DUE_DATES_USER=${DUE_DATES_USER}
+    volumes:
+      - ${DUE_DATES_DIR}:/data     # due-dates.toml, due-dates.json, .lock; written through group 65064 (folder setgid)
+    healthcheck:
+      test: ["CMD", "/due-dates", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    user: "65064:65064"            # dedicated uid (Docker/_global/docs/container-hardening.md)
     read_only: true
-    security_opt:
-      - no-new-privileges:true
     cap_drop:
       - ALL
-    cap_add:
-      - NET_BIND_SERVICE       # bind :80 as non-root
-    environment:
-      - XDG_CONFIG_HOME=/tmp
-      - XDG_DATA_HOME=/tmp
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ${DUE_DATES_DIR}:/srv:ro
-    tmpfs:
-      - /tmp
-    healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "-T", "5", "http://127.0.0.1/due-dates.json"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 16m
+    cpus: 0.25
+    pids_limit: 16
     networks:
       traefik_proxy:
         ipv4_address: 172.24.0.17

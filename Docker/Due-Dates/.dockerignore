@@ -1,0 +1,7 @@
+# The build only needs Cargo.*, src/, the example file and tests/fixtures
+.env
+.env.*
+target/
+bin/
+systemd/
+README.md

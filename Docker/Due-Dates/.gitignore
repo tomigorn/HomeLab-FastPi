@@ -23,3 +23,9 @@ auth.json
 *.log
 
 __pycache__/
+
+target/
+bin/
+
+# The real source lives in /var/lib/due-dates (private)
+due-dates.toml

@@ -1,0 +1,79 @@
+# Example of /var/lib/due-dates/due-dates.toml, made-up items only. The real file is private (not in git, in backup.sh); only the `due-dates` binary writes it (page, CLI, timers). New items: `due-dates edit`.
+#
+# Fields of a [[due]] entry:
+#   id        unique, lowercase-with-dashes
+#   title     shown everywhere
+#   kind      subscription | domain | ddns | token | warranty | reminder | info
+#   date      the day it ends or is due (TOML date, no quotes); or lifetime = true; ddns: confirmed = <date> instead (date = confirmed + 30 days)
+#   source    manual (default) | rdap (domain: RDAP fills the date when none is set here; a date set here wins)
+#   category  short label after the title (indexer, VPN, …); domain and ddns build their own
+#   lead      warning days before the date, e.g. [30, 7, 0] (default; ddns [5, 3, 1, 0]); the day after always gets a last one
+#   alert     telegram (default) | none
+#   show      bars that list it: "seerr" (beefy, Seerr), "books" (fastpi, ABR)
+#   url, notes, howto (what to do, in the Telegram details)
+#   domain only: registrar, renew, dns
+# [mam]: MyAnonamouse points (due-dates mam …). [fetched]: written by `due-dates build` from the textfiles, never by hand.
+
+[[due]]
+id = "example-indexer"
+title = "Example Indexer"
+kind = "subscription"
+category = "indexer"
+date = 2030-01-15
+show = ["seerr"]
+
+[[due]]
+id = "example-lifetime"
+title = "Example Lifetime"
+kind = "subscription"
+category = "indexer"
+lifetime = true
+show = ["seerr", "books"]
+
+[[due]]
+id = "example-org"
+title = "example.org"
+kind = "domain"
+source = "rdap"
+registrar = "Example Registrar"
+renew = "yearly at example.org"
+dns = "Example DNS"
+
+[[due]]
+id = "noip-example"
+title = "example.ddns.net"
+kind = "ddns"
+confirmed = 2026-01-10
+url = "https://my.noip.com/dynamic-dns"
+
+[[due]]
+id = "example-token"
+title = "Example API token"
+kind = "token"
+date = 2027-03-01
+howto = "Make a new token, store it, delete the old one."
+
+[[due]]
+id = "warranty-example-disk"
+title = "Warranty: Example disk"
+kind = "warranty"
+date = 2028-05-31
+
+[[due]]
+id = "example-reminder"
+title = "Example reminder"
+kind = "reminder"
+date = 2026-06-01
+lead = [7, 0]
+
+[[due]]
+id = "example-info"
+title = "Example info"
+kind = "info"
+date = 2026-06-15
+
+[mam]
+points = 12345.0
+rate = 100.0
+epoch = 1
+updated = 2026-01-01T00:00:00Z
