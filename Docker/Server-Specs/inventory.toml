@@ -3,7 +3,7 @@
 #
 # Fields of an [[item]]:
 #   id, host, category, name   required; host = fastpi | beefy | tower | home | spare
-#   category   board | cpu | ram | disk | cooler | case | psu | hat | nic | plug | router | switch | ap | ups | accessory
+#   category   board | cpu | gpu | ram | disk | cooler | case | psu | hat | nic | plug | router | switch | ap | ups | accessory
 #   make, model, size (disk space), facts
 #   smart, smart_read   disks: health when last read (TOML date), no history
 #   purchased (TOML date), price (number, CHF), shop, warranty_end (TOML date or "none"), location   owner fields; empty = ✋ on the page
@@ -320,6 +320,42 @@ make = "Seasonic"
 model = "PRIME PX-1000 (SSR-1000PD)"
 facts = "removed 2026-11-15, suspected cause of tower's self power-offs"
 open = "check its warranty: RMA or dispose?"
+
+[[item]]
+id = "spare-xeon-board"
+host = "spare"
+category = "board"
+name = "Xeon box: mainboard"
+make = "Supermicro"
+model = "X10SRA-F (LGA2011-3, Intel C612, ATX)"
+facts = "single socket, 8 DIMM slots, 4 memory channels, IPMI; inactive, not in use"
+
+[[item]]
+id = "spare-xeon-cpu"
+host = "spare"
+category = "cpu"
+name = "Xeon box: CPU"
+make = "Intel"
+model = "Xeon E5-2673 v4 (SR2KE)"
+facts = "20 cores / 40 threads, 2.3 GHz, 50 MB cache, 135 W, AVX2, no AVX-512/AMX"
+
+[[item]]
+id = "spare-xeon-ram"
+host = "spare"
+category = "ram"
+name = "Xeon box: RAM 8x 32 GB"
+make = "Supermicro-equivalent"
+model = "MEM-DR432L-SL01-LR21 (DDR4-2133 LRDIMM, PC4-17000)"
+facts = "256 GB, all 8 slots, 4 channels: about 68 GB/s memory bandwidth"
+
+[[item]]
+id = "spare-xeon-gpu"
+host = "spare"
+category = "gpu"
+name = "Xeon box: graphics card"
+make = "EVGA"
+model = "GeForce RTX 3060 XC GAMING 12 GB (GDDR6)"
+facts = "12 GB graphics memory, 360 GB/s; local LLM candidate (notes: local-llm-coding)"
 
 # --- Plugs, network, power, accessories -----------------------------------------
 

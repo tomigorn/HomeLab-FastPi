@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "inventory.toml"
 DUE_DATES = HERE.parent / "Due-Dates" / "due-dates.toml"
 
-CATEGORIES = ("board", "cpu", "ram", "disk", "cooler", "case", "psu", "hat", "nic", "plug", "router", "switch", "ap", "ups", "accessory")
+CATEGORIES = ("board", "cpu", "gpu", "ram", "disk", "cooler", "case", "psu", "hat", "nic", "plug", "router", "switch", "ap", "ups", "accessory")
 EDGE = ("plug", "router", "switch", "ap", "ups", "accessory")
 TEXT = ("id", "host", "category", "name", "make", "model", "size", "facts", "smart", "shop", "location", "notes", "open")
 DATES = ("purchased", "smart_read")

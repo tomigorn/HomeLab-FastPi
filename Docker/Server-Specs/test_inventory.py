@@ -98,6 +98,11 @@ def test_refuses_unknown_category():
     raises(lambda: inv.load_inventory(SOURCE.replace('category = "board"', 'category = "toaster"')), "category")
 
 
+def test_gpu_is_a_part():
+    items = inv.load_inventory(SOURCE.replace('category = "board"', 'category = "gpu"'))
+    assert "| alpha | Mainboard | ACME Board X1 |" in inv.markdown(items, {}, dt.date(2026, 12, 4))
+
+
 def test_refuses_quoted_date():
     raises(lambda: inv.load_inventory(SOURCE.replace("purchased = 2025-01-31", 'purchased = "2025-01-31"')), "TOML date")
 
