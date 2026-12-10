@@ -1,7 +1,0 @@
-# The build only needs Cargo.* and src/
-.env
-.env.*
-target/
-bin/
-systemd/
-README.md
