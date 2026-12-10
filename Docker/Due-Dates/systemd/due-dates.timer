@@ -1,5 +1,5 @@
 [Unit]
-Description=Due dates every 10 minutes (file reads only)
+Description=Due dates every 10 minutes: fetched dates into the source, due-dates.json rebuilt (file reads only)
 Documentation=file:///home/pi/Projects/Docker/Due-Dates/README.md
 
 [Timer]
