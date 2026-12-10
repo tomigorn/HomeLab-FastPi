@@ -60,7 +60,7 @@ PATHS=(
     /etc/ssh /etc/sudoers.d /etc/sysctl.d /etc/iptables /etc/docker /etc/systemd/system /etc/fstab /etc/cron.d /etc/hosts
     /var/lib/security-scan
     /mnt/seagate-red/qbittorrent/config /mnt/seagate-red/sabnzbd/config /mnt/seagate-red/prowlarr/config
-    /home/pi/backups/tower-flash /var/lib/abr-bar
+    /home/pi/backups/tower-flash /var/lib/abr-bar /var/lib/due-dates
     "$V/crowdsec_crowdsec_config/_data" "$V/adguard_adguardhome-data/_data" "$V/docker_portainer_data/_data"
     "$V/mouse_mousehole/_data" "$V/mouse_port-updater-data/_data" "$V/mouse_gluetun-data/_data"
     "$V/monitoring__grafana_alertmanager_data/_data"
