@@ -4,15 +4,18 @@
 |---|---|
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
-| Due dates page: MAM points + No-IP + all due dates on one private page, set them there (new name and URL) | 📋 clarifying 2026-12-10 |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 
 ## Open questions
+
+- Due dates: the Prometheus domain alert text (`grafana/prometheus/rules/expiry.yml`) and two Grafana dashboard descriptions still say "set date in `Due-Dates/due-dates.toml`" (file gone). The spec kept alert rules untouched. Switch the wording to the due dates page? ([spec](specs/archive/due-dates-page.md))
 
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 
 ## By hand
 
+- ✋ Cloudflare: remove the public hostname `due-dates.holy-grail.ch` (Zero Trust → Tunnels → Public hostnames). Why: the page stays LAN/VPN only ([spec](specs/archive/due-dates-page.md)).
+- ✋ Due dates page: open https://due-dates.holy-grail.ch/ once, logged in as yourself, and check the page loads. Why: only your account may open it, the verifier used the canary (refused, as it should) ([spec](specs/archive/due-dates-page.md)).
 - ✋ Hardware inventory: fill in purchase date, price (CHF), shop, warranty end and location in `Docker/Server-Specs/inventory.toml`, plus the open models; the notes page `hardware-inventory` lists what is missing under "For the owner". Why: only receipts and shop accounts know it ([spec](specs/archive/hardware-inventory.md)).
 - ✋ Finamp on your phone: install Finamp, server `https://music.holy-grail.ch/jellyfin`, Quick Connect, approve the code in the browser at `https://music.holy-grail.ch/` (user menu → Quick Connect), download an album, play it in flight mode. Why: no script can run the real app ([spec](specs/navidrome-finamp.md), Navidrome README "Phone: Finamp").
 - ✋ SSO unlink block, item 2: sign in to Jellyfin once with Holy Grail in the browser and once with Quick Connect (TV or phone), both must still work. Why: the Traefik 403 rules sit next to the login routes ([spec](specs/archive/sso-unlink-block.md)).
@@ -21,6 +24,7 @@
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
+- ✅ Due dates page: one private file (`/var/lib/due-dates`) for all due dates + MAM points, page at due-dates.holy-grail.ch, the whole chain in Rust, MAM-Points merged in (2026-12-10, [spec](specs/archive/due-dates-page.md))
 - ✅ MAM points: Rust rewrite + web page to set the balance, `tomigorn` only, LAN/VPN (2026-12-10, [spec](specs/archive/mam-points-web.md))
 - ✅ Hardware inventory: public TOML + private serials, notes page, warranty check against due dates (2026-12-04, [spec](specs/archive/hardware-inventory.md))
 - ✅ Beefy-Waker: night-job wakes only when files wait: chapters 01:50, PGS 22:10 (installed, off until the PGS run is armed on beefy); count from beefy's `waiting-files`, unknown or stale wakes (2026-12-04, README "Night jobs wake")
