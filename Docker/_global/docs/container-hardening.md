@@ -67,15 +67,15 @@ linuxserver images: use their non-root mode (`user:` + `tmpfs: /run:uid=…,gid=
 | 65061 | tech-radar (Caddy, built AOE radar baked in) | | NET_BIND_SERVICE | ✅ |
 | 65062 | navidrome | | | ✅ |
 | 65063 | feishin (nginx, static web player) | | | ✅ |
-| 65064 | due-dates (caddy, read-only file server for due-dates.json) | | | ✅ |
+| 65064 | due-dates (Rust, scratch: page + `/due-dates.json`); group 65064 also writes `/var/lib/due-dates` (setgid, owner pi) | | | ✅ |
 | 65065 | wg-chores-demo (own group 65065; same image as wg-chores-app) | | | ✅ |
 | 65066 | navod (Caddy, static site + read-only tutorial folders) | | NET_BIND_SERVICE | ✅ |
-| 65067 | mam-points (Rust, scratch); group 65067 also writes `/var/lib/mam-points` (setgid, owner pi) | | | ✅ |
+| 65067 | free (was mam-points, merged into due-dates 2026-12-10) | | | |
 | 1101:1100 | sabnzbd, qbittorrent (lsio non-root) | | | |
 | 70 | authentik-postgresql | | | |
 | 65532 | cloudflared (image default) | | | |
 
-Shared groups: `1100` = sambashare (media library, no sudo/docker), `65037` = wg-chores (prod) data, `65046` = writers of `/var/lib/node-exporter/textfile`, `65028` = Portainer socket bridge, `65067` = mam-points state (container + host CLI).
+Shared groups: `1100` = sambashare (media library, no sudo/docker), `65037` = wg-chores (prod) data, `65046` = writers of `/var/lib/node-exporter/textfile`, `65028` = Portainer socket bridge, `65064` = due dates source (container + host CLI and timers).
 Free: 65013 (was autoheal-nzb), 65029, 65031, 65068-65069 (CVE feeds removed 2026-11-22), 65070+.
 
 ## Root by design (cap_drop ALL + minimal caps + no-new-privileges)
