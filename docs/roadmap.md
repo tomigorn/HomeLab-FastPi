@@ -4,6 +4,7 @@
 |---|---|
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
+| Due dates page: MAM points + No-IP + all due dates on one private page, set them there (new name and URL) | 📋 clarifying 2026-12-10 |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 
 ## Open questions
@@ -20,6 +21,7 @@
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
+- ✅ MAM points: Rust rewrite + web page to set the balance, `tomigorn` only, LAN/VPN (2026-12-10, [spec](specs/archive/mam-points-web.md))
 - ✅ Hardware inventory: public TOML + private serials, notes page, warranty check against due dates (2026-12-04, [spec](specs/archive/hardware-inventory.md))
 - ✅ Beefy-Waker: night-job wakes only when files wait: chapters 01:50, PGS 22:10 (installed, off until the PGS run is armed on beefy); count from beefy's `waiting-files`, unknown or stale wakes (2026-12-04, README "Night jobs wake")
 - ✅ Friend pages: wait, error, login and ban pages (U6–U10), Tower-Waker 2.2.0 live (2026-12-03, post-update check matches the `v<VERSION>` footer)
