@@ -20,8 +20,8 @@ Every part shows make + model, plus speed where it applies (`Make Model · speed
 | `collect.py` | reads the hardware into `data/specs.json` (gitignored); tower is seeded from notes in `notes_tower` (make, model, speeds) while asleep |
 | `parts.json` | parts no tool can read (case, cooler, HAT, power), per machine, each `{part, make, model, at}`; `at` (fastpi: `cooler`, `hat`, `case`, `power`) puts a label on the drawing, without `at` only the spec list. Edit, then `python3 render.py` |
 | `render.py`, `drawings.py` | builds `www/index.html` (gitignored) with inline SVG |
-| `inventory.toml`, `inventory.py` | hardware inventory (below) |
-| `test_collect.py`, `test_render.py`, `test_inventory.py` | `python3 test_*.py` |
+| `inventory.toml`, `inventory/` | hardware inventory (below); `inventory/` is the Rust tool, installed as `/usr/local/bin/inventory` |
+| `test_collect.py`, `test_render.py` | `python3 test_*.py`; inventory: `docker build inventory` (cargo test gates the build) |
 | `docker-compose.yaml`, `Caddyfile` | the static server |
 | `../Traefik/traefik/dynamic/server-specs.yml` | route: TLS, rate limit, headers with strict CSP (no scripts) |
 
@@ -33,14 +33,15 @@ Every device with purchase data, as a private notes page (`notes.holy-grail.ch/h
 |---|---|
 | `inventory.toml` | public: model, size, SMART when last read, purchase date, price (CHF), shop, warranty end, location; fields in the file header. **No serials or MACs**: the loader refuses them |
 | `~/notes/data/hardware-serials.toml` | private notes repo: `[<id>]` with `serial`, `mac` |
-| Page | `Notes/gen-pages.sh` runs `inventory.py md --serials …` on every notes build; empty owner fields show ✋ and a "For the owner" list |
-| Warranty | a dated `warranty_end` needs `warranty-<id>` in `../Due-Dates/due-dates.toml` |
+| Page | `Notes/gen-pages.sh` runs `inventory md --serials …` on every notes build; empty owner fields show ✋ and a "For the owner" list |
+| Warranty | a dated `warranty_end` needs `warranty-<id>` in the due dates source (`/var/lib/due-dates/due-dates.toml`, `DUE_DATES_TOML`; add it with `due-dates edit`) |
 
 | Command | What |
 |---|---|
-| `python3 inventory.py md [--serials FILE]` | prints the page |
-| `python3 inventory.py check` | validates, compares the warranties with due-dates.toml |
-| `python3 inventory.py due` | prints the missing `[[due]]` blocks to paste |
+| `inventory md [--serials FILE]` | prints the page |
+| `inventory check` | validates, compares the warranties with the due dates source |
+| `inventory due` | prints the missing `[[due]]` blocks to paste (`due-dates edit`) |
+| `docker build --target bin --output type=local,dest=inventory/bin inventory && sudo install -m 0755 inventory/bin/inventory /usr/local/bin/` | install after a change (env `INVENTORY_TOML`, default this folder's `inventory.toml`) |
 | `~/Projects/Docker/Notes/build.sh` | publishes an edit now (the notes build watches only `~/notes/docs`) |
 
 ## Wiring

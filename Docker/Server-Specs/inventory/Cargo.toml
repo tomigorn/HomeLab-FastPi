@@ -1,0 +1,20 @@
+[package]
+name = "inventory"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"
