@@ -15,7 +15,7 @@
 | `migrate-rollback-tags.sh` | one-shot: old `<repo>:rollback-*` tags -> `rollback.invalid/` (tags only). Test: `./test_migrate_rollback_tags.sh` |
 | `oob-alert.sh` | Telegram alert that bypasses the edge; `--check` proves the path without sending (batch start), `--test` sends a 🧪 message (to `TEST_CHAT_ID` in `oob-alert.env` if set, else the alert chat). Test: `./test_oob_alert.sh` |
 | `maintenance-silence.sh on [hours] [reason] \| off \| status` | Alertmanager silence for batch/upgrade work (crash loops, container down/unhealthy, file changes, reboots, own SSH logins), default 4 h, max 24 h; only touches its own silences. Test: `./test_maintenance_silence.sh` |
-| `subscription-alerts.py` | Telegram warnings for the due dates (`../Due-Dates`), see below |
+| `subscription-alerts/` | Rust, Telegram warnings for the due dates (`../Due-Dates`), see below |
 | `notify.sh` | how a script reaches the owner: `notify.sh action <html>` = Telegram now (`oob-alert.sh`), `notify.sh digest <source> <text>` = note in the 19:00 daily digest (`/var/lib/node-exporter/textfile/digest_notes.prom`, kept 48 h; a unit with `ProtectSystem=strict` needs `ReadWritePaths=/var/lib/node-exporter/textfile`). Policy: `Docker/grafana/README.md` "Routing policy". Completion: `completions/notify.{bash,fish}`. Test: `./test_notify.sh` |
 | `customization_check_exporter.py` | runs `post-update-check.sh all` and counts `port_updater` reattaches every 2 h, publishes to Prometheus, see below |
 | `ctest.sh` | throwaway test container that cannot change anything, see below |
@@ -101,15 +101,16 @@ When one project pulls a newer image under a tag others use too (`caddy:alpine`,
 ## subscription-alerts
 | | |
 |---|---|
-| What | `subscription-alerts.py`: reads `/var/lib/due-dates/due-dates.json` (`../Due-Dates`: subscriptions, domains, No-IP, tokens, reminders), items with `alert = "telegram"`: the yellow stage is a note in the 19:00 daily digest (`notify.sh digest`), orange, red and expired go to Telegram via `oob-alert.sh`. `lifetime = true` never alerts. Domains get the registrar how-to, No-IP the confirm how-to, others their `howto` |
+| What | `/usr/local/bin/subscription-alerts` (Rust, `subscription-alerts/`): reads `/var/lib/due-dates/due-dates.json` (`../Due-Dates`: subscriptions, domains, No-IP, tokens, reminders), items with `alert = "telegram"`: the yellow stage is a note in the 19:00 daily digest (`notify.sh digest`), orange, red and expired go to Telegram via `oob-alert.sh`. `lifetime = true` never alerts. Domains get the registrar how-to, No-IP the confirm how-to, others their `howto` |
 | Stages | from the item's `lead` days: default 🟡 ≤ 30 days left (digest note only), 🟠 ≤ 7 days, 🔴 on the end date, 🔴 the day after ("expired yesterday"); No-IP 5 / 3 / 1 / 0; `kind = "reminder"` says "due". Same colours as the Seerr bar. Items on the same date and stage share one message |
 | Once | each stage once per (title, date) in `/var/lib/subscription-alerts/state.json`. Renewal = change the date: the new date starts fresh, the old date's warnings are dropped. First run late (e.g. 23 days left) sends only the current stage. A failed send is retried at the next run |
 | When | `subscription-alerts.timer` daily 05:37 Europe/Zurich (low-power hours, outside the DST hour and the nightly jobs), 5 min after boot, catch-up if missed. fastpi only, never asks beefy |
 | List age | the list's `generated` time; older than 7 days (due-dates build failing): logged and said in the message details. The old `/var/lib/subscription-alerts/limits.toml` cache is no longer read |
-| Install | `sudo install -m 0644 ../systemd/subscription-alerts.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now subscription-alerts.timer` |
-| By hand | `systemctl start subscription-alerts.service` then `journalctl -u subscription-alerts -n 5`; `scripts/subscription-alerts.py --test` sends one 🧪 test message |
-| Renew | change the date in `Docker/Due-Dates/due-dates.toml` and commit (list rebuilt within 10 min; to force: `systemctl start due-dates.service subscription-alerts.service`) |
-| Test | `python3 scripts/test_subscription_alerts.py` |
+| Install | `docker build --target bin --output type=local,dest=bin subscription-alerts && sudo install -m 0755 bin/subscription-alerts /usr/local/bin/`; `sudo install -m 0644 ../systemd/subscription-alerts.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now subscription-alerts.timer` |
+| Env | `DUE_DATES_JSON` (default `/var/lib/due-dates/due-dates.json`), `STATE_DIRECTORY`, `SUBSCRIPTION_ALERTS_OOB`, `SUBSCRIPTION_ALERTS_NOTIFY` (defaults: `oob-alert.sh`, `notify.sh` here) |
+| By hand | `systemctl start subscription-alerts.service` then `journalctl -u subscription-alerts -n 5`; `subscription-alerts --test` sends one 🧪 test message |
+| Renew | set the date on the [due dates page](https://due-dates.holy-grail.ch/) or `due-dates set <id> <date>` (warnings follow within 10 min; to force: `systemctl start due-dates.service subscription-alerts.service`) |
+| Test | `docker build subscription-alerts` (cargo test gates the build); local: `cargo test` in `subscription-alerts/` |
 
 ## ctest
 | | |
@@ -124,7 +125,7 @@ When one project pulls a newer image under a tag others use too (`caddy:alpine`,
 | Test | `./test_ctest.sh` (fake docker) |
 
 ## mam-points
-Moved to its own project: [`../../MAM-Points/README.md`](../../MAM-Points/README.md).
+Now `due-dates mam …`: [`../../Due-Dates/README.md`](../../Due-Dates/README.md).
 
 ## repo-drift
 `repo_drift.py` lists what was changed live but not in the repo (or the reverse). Same file on fastpi and beefy (beefy repo: `Docker/_global/scripts/`): keep them identical. Never fixes anything.
