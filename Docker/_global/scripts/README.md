@@ -17,7 +17,6 @@
 | `maintenance-silence.sh on [hours] [reason] \| off \| status` | Alertmanager silence for batch/upgrade work (crash loops, container down/unhealthy, file changes, reboots, own SSH logins), default 4 h, max 24 h; only touches its own silences. Test: `./test_maintenance_silence.sh` |
 | `subscription-alerts.py` | Telegram warnings for the due dates (`../Due-Dates`), see below |
 | `notify.sh` | how a script reaches the owner: `notify.sh action <html>` = Telegram now (`oob-alert.sh`), `notify.sh digest <source> <text>` = note in the 19:00 daily digest (`/var/lib/node-exporter/textfile/digest_notes.prom`, kept 48 h; a unit with `ProtectSystem=strict` needs `ReadWritePaths=/var/lib/node-exporter/textfile`). Policy: `Docker/grafana/README.md` "Routing policy". Completion: `completions/notify.{bash,fish}`. Test: `./test_notify.sh` |
-| `mam-points.py` | MyAnonamouse bonus-points estimator + Telegram warnings, see below |
 | `customization_check_exporter.py` | runs `post-update-check.sh all` and counts `port_updater` reattaches every 2 h, publishes to Prometheus, see below |
 | `ctest.sh` | throwaway test container that cannot change anything, see below |
 | `policy_check.py` | container rules as a check over every compose project, exceptions in `../policy-exceptions.toml`, see below |
@@ -125,20 +124,7 @@ When one project pulls a newer image under a tag others use too (`caddy:alpine`,
 | Test | `./test_ctest.sh` (fake docker) |
 
 ## mam-points
-| | |
-|---|---|
-| What | `mam-points.py` (CLI `mam-points` → `~/.local/bin`): estimates the MyAnonamouse bonus points from the last known balance + rate. **No call to MAM** (its rules forbid automating unlisted endpoints) |
-| Estimate | `min(99999, points + rate × hours since update)` |
-| Commands | `mam-points status` · `set 51655 [--rate 309.9]` (current balance) · `spent 25000` · `reset` (= set 0) · `rate 309.9` (new points/hour) · `check [--preview]` (timer; `--preview` sends one sample 🟡 with made-up points) |
-| Epoch | `set`, `spent`, `reset`, `rate` each start a new epoch; a new balance below 90,000 ends the daily alerts (`rate` keeps the balance, so they go on) |
-| Alerts | 🟡 estimate ≥ 90,000 (days until the cap), 🔴 ≥ 99,999 (points wasted), **every day** until a new epoch, at most one per day (Zurich date, `last_alert` in the state). Both reached: only 🔴. Each message ends with `mam-points set <balance> --rate <points/hour>`. A failed send retries on the next run |
-| Input | balance 0–99,999, spent > 0 and ≤ estimate, rate > 0; `51,655` accepted |
-| State | `/var/lib/mam-points/state.json` (owned by `pi`, created by the unit's `StateDirectory`) |
-| When | `mam-points.timer` daily 05:43 Europe/Zurich (low-power hours, outside the DST hour and the nightly jobs), catch-up if missed |
-| Metrics | `/var/lib/node-exporter/textfile/mam_points.prom`: `mam_points_estimated` (at the last write), `mam_points_rate_per_hour`, `mam_points_last_update_timestamp_seconds`. Estimate in Grafana: `last + rate × (time() - ts)/3600`, needs the raw balance, which is only in the state file |
-| Install | `sudo install -d -o pi -g pi /var/lib/mam-points && ln -sf $PWD/mam-points.py ~/.local/bin/mam-points && sudo install -m 0644 ../systemd/mam-points.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now mam-points.timer` |
-| By hand | `systemctl start mam-points.service` then `journalctl -u mam-points -n 5` |
-| Test | `python3 scripts/test_mam_points.py` |
+Moved to its own project: [`../../MAM-Points/README.md`](../../MAM-Points/README.md).
 
 ## repo-drift
 `repo_drift.py` lists what was changed live but not in the repo (or the reverse). Same file on fastpi and beefy (beefy repo: `Docker/_global/scripts/`): keep them identical. Never fixes anything.

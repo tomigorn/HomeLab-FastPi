@@ -319,6 +319,13 @@ Token routers: `traefik.lt-token-routers` (Traefik).
 |---|---|---|---|---|
 | Read-only file server for `due-dates.json` (built by `due-dates.timer` into `/var/lib/due-dates`), only that path, LAN/VPN route | `Caddyfile`, Traefik `dynamic/due-dates.yml` | `docker compose up -d --force-recreate` | `due.caddyfile`: caddy validate → Valid configuration; `due.json`: `/due-dates.json` → 200 + items | caddy directive changes (auto-updated) |
 
+## MAM-Points
+
+| Customization | Where | Reapply | Verify | Update can break |
+|---|---|---|---|---|
+| Page only for `tomigorn`, only from Traefik (`MAM_POINTS_ALLOW=172.24.255.3`), POST only with own Origin; LAN/VPN route + Authentik app bound to that user | `.env`, Traefik `dynamic/mam-points.yml`, `Authentik/scripts/provision-mam-points-sso.py` | `docker compose up -d`; provisioning script | `mam.local-networks`: outside source → 403; `mam.forged-header`: header from another container → 403 | Traefik IP change (pinned 172.24.255.3) |
+| State folder shared with the host CLI/timer: `/var/lib/mam-points` = `pi:65067` 2775 (setgid), unit without `StateDirectory` | host, `systemd/mam-points.service` | `sudo chgrp 65067 /var/lib/mam-points && sudo chmod 2775 /var/lib/mam-points` | `mam.state-dir`: → `pi:65067 2775`; `mam.health` | a `StateDirectory=` in the unit (chowns back to `pi:pi`) |
+
 ## Navidrome
 
 | Customization | Where | Reapply | Verify | Update can break |
