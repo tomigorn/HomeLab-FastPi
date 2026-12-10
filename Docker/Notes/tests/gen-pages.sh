@@ -104,7 +104,7 @@ check "open q: reminder decision" "$q" "renew on Black Friday"
 check "open q: reminder done rows left out" "$q" "Old thing" absent
 
 check "due dates page" "$c/due-dates.md" "| 2028-02-19 |"
-check "due dates page names its source" "$c/due-dates.md" "Due-Dates/due-dates.toml"
+check "due dates page names its source" "$c/due-dates.md" "due-dates.holy-grail.ch"
 
 check "inventory page" "$n/docs/hardware-inventory.md" "^# Hardware inventory"
 check "inventory page joins the private serials" "$n/docs/hardware-inventory.md" "TEST-SERIAL-1"
@@ -116,5 +116,6 @@ ROADMAP_REPOS="alpha=$tmp/repo-a beta=$tmp/repo-b" "$GEN" "$n"
 
 DUE_DATES_JSON="$tmp/missing.json" ROADMAP_REPOS="alpha=$tmp/repo-a beta=$tmp/repo-b" "$GEN" "$n"
 check "due dates page without the list" "$c/due-dates.md" "not generated yet"
+check "due dates fallback names the page" "$c/due-dates.md" "due-dates.holy-grail.ch"
 
 [ "$fails" = 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

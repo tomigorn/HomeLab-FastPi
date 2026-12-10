@@ -8,8 +8,8 @@ Usage: gen-pages.sh NOTES_DIR
 Writes docs/recent.md, docs/hardware-inventory.md and, under docs/claude/: batches/index.md, reports/index.md, roadmaps/*.md, open-questions.md, due-dates.md.
 A page is replaced only when its content changes. Run by build.sh before the MkDocs build.
 ROADMAP_REPOS: space-separated name=path list; each repo's docs/roadmap.md or docs/working/roadmap.md is copied.
-DUE_DATES_JSON: the Due-Dates list (default /var/lib/due-dates/due-dates.json), rendered by Docker/Due-Dates/due_dates.py md.
-Hardware inventory: Docker/Server-Specs/inventory.py md, joined with NOTES_DIR/data/hardware-serials.toml (private) when it exists.
+DUE_DATES_JSON: the Due-Dates list (default /var/lib/due-dates/due-dates.json), rendered by `due-dates md` (Docker/Due-Dates).
+Hardware inventory: `inventory md` (Docker/Server-Specs), joined with NOTES_DIR/data/hardware-serials.toml (private) when it exists.
 EOF
 }
 case "${1:-}" in -h|--help|'') usage; [ -n "${1:-}" ]; exit ;; esac
@@ -17,8 +17,8 @@ case "${1:-}" in -h|--help|'') usage; [ -n "${1:-}" ]; exit ;; esac
 notes=$1; docs="$notes/docs"; c="$docs/claude"
 ROADMAP_REPOS=${ROADMAP_REPOS:-"claude-config=$HOME/development/private/claude-config fastpi=$HOME/Projects landingpage=$HOME/landingpage tower=$HOME/HomeLab-Unraid-Tower"}
 DUE_DATES_JSON=${DUE_DATES_JSON:-/var/lib/due-dates/due-dates.json}
-DUE_DATES_PY="$(cd "$(dirname "$0")/../Due-Dates" && pwd)/due_dates.py"
-INVENTORY_PY="$(cd "$(dirname "$0")/../Server-Specs" && pwd)/inventory.py"
+DUE_DATES_BIN=${DUE_DATES_BIN:-/usr/local/bin/due-dates}
+INVENTORY_BIN=${INVENTORY_BIN:-/usr/local/bin/inventory}
 replace_if_changed() { if cmp -s "$1" "$2"; then rm -f "$1"; else mv "$1" "$2"; fi; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$c/batches" "$c/reports" "$c/roadmaps"
@@ -82,14 +82,14 @@ latest=$(ls -r "$c"/reports/20*.md 2>/dev/null | head -1 || true)
   fi; } > "$tmp/open.md"
 replace_if_changed "$tmp/open.md" "$c/open-questions.md"
 
-# Due dates: the Due-Dates list as a table (dates are entered once, in Docker/Due-Dates/due-dates.toml).
-if ! python3 -I "$DUE_DATES_PY" md "$DUE_DATES_JSON" > "$tmp/due.md" 2>/dev/null; then
-  printf '# Due dates\n\nThe list is not generated yet (`due-dates.timer` on fastpi, source `Docker/Due-Dates/due-dates.toml`).\n' > "$tmp/due.md"
+# Due dates: the Due-Dates list as a table (dates are set on https://due-dates.holy-grail.ch/).
+if ! "$DUE_DATES_BIN" md "$DUE_DATES_JSON" > "$tmp/due.md" 2>/dev/null; then
+  printf '# Due dates\n\nThe list is not generated yet (`due-dates.timer` on fastpi; dates on https://due-dates.holy-grail.ch/).\n' > "$tmp/due.md"
 fi
 replace_if_changed "$tmp/due.md" "$c/due-dates.md"
 
 # Hardware inventory: public inventory.toml joined with the private serials file.
-if ! python3 -I "$INVENTORY_PY" md --serials "$notes/data/hardware-serials.toml" > "$tmp/inventory.md" 2> "$tmp/inventory.err"; then
-  printf '# Hardware inventory\n\nNot generated: `Docker/Server-Specs/inventory.py md` failed: %s\n' "$(head -1 "$tmp/inventory.err")" > "$tmp/inventory.md"
+if ! "$INVENTORY_BIN" md --serials "$notes/data/hardware-serials.toml" > "$tmp/inventory.md" 2> "$tmp/inventory.err"; then
+  printf '# Hardware inventory\n\nNot generated: `inventory md` (Docker/Server-Specs) failed: %s\n' "$(head -1 "$tmp/inventory.err")" > "$tmp/inventory.md"
 fi
 replace_if_changed "$tmp/inventory.md" "$docs/hardware-inventory.md"
