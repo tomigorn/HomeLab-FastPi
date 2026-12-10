@@ -1,0 +1,7 @@
+# The build only needs Cargo.* and src/
+target/
+bin/
+systemd/
+__pycache__/
+*.py
+README.md

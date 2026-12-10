@@ -225,7 +225,7 @@ Rules `prometheus/rules/expiry.yml`, `prometheus/rules/disk-health.yml`, tests `
 
 | Job | Runs | Writes | Source |
 |---|---|---|---|
-| `status-exporter-daily.timer` (pi) | 05:50 Europe/Zurich, `Persistent` | `status_certs.prom`, `status_domains.prom` | TLS handshake with Traefik `127.0.0.1:443` (SNI) for every hostname routed with a `certResolver` in `Traefik/traefik/dynamic`; RDAP for the domains in `Due-Dates/due-dates.toml`; DDNS names resolved and compared with the WAN address (`1.1.1.1/cdn-cgi/trace`) |
+| `status-exporter-daily.timer` (pi) | 05:50 Europe/Zurich, `Persistent` | `status_certs.prom`, `status_domains.prom` | TLS handshake with Traefik `127.0.0.1:443` (SNI) for every hostname routed with a `certResolver` in `Traefik/traefik/dynamic`; RDAP for the domains in the due dates source (`/var/lib/due-dates/due-dates.toml`, `DUE_DATES_TOML`); DDNS names resolved and compared with the WAN address (`1.1.1.1/cdn-cgi/trace`) |
 | `status-exporter.timer` (pi) | every 5 min, file reads only | `status_subscriptions.prom`, `status_indexers_fastpi.prom` | `/var/lib/due-dates/due-dates.json` (`../Due-Dates`: subscriptions incl. MAM VIP, domains with a date set by hand, No-IP); `/var/lib/abr-bar/usage.json` |
 | `smart-exporter.timer` (root) | every 30 min | `smart_fastpi.prom` | `smartctl -n standby -j -a` per disk: a parked disk is skipped, never woken; its last values stay (`smart_standby 1`). Disks named by mountpoint (`/` = `system`) |
 | beefy `smart-exporter.timer` / `media-metrics.timer` | 30 / 5 min while awake | `smart_beefy.prom`, `beefy_media.prom` | verbatim copy of `smart_exporter.py`; `Movie-Downloads/scripts/media-metrics.py`; pulled by `beefy-idle-pull.sh`, kept while beefy sleeps |
@@ -242,9 +242,9 @@ fastpi's two USB disks (`seagate-black` Expansion `0bc2:231a`, `seagate-red` One
 | fastpi | `seagate-red` | Seagate One Touch USB (`0bc2:ab53`): same |
 
 - A TLS handshake runs no Traefik middleware: wake-gated routes (Jellyfin, Seerr, Nextcloud) are checked without waking beefy/tower. Traefik's own `traefik_tls_certs_not_after` lists every cert in the ACME store, including ones no router uses any more; the alerts use only the served certs.
-- `.ch` RDAP (rdap.nic.ch) has no end date: `source="anniversary"` = next registration anniversary. holy-grail.ch has its paid end date in `Due-Dates/due-dates.toml` (`date`, `source="manual"`; GoDaddy, renewed yearly; Cloudflare only does the DNS): a set date warns through `subscription-alerts.py` (Telegram) and shows with the subscriptions, `DomainExpiringSoon` covers only domains without one. After each renewal update `date`. The domain and No-IP list for these checks is `Due-Dates/due-dates.toml` (`kind = "domain"` / `"ddns"`).
-- No-IP free hostnames (`lang-tool.ddns.net`, `wg-aemtli.ddns.net`) need a confirm every 30 days (mail ~7 days before; unconfirmed = deleted). `confirmed = <date>` on their `kind = "ddns"` entries in `Due-Dates/due-dates.toml` gives the end date (+30 days): Telegram via `subscription-alerts.py` at 5, 3 and 1 days left, on the deadline day (05:37 run, No-IP deletes the hostname that day) and the day after ("deadline passed: re-create the hostname"), dashboard/digest show it as `kind="No-IP hostname"`. After confirming set the new date (or tell Claude "No-IP confirmed"). `DdnsHostnameNotResolving` stays as backstop.
-- Subscriptions and other dates (`../Due-Dates`): no rule, `subscription-alerts.py` sends the Telegram warnings; the dashboard and digest show days left.
+- `.ch` RDAP (rdap.nic.ch) has no end date: `source="anniversary"` = next registration anniversary. holy-grail.ch has its paid end date in the due dates source (`date`, `source="manual"`; GoDaddy, renewed yearly; Cloudflare only does the DNS): a set date warns through `subscription-alerts` (Telegram) and shows with the subscriptions, `DomainExpiringSoon` covers only domains without one. After each renewal update `date`. The domain and No-IP list for these checks is the due dates source (`kind = "domain"` / `"ddns"`, `../Due-Dates`).
+- No-IP free hostnames (`lang-tool.ddns.net`, `wg-aemtli.ddns.net`) need a confirm every 30 days (mail ~7 days before; unconfirmed = deleted). `confirmed = <date>` on their `kind = "ddns"` entries in the due dates source gives the end date (+30 days): Telegram via `subscription-alerts` at 5, 3 and 1 days left, on the deadline day (05:37 run, No-IP deletes the hostname that day) and the day after ("deadline passed: re-create the hostname"), dashboard/digest show it as `kind="No-IP hostname"`. After confirming press "Confirmed today" on the [due dates page](https://due-dates.holy-grail.ch/) (or tell Claude "No-IP confirmed"). `DdnsHostnameNotResolving` stays as backstop.
+- Subscriptions and other dates (`../Due-Dates`): no rule, `subscription-alerts` sends the Telegram warnings; the dashboard and digest show days left.
 
 | Alert | Fires when | Severity |
 |---|---|---|
@@ -266,7 +266,8 @@ fastpi's two USB disks (`seagate-black` Expansion `0bc2:231a`, `seagate-red` One
 ```bash
 ../_global/install-root-scripts.sh   # smart_exporter.py runs as root from /usr/local/libexec/fastpi
 sudo install -m 0644 status-exporter/systemd/status-exporter*.{service,timer} smart-exporter/systemd/smart-exporter.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now status-exporter.timer status-exporter-daily.timer smart-exporter.timer
-python3 status-exporter/test_status_exporter.py && python3 smart-exporter/test_smart_exporter.py
+docker build --target bin --output type=local,dest=status-exporter/bin status-exporter && sudo install -m 0755 status-exporter/bin/status-exporter /usr/local/bin/   # cargo test gates the build
+python3 smart-exporter/test_smart_exporter.py
 sudo systemctl start status-exporter-daily.service && cat /var/lib/node-exporter/textfile/status_domains.prom
 ```
 
@@ -369,7 +370,7 @@ Audit 2026-11-30 (owner: too many and too long messages). Counts: 7 days to 2026
 | queue-watchdog (beefy) | indexers disabled after failures (1337x flapping) | 20 (13 sent, 7 held) | no, the app re-enables it | digest; Telegram once when still disabled after 24 h |
 | queue-watchdog (beefy) | download blocked in the queue | 27 (4 sent, 23 held: 22 Bleach episodes for 07:00) | yes | Telegram, one message per app and run (first 3 titles, count, link) |
 | queue-watchdog (beefy) | check by hand (guard), removal failed | 0 | yes | Telegram, unchanged |
-| `oob-alert.sh` callers fastpi (auto-update/rebuild rollback failed, Authentik lockout/session-ttl apply failed, netns-watch gave up, mam-points cap, subscription orange/red, restore-test failure, container-exporter fallback) | emergencies | 0 in the journal | yes | Telegram direct, unchanged |
+| `oob-alert.sh` callers fastpi (auto-update/rebuild rollback failed, Authentik lockout/session-ttl apply failed, netns-watch gave up, MAM points cap (`due-dates mam check`), subscription orange/red, restore-test failure, container-exporter fallback) | emergencies | 0 in the journal | yes | Telegram direct, unchanged |
 | `oob-alert.sh` callers beefy (abs-key-rotate, Seerr/FlareSolverr rebuild, beefy-backup/restore-test failure) | emergencies | 0 | yes | Telegram direct, unchanged |
 | beefy `delete-early.py` | owner copy of a user's early delete | 0 | no | Telegram (unchanged, rare) |
 | Radarr, Sonarr, Prowlarr, Seerr, Jellyfin | – | 0 | – | no Telegram connection (Seerr: webhook only, Jellyfin Webhooks plugin: none configured) |
