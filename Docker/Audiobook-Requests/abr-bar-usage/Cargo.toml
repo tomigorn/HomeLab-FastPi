@@ -1,0 +1,23 @@
+[package]
+name = "abr-bar-usage"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
+rustix = { version = "1", features = ["fs"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
+ureq = { version = "3", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"

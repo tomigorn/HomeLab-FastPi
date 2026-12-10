@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { load, NAVBAR, tick, hintOf } from "./fixture.mjs";
 
 const TB = 1024 ** 4, GB = 1024 ** 3;
-// Texts as scripts/abr_bar_usage.py writes them.
+// Texts as abr-bar-usage writes them.
 const LIB = { name: "Library", id: "library", total: 1.8 * TB, used: 377 * GB, free: 1.4 * TB, pct: 21.9, level: "ok", yellow: 70, red: 80,
   label: { en: "Library", de: "Bibliothek" }, sub: { en: "books in Audiobookshelf", de: "Bücher in Audiobookshelf" },
   hint: { en: "Audiobookshelf library. From 70 % plan more space, from 80 % new books may soon not fit. Nothing is deleted automatically.",
