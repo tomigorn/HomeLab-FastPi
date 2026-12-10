@@ -1,7 +1,30 @@
-# Due dates list for beefy's Seerr bar - https://due-dates.holy-grail.ch/due-dates.json (Docker/Due-Dates).
-# LAN/VPN only (local-networks@file), no public DNS record. No Holy Grail login: a machine reads it, read-only, and it holds only what the public repo holds.
+# Due dates page - https://due-dates.holy-grail.ch (Docker/Due-Dates): every due date and the MAM points, dates set on the page. No calls to MAM.
+# LAN/VPN only (local-networks@file, no public DNS record), Holy Grail login; Authentik app "Due dates" is bound to the user tomigorn only (Docker/Authentik/scripts/provision-due-dates-sso.py).
+# The service itself also accepts only that X-authentik-username, only from Traefik's 172.24.255.3, and POSTs only with Origin = this host.
+# /due-dates.json: LAN/VPN without login, read-only (beefy's Seerr bar reads it by name with SNI).
 http:
   routers:
+    # Authentik outpost callback path: no middlewares, higher priority (see bazarr.yml).
+    due-dates-outpost:
+      rule: "Host(`due-dates.holy-grail.ch`) && PathPrefix(`/outpost.goauthentik.io/`)"
+      entryPoints: ["websecure"]
+      priority: 10
+      service: authentik@file
+      tls:
+        certResolver: cloudflare
+
+    due-dates-json:
+      rule: "Host(`due-dates.holy-grail.ch`) && Path(`/due-dates.json`) && (Method(`GET`) || Method(`HEAD`))"
+      entryPoints: ["websecure"]
+      priority: 5
+      service: due-dates
+      middlewares:
+        - local-networks@file
+        - default-rate-limit@file
+        - due-dates-json-headers
+      tls:
+        certResolver: cloudflare
+
     due-dates:
       rule: "Host(`due-dates.holy-grail.ch`)"
       entryPoints: ["websecure"]
@@ -9,6 +32,7 @@ http:
       service: due-dates
       middlewares:
         - local-networks@file
+        - authentik@file
         - default-rate-limit@file
         - due-dates-secure-headers
       tls:
@@ -16,6 +40,19 @@ http:
 
   middlewares:
     due-dates-secure-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        contentTypeNosniff: true
+        referrerPolicy: "no-referrer"
+        frameDeny: true
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        contentSecurityPolicy: "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        customResponseHeaders:
+          Server: ""
+          X-Robots-Tag: "noindex, nofollow"
+    due-dates-json-headers:
       headers:
         stsSeconds: 31536000
         stsIncludeSubdomains: true
@@ -31,5 +68,5 @@ http:
     due-dates:
       loadBalancer:
         servers:
-          - url: "http://due-dates:80"
+          - url: "http://due-dates:8080"
         passHostHeader: true
