@@ -10,7 +10,7 @@ User=pi
 Group=pi
 StateDirectory=subscription-alerts
 Environment=HOME=/home/pi
-ExecStart=/usr/bin/python3 /home/pi/Projects/Docker/_global/scripts/subscription-alerts.py
+ExecStart=/usr/local/bin/subscription-alerts
 TimeoutStartSec=120
 Nice=10
 NoNewPrivileges=true
