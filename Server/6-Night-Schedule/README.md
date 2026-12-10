@@ -49,7 +49,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | Sun 05:30 | `image-cleanup` | unused images after 14 d, newest rollback tag per repo and project kept, build cache capped at 5GB disk space (`Docker/_global/UPDATE-RUNBOOK.md`) |
 | 05:32 / 05:44 / 05:46 | cron daily / weekly / monthly | `/etc/crontab` |
 | 05:37 | `subscription-alerts` | Telegram warnings for the due dates (`Docker/Due-Dates`) |
-| 05:43 | `mam-points` | `Docker/_global/scripts/README.md` |
+| 05:43 | `due-dates-mam` | `Docker/Due-Dates/README.md` |
 | 05:50 | `status-exporter-daily` | certs, domains (`Docker/grafana`) |
 
 Pollers (every few minutes, any time): `security-access`, `security-av-hits`, `beefy-idle-pull`, `beefy-night-downloads-poll`, `beefy-night-jobs-poll`, `status-exporter`, `smart-exporter` (30 min, never wakes a parked disk), `crowdsec-exporter`, `abr-bar-usage` (1 min), `due-dates` (10 min, file reads only), `avatar-sync` (only while a pick is pending), `tower-flash-backup` (user, hourly).
