@@ -1,5 +1,5 @@
 # Hardware inventory of the homelab (README.md "Inventory"). Public repo: NO serials, MACs or other identifiers; those go into ~/notes/data/hardware-serials.toml (private), joined by id.
-# inventory.py renders the notes page (Notes/gen-pages.sh) and checks the warranty entries in ../Due-Dates/due-dates.toml.
+# `inventory` (inventory/, Rust) renders the notes page (Notes/gen-pages.sh) and checks the warranty entries in the due dates source (/var/lib/due-dates/due-dates.toml).
 #
 # Fields of an [[item]]:
 #   id, host, category, name   required; host = fastpi | beefy | tower | home | spare
@@ -8,7 +8,7 @@
 #   smart, smart_read   disks: health when last read (TOML date), no history
 #   purchased (TOML date), price (number, CHF), shop, warranty_end (TOML date or "none"), location   owner fields; empty = ✋ on the page
 #   notes, open (a to-do for the owner, listed under "For the owner")
-# A dated warranty_end needs [[due]] id = "warranty-<id>" in due-dates.toml: `python3 inventory.py due` prints it, `inventory.py check` compares.
+# A dated warranty_end needs [[due]] id = "warranty-<id>" in the due dates source: `inventory due` prints it (add with `due-dates edit`), `inventory check` compares.
 
 # --- fastpi ---------------------------------------------------------------------
 
