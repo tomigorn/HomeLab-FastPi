@@ -15,7 +15,6 @@
 ## By hand
 
 - ✋ Cloudflare: remove the public hostname `due-dates.holy-grail.ch` (Zero Trust → Tunnels → Public hostnames). Why: the page stays LAN/VPN only ([spec](specs/archive/due-dates-page.md)).
-- ✋ Due dates page: open https://due-dates.holy-grail.ch/ once, logged in as yourself, and check the page loads. Why: only your account may open it, the verifier used the canary (refused, as it should) ([spec](specs/archive/due-dates-page.md)).
 - ✋ Hardware inventory: fill in purchase date, price (CHF), shop, warranty end and location in `Docker/Server-Specs/inventory.toml`, plus the open models; the notes page `hardware-inventory` lists what is missing under "For the owner". Why: only receipts and shop accounts know it ([spec](specs/archive/hardware-inventory.md)).
 - ✋ Finamp on your phone: install Finamp, server `https://music.holy-grail.ch/jellyfin`, Quick Connect, approve the code in the browser at `https://music.holy-grail.ch/` (user menu → Quick Connect), download an album, play it in flight mode. Why: no script can run the real app ([spec](specs/navidrome-finamp.md), Navidrome README "Phone: Finamp").
 - ✋ SSO unlink block, item 2: sign in to Jellyfin once with Holy Grail in the browser and once with Quick Connect (TV or phone), both must still work. Why: the Traefik 403 rules sit next to the login routes ([spec](specs/archive/sso-unlink-block.md)).
