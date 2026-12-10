@@ -5,7 +5,7 @@ import { load, NAVBAR, tick, hintOf } from "./fixture.mjs";
 
 const MAMIX = { name: "MyAnonamouse", limited: false, window: "rolling", level: "ok",
   searches: { used: 4, limit: null, level: "ok" }, downloads: { used: 2, limit: null, level: "ok" } };
-// As scripts/abr_bar_usage.py writes it.
+// As abr-bar-usage writes it.
 const TEXTS = {
   label: { en: "MAM unsatisfied", de: "MAM unerfüllt" },
   head: { en: "MyAnonamouse seeding", de: "MyAnonamouse seeden" },

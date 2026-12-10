@@ -1,4 +1,4 @@
-// ABR only: "MAM unsatisfied" chip and panel section in the shared bar (bar/bar.js stays unchanged), from usage.json "mam" (scripts/abr_bar_usage.py). README "Requests bar".
+// ABR only: "MAM unsatisfied" chip and panel section in the shared bar (bar/bar.js stays unchanged), from usage.json "mam" (abr-bar-usage). README "Requests bar".
 (function () {
   "use strict";
   if (window.__mamChip) return;
