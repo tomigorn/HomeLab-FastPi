@@ -48,6 +48,7 @@ tell them apart.
 | WG-Chores-Demo | ❌ | ❌ | | |  |
 | Due-Dates | ❌ | ❌ | | |  |
 | Navod | ❌ | ❌ | | |  |
+| MAM-Points | ❌ | ❌ | | |  |
 
 ## beefy — `HomeLab-BeefyServer`, `/home/buntu/Projects/Docker/`
 
