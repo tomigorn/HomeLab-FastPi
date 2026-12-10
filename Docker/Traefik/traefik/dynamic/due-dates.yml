@@ -45,7 +45,7 @@ http:
         stsIncludeSubdomains: true
         stsPreload: true
         contentTypeNosniff: true
-        referrerPolicy: "no-referrer"
+        referrerPolicy: "same-origin"            # no-referrer makes browsers send Origin: null on the form POSTs, which the service refuses
         frameDeny: true
         permissionsPolicy: "camera=(), microphone=(), geolocation=()"
         contentSecurityPolicy: "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
