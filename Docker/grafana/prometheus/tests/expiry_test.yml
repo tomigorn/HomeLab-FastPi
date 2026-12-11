@@ -51,7 +51,7 @@ tests:
               summary: "No TLS handshake for d.holy-grail.ch"
               description: "The nightly TLS check got no handshake from Traefik for d.holy-grail.ch (router gone or Traefik down at 05:50)."
 
-  - name: domains, status and ddns (a set end date warns through subscription-alerts.py, not here)
+  - name: domains, status and ddns (a set end date warns through subscription-alerts, not here)
     interval: 5m
     input_series:
       - series: 'domain_expiry_timestamp_seconds{domain="holy-grail.ch",source="anniversary"}'
@@ -81,7 +81,7 @@ tests:
           - exp_labels: {severity: warning, domain: holy-grail.ch, source: anniversary}
             exp_annotations:
               summary: "holy-grail.ch: renewal due in 25 days"
-              description: "The .ch registry publishes no end date; this is the next registration anniversary, the earliest the paid year can end. Check auto-renew at the registrar (holy-grail.ch: GoDaddy, Cloudflare only does the DNS); after a renewal for several years set <code>date</code> in <code>Due-Dates/due-dates.toml</code>."
+              description: "The .ch registry publishes no end date; this is the next registration anniversary, the earliest the paid year can end. Check auto-renew at the registrar (holy-grail.ch: GoDaddy, Cloudflare only does the DNS); after a renewal for several years set the new date on the <a href=\"https://due-dates.holy-grail.ch/\">due dates page</a>."
           - exp_labels: {severity: warning, domain: example.net, source: rdap}
             exp_annotations:
               summary: "example.net: registration ends in 20 days"
