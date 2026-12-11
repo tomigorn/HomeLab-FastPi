@@ -8,7 +8,6 @@
 
 ## Open questions
 
-- Due dates: the Prometheus domain alert text (`grafana/prometheus/rules/expiry.yml`) and two Grafana dashboard descriptions still say "set date in `Due-Dates/due-dates.toml`" (file gone). The spec kept alert rules untouched. Switch the wording to the due dates page? ([spec](specs/archive/due-dates-page.md))
 
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 
