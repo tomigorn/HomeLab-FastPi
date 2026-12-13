@@ -1,11 +1,11 @@
-FROM python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5 AS thumbs
+FROM python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d AS thumbs
 RUN echo "pillow==12.3.0 --hash=sha256:571b9fcb07b97ef3a492028fb3d2dc0993ca23a06138b0315286566d29ef718a" > /req.txt \
     && pip install --no-cache-dir --root-user-action=ignore --only-binary=:all: --require-hashes -r /req.txt
 COPY scripts/build_thumbs.py /build_thumbs.py
 COPY app/ /src/
 RUN python /build_thumbs.py /src /thumbs
 
-FROM rust:1.100-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
+FROM rust:1.100-alpine@sha256:5c7584b1eeb97b488e5124358520a0d1b00925a0a54c53b00d1175b1947430ef AS build
 ENV CARGO_BUILD_JOBS=2
 WORKDIR /src
 COPY rust/Cargo.toml rust/Cargo.lock* ./
