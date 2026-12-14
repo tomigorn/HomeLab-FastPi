@@ -17,6 +17,7 @@ http:
       service: ai
       middlewares:
         - authentik@file
+        - ai-wake@file
         - ai-secure-headers
       tls:
         certResolver: cloudflare
