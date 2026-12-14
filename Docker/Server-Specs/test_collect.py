@@ -186,6 +186,7 @@ def test_split_disk_make_model():
     assert split_disk("Seagate", "Expansion") == ("Seagate", "Expansion")
     assert split_disk("ATA", "WDC WD60EFAX-68JH4N1") == ("Western Digital", "WD60EFAX")
     assert split_disk("", "CT500MX500SSD1") == ("Crucial", "CT500MX500SSD1")
+    assert split_disk("ATA", "Crucial_CT1050MX") == ("Crucial", "CT1050MX")
     assert split_disk("", "KINGSTON SA400S37480G") == ("Kingston", "SA400S37480G")
     assert split_disk("", "ACME HDD 8TB") == ("unknown", "ACME HDD 8TB")
 
