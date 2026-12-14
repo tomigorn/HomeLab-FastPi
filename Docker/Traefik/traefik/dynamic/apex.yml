@@ -1,0 +1,32 @@
+http:
+  routers:
+    # holy-grail.ch itself: exists only for the HSTS preload list (hstspreload.org checks the apex over HTTPS).
+    # DNS-only apex CNAME -> lang-tool.ddns.net, so it arrives on the langtool entrypoint and bypasses Cloudflare's own HSTS header.
+    apex:
+      rule: "Host(`holy-grail.ch`)"
+      entryPoints: ["langtool", "websecure"]
+      priority: 1
+      service: noop@internal
+      middlewares:
+        - apex-hsts-preload
+        - apex-to-home
+      tls:
+        certResolver: cloudflare
+
+  middlewares:
+    # Removing the preload entry: README "HSTS preload".
+    apex-hsts-preload:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        contentTypeNosniff: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        customResponseHeaders:
+          Server: ""
+
+    apex-to-home:
+      redirectRegex:
+        regex: ".*"
+        replacement: "https://home.holy-grail.ch/"
+        permanent: false
