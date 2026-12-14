@@ -16,6 +16,16 @@ groups: [ai-users]
 | Find an old chat | the list on the left, or search at the top of it |
 | Delete a chat | in the left list, **⋯** next to the chat → **Delete** |
 
+## Uncensored model
+
+**Qwen4 35B uncensored** is the same model with its refusals removed: it answers almost anything, also harmful, illegal or offensive requests, and does not warn you. Same speed and knowledge as the default.
+
+!!! warning "Deleted after 7 days"
+    Every chat that used the uncensored model (even one answer) is **deleted permanently 7 days after its last message**, with its files. No recovery, not even by the admin.
+
+- Check what it says even more than usual: it also invents things, just without warnings.
+- Switching between Qwen4 and the uncensored model takes a few seconds extra.
+
 ## Files and images
 
 | Works well | Notes |
@@ -62,5 +72,6 @@ The line is for you only: the AI never sees it. More detail: the **ⓘ** button 
 |---|---|
 | Web search | off: nothing you type leaves our home |
 | Share links | off: your chats can't be shared by link |
+| Notes, channels, rating answers (👍/👎), status | off: privacy, nobody else can see any of it |
 | Memory, calendar, automations, code runner | off: they slow every answer down, and nothing about you is stored |
 | Chat tags and suggested follow-up questions | off: they used extra waiting time. The chat title is still made automatically |
