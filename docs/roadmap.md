@@ -10,13 +10,15 @@
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 | SSO dashboard: subgroups for Media (TV, Audiobooks, Music, General) and Utilities (Services, Documentation), Tracker → My ratings ([spec](specs/sso-dashboard-subgroups.md)) | 🔨 live 2026-12-14; next: ✋ owner look at the whole dashboard, desktop + phone (done-list 1, 3), then archive |
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
-| Tech Stack: readable entries, links to Machines and wiki ([spec](specs/tech-radar-readable.md)) | 🔨 spec OK 2026-12-14, next: build |
+| Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
 
 ## Open questions
 
 - AI-Server-Waker: may Traefik reach the waker on fastpi `:9003`? fastpi's host-input-guard drops it today, so the wake gate cannot go on `ai.holy-grail.ch`. Options: ⭐ add `9003` to `TRAEFIK_BACKENDS` in `Docker/_global/scripts/host-input-guard.sh` (only Traefik's IP, like the beefy/tower wakers on 9001/9002) and run it; or leave ai-server always on (no gate, no idle off). [spec](specs/ai-server-waker.md)
 
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
+- Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`
+
 
 ## By hand
 
@@ -30,6 +32,7 @@
 
 ## Done
 - ✅ Due dates page: one private file (`/var/lib/due-dates`) for all due dates + MAM points, page at due-dates.holy-grail.ch, the whole chain in Rust, MAM-Points merged in (2026-12-10, [spec](specs/archive/due-dates-page.md))
+- ✅ Tech Stack: all 81 entries readable (summary, labelled bullets, links to Machines and wiki), shape checked by the build (2026-12-14, [spec](specs/archive/tech-radar-readable.md))
 - ✅ MAM points: Rust rewrite + web page to set the balance, `tomigorn` only, LAN/VPN (2026-12-10, [spec](specs/archive/mam-points-web.md))
 - ✅ Hardware inventory: public TOML + private serials, notes page, warranty check against due dates (2026-12-04, [spec](specs/archive/hardware-inventory.md))
 - ✅ Beefy-Waker: night-job wakes only when files wait: chapters 01:50, PGS 22:10 (installed, off until the PGS run is armed on beefy); count from beefy's `waiting-files`, unknown or stale wakes (2026-12-04, README "Night jobs wake")
