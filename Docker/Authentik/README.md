@@ -426,6 +426,28 @@ Lockout note: the score sums IP **or** username, so 5 refused codes from one IP 
 
 CrowdSec also reads Authentik's log (2026-12-14): 6 failed logins or codes from one IP in ~2 min → 4 h ban on every public route (CrowdSec README "Failed SSO logins").
 
+## Impossible travel and new-country alert
+
+Login is open worldwide (owner 2026-12-14). Spec `docs/specs/sso-direct.md`.
+
+| Part | Value |
+|---|---|
+| Check | GeoIP policy `sso-impossible-travel`: `check_impossible_travel`, last 5 logins, 1000 km per hour since each (fixed upstream) + `distance_tolerance_km` 200 |
+| Where | deny stage `sso-impossible-travel-deny`: `default-authentication-flow` and `ai-authentication` order 25 (after the password, before the code), `ai-authorization` order 5 |
+| Skipped | LAN and VPN (no GeoIP entry), users with no geo-located login among their last 5, members of group `sso-travel-exempt` (policy `sso-impossible-travel-skip`) |
+| User sees | "Sign-in blocked: this sign-in comes from too far away from your last one to be a real trip. Travelling? Connect to the Holy Grail VPN …" |
+| Alert | rule `sso-login-new-country`: a login from a country the user never logged in from (within the event retention, now 365 days) → transport `sso-alertmanager` → Alertmanager `SsoLoginNewCountry` → Telegram + email at once, never muted; a brand-new account's first login is not alerted; canary → 🧪 test chat |
+| GeoIP data | GeoLite2 City/ASN bundled in the Authentik image (`/geoip`), updated with the image; no MaxMind account |
+| Network | worker on `alertmanager-ingest` (10.24.45.3, internal, defined in `grafana/docker-compose.yaml`): that network must exist before the worker starts |
+
+Traveller blocked: VPN first; or wait (the check allows 1000 km per hour since the last login); or the admin adds them to `sso-travel-exempt` (Admin → Directory → Groups) for the trip and removes them afterwards.
+
+```
+scripts/sso-geo-policy.sh status | apply | rollback   # apply: DB dump, canary login check, auto-rollback; rollback deletes only its own objects
+```
+
+Traps (2026.8 source): the GeoIP policy fails when the client IP has no GeoIP entry and when none of the last logins has one (both would lock out LAN-only users, hence the skip policy); `impossible_tolerance_km` is not read, `distance_tolerance_km` is used for both checks; stage-binding policies only skip a stage, so the deny needs its own deny stage.
+
 ## Admin SSO (homelab-admins)
 
 Nine admin tools sit behind Authentik: Traefik dashboard, Grafana, Portainer,
@@ -748,7 +770,7 @@ on `websecure` with a Cloudflare-resolver TLS certificate.
 
 ### Direct login (no Cloudflare, 2026-12-14)
 
-`sso.holy-grail.ch` is DNS only since 2026-12-14: from the internet it reaches Traefik directly (`sso-direct.yml` on `langtool`, AppSec WAF + geo filter CH/EU/EEA, abroad = VPN), from the LAN/VPN through AdGuard as before (`sso.yml`). One login URL for every app, the AI included (forward auth `ai-proxy` on the embedded outpost, Open WebUI OIDC on `sso`). Spec `docs/specs/sso-direct.md`; the earlier AI-only host `auth.holy-grail.ch` with its own outpost is retired (spec `docs/specs/ai-direct-https.md`, git history).
+`sso.holy-grail.ch` is DNS only since 2026-12-14: from the internet it reaches Traefik directly (`sso-direct.yml` on `langtool`, AppSec WAF; open worldwide since the evening of 2026-12-14, location changes checked by "Impossible travel" below), from the LAN/VPN through AdGuard as before (`sso.yml`). One login URL for every app, the AI included (forward auth `ai-proxy` on the embedded outpost, Open WebUI OIDC on `sso`). Spec `docs/specs/sso-direct.md`; the earlier AI-only host `auth.holy-grail.ch` with its own outpost is retired (spec `docs/specs/ai-direct-https.md`, git history).
 
 ### Client IP (audit log, reputation policy)
 
