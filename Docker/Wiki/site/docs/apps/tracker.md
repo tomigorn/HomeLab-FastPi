@@ -2,7 +2,7 @@
 
 **Address:** `https://tracker.holy-grail.ch`
 
-The Tracker (Floppy) keeps your ratings, history and want-lists for films, series, books and games.
+The Tracker (Floppy) keeps your ratings, history and want-lists for films, series, books and games. On the Holy Grail start page it is **My ratings** (Media · General).
 
 1. Open the address and press the **Holy Grail** button. Your account is created on the first login.
 2. Search for a title to rate it, mark it watched or add it to a list.
