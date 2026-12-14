@@ -60,6 +60,7 @@ APPS = {
     "server-specs":      ("Homelab", "Our machines & hardware", "fa://fa-server"),
     "dt":                ("Homelab", "CVE overview" + BEEFY, None),
     "notes":             ("Utilities", "Private research notes", "fa://fa-sticky-note"),
+    "ai":                ("Utilities", "AI chat, local model", "fa://fa-robot"),
     "wg-chores":         ("Utilities", "Shared household chores", None),
     "avatar-picker":     ("Account", "Your profile picture", None),
     "wiki":              ("Account", "How to use everything", "fa://fa-book"),
@@ -68,7 +69,7 @@ APPS = {
 
 # Technical helpers: hidden from the dashboard with meta_hide. Their providers,
 # launch URLs and bindings are untouched, so the wake-on-sign-in flows keep working.
-HIDDEN = ["jellyfin-wake", "nextcloud-wake", "requests-login", "tracker-login", "dt-login", "books-login"]
+HIDDEN = ["jellyfin-wake", "nextcloud-wake", "requests-login", "tracker-login", "dt-login", "books-login", "ai-login"]
 
 # Brand custom CSS. authentik adopts it into EVERY component's shadow root (login and
 # recovery flows included), so every rule is scoped to the library page's own parts
