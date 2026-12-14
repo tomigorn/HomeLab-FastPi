@@ -12,6 +12,7 @@ from collect import (
     parse_free_gb,
     parse_lscpu,
     parse_lsblk,
+    parse_luks,
     parse_nic,
     parse_pcie_link,
     parse_rpm,
@@ -393,6 +394,22 @@ def test_corrupt_snapshot_is_treated_as_empty(tmp_path=None):
         assert load_previous(Path(d) / "missing.json") == {"machines": []}
 
 
+CRYPT = """{"blockdevices":[
+{"name":"loop4","type":"loop","fstype":"crypto_LUKS","children":[{"name":"open-webui","type":"crypt","fstype":"ext4"}]},
+{"name":"sda","type":"disk","fstype":null,"children":[{"name":"sda1","type":"part","fstype":"ext4"}]},
+{"name":"sdc","type":"disk","fstype":null,"children":[{"name":"sdc1","type":"part","fstype":"crypto_LUKS","children":[{"name":"bulk","type":"crypt","fstype":"ext4"}]}]}]}"""
+
+
+def test_parse_luks_disks_and_file_volumes():
+    disks, files = parse_luks(CRYPT)
+    assert disks == {"sdc"} and files == 1
+
+
+def test_parse_lsblk_marks_encrypted():
+    disks = parse_lsblk(LSBLK, encrypted={"sda"})
+    assert disks[1].get("encrypted") is True and not disks[0].get("encrypted")
+
+
 if __name__ == "__main__":
     import traceback
     fns = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
@@ -406,3 +423,4 @@ if __name__ == "__main__":
             traceback.print_exc()
     print(f"\n{len(fns) - bad}/{len(fns)} passed")
     sys.exit(1 if bad else 0)
+

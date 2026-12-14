@@ -11,7 +11,7 @@ Blueprint page of fastpi, beefy, tower and ai-server (hardware only: no serials,
 cd ~/Projects/Docker/Server-Specs && python3 collect.py && python3 render.py
 ```
 
-Every part shows make + model, plus speed where it applies (`Make Model · speed · size`); an unreadable make shows `unknown`. No restart needed. beefy, tower and ai-server are read over `beefy-direct` / `tower-direct` / `ai-server-direct` (never woken); an asleep host keeps its previous entry and date.
+Every part shows make + model, plus speed where it applies (`Make Model · speed · size`); an unreadable make shows `unknown`. No restart needed. beefy, tower and ai-server are read over `beefy-direct` / `tower-direct` / `ai-server-direct` (never woken); an asleep host keeps its previous entry and date. A disk with a LUKS volume on it shows `LUKS2 encrypted`; a LUKS volume in a file (ai-server chat data) shows as an `Encrypted volume` row (`###luks` section of `collect.py`).
 
 ## Files
 

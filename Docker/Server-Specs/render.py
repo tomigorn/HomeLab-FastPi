@@ -35,6 +35,8 @@ def spec_rows(m):
     rows = [("CPU", drawings.cpu_sub(m["cpu"])), ("RAM", drawings.ram_sub(m["ram"])), ("Board", drawings.board_sub(m))]
     for d in m["disks"]:
         rows.append(("NVMe" if d["kind"] == "nvme" else drawings.KIND.get(d["kind"], d["kind"]), drawings.disk_sub(d)))
+    if m.get("luks_files"):
+        rows.append(("Encrypted volume", "LUKS2 file volume on the boot SSD"))
     if m.get("network"):
         rows.append(("Network", drawings.net_sub(m["network"])))
     rows += [(p["part"], drawings.part_sub(p)) for p in m.get("parts", [])]

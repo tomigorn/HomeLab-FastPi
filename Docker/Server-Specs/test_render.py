@@ -213,6 +213,12 @@ def test_merge_parts_by_machine_name():
     s = render.merge_parts(specs(machine("sbc", name="one"), machine("tower", name="two")), {"one": PARTS[:1]})
     assert s["machines"][0]["parts"] == PARTS[:1] and "parts" not in s["machines"][1]
 
+def test_encrypted_disk_and_volume_rows():
+    m = {"name": "x", "role": "r", "shape": "tower", "cpu": {"make": "a", "model": "b", "cores": 1, "threads": 1}, "ram": {"total_gb": 1, "modules": []},
+         "disks": [{"make": "WD", "model": "X", "size": "2 TB", "kind": "hdd", "link": None, "rpm": None, "encrypted": True}], "luks_files": 1}
+    rows = dict(render.spec_rows(m))
+    assert "LUKS2 encrypted" in rows["HDD"] and "Encrypted volume" in rows
+
 if __name__ == "__main__":
     import traceback
     fns = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
