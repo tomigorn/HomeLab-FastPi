@@ -20,6 +20,10 @@ services:
       - /var/lib/node-exporter/textfile:/textfile
       # llama router key (copy of HomeLab-AI-Server Docker/Llama-Cpp/secrets/api-keys, owned by 65070): reads /v1/models for the "model loaded" stage
       - ./secrets/llama-api-key:/run/secrets/llama-api-key:ro # leak-check: ok
+      # Client certificate CN=waker + our CA for ai-server's TLS proxy (HomeLab-AI-Server scripts/tls/ai-tls-ca.sh), owned by 65070
+      - ./secrets/waker.crt:/run/secrets/waker.crt:ro
+      - ./secrets/waker.key:/run/secrets/waker.key:ro # leak-check: ok
+      - ./secrets/ai-ca.crt:/run/secrets/ai-ca.crt:ro
     # /healthz answers whenever the server loop is alive; --health calls /status (probes ai-server, ~1 s while it sleeps).
     healthcheck:
       test: ["CMD", "/ai-server-waker", "--health"]
