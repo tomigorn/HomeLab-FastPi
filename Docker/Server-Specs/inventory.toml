@@ -2,7 +2,7 @@
 # `inventory` (inventory/, Rust) renders the notes page (Notes/gen-pages.sh) and checks the warranty entries in the due dates source (/var/lib/due-dates/due-dates.toml).
 #
 # Fields of an [[item]]:
-#   id, host, category, name   required; host = fastpi | beefy | tower | home | spare
+#   id, host, category, name   required; host = fastpi | beefy | tower | ai-server | home | spare
 #   category   board | cpu | gpu | ram | disk | cooler | case | psu | hat | nic | plug | router | switch | ap | ups | accessory
 #   make, model, size (disk space), facts
 #   smart, smart_read   disks: health when last read (TOML date), no history
@@ -322,40 +322,74 @@ facts = "removed 2026-11-15, suspected cause of tower's self power-offs"
 open = "check its warranty: RMA or dispose?"
 
 [[item]]
-id = "spare-xeon-board"
-host = "spare"
+id = "ai-server-board"
+host = "ai-server"
 category = "board"
-name = "Xeon box: mainboard"
+name = "Mainboard"
 make = "Supermicro"
 model = "X10SRA-F (LGA2011-3, Intel C612, ATX)"
-facts = "single socket, 8 DIMM slots, 4 memory channels, IPMI; inactive, not in use"
+facts = "single socket, 8 DIMM slots, 4 memory channels, IPMI, 2x Intel I210 GbE (eno2 in use, 1000 Mb/s)"
 
 [[item]]
-id = "spare-xeon-cpu"
-host = "spare"
+id = "ai-server-cpu"
+host = "ai-server"
 category = "cpu"
-name = "Xeon box: CPU"
+name = "CPU"
 make = "Intel"
 model = "Xeon E5-2673 v4 (SR2KE)"
 facts = "20 cores / 40 threads, 2.3 GHz, 50 MB cache, 135 W, AVX2, no AVX-512/AMX"
 
 [[item]]
-id = "spare-xeon-ram"
-host = "spare"
+id = "ai-server-ram"
+host = "ai-server"
 category = "ram"
-name = "Xeon box: RAM 8x 32 GB"
-make = "Supermicro-equivalent"
-model = "MEM-DR432L-SL01-LR21 (DDR4-2133 LRDIMM, PC4-17000)"
-facts = "256 GB, all 8 slots, 4 channels: about 68 GB/s memory bandwidth"
+name = "RAM 8x 32 GB"
+make = "Samsung"
+model = "M386A4G40DM0-CPB (DDR4-2133 LRDIMM, PC4-17000)"
+facts = "256 GB, all 8 slots, 4 channels: about 68 GB/s memory bandwidth (theoretical)"
 
 [[item]]
-id = "spare-xeon-gpu"
-host = "spare"
+id = "ai-server-gpu"
+host = "ai-server"
 category = "gpu"
-name = "Xeon box: graphics card"
+name = "Graphics card"
 make = "EVGA"
 model = "GeForce RTX 3060 XC GAMING 12 GB (GDDR6)"
-facts = "12 GB graphics memory, 360 GB/s; local LLM candidate (notes: local-llm-coding)"
+facts = "12 GB graphics memory, 360 GB/s, non-LHR (device 2503), ex-mining card, stock vBIOS 94.06.14.40.45"
+
+[[item]]
+id = "ai-server-ssd-boot"
+host = "ai-server"
+category = "disk"
+name = "Boot SSD"
+make = "Samsung"
+model = "850 EVO 500GB"
+size = "500 GB"
+smart = "PASSED, 94% wear left, 14,498 h on"
+smart_read = 2026-12-14
+
+[[item]]
+id = "ai-server-ssd-models"
+host = "ai-server"
+category = "disk"
+name = "Models SSD (/srv/models)"
+make = "Crucial"
+model = "MX300 1TB"
+size = "1 TB"
+smart = "PASSED, 97% life left, 29,746 h on"
+smart_read = 2026-12-14
+
+[[item]]
+id = "ai-server-hdd-bulk"
+host = "ai-server"
+category = "disk"
+name = "Bulk HDD (/srv/bulk)"
+make = "Western Digital"
+model = "Black WD2002FAEX 2TB"
+size = "2 TB"
+smart = "PASSED, 0 reallocated, 25,728 h on"
+smart_read = 2026-12-14
+notes = "old drive: never the only copy"
 
 # --- Plugs, network, power, accessories -----------------------------------------
 
@@ -418,6 +452,14 @@ name = "Smart plug tower"
 make = "myStrom"
 model = "WiFi Switch v2 CH (WS2)"
 facts = "recovery: off 60 s or more, then on"
+
+[[item]]
+id = "plug-ai-server"
+host = "home"
+category = "plug"
+name = "Smart plug ai-server"
+make = "Tuya"
+facts = "Home Assistant switch.ai_socket (cloud integration); BIOS powers on after AC loss"
 
 [[item]]
 id = "router-isp"
