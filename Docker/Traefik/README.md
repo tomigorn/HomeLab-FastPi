@@ -28,7 +28,7 @@ Files in `traefik/secrets/` (gitignored, mounted at `/secrets`), never env value
 | `web` | 80 | public | HTTP→HTTPS redirect + ACME HTTP challenge |
 | `websecure` | 443 | public (Cloudflare tunnel) | every `holy-grail.ch` service |
 | `internal` | 8080 (not published) | Prometheus over `traefik_metrics`; the `activity` container (172.24.255.10 only, `activity-internal.yml`) | `/metrics`; `/activity/{waker,gate,qbit}/` internal routes (`../Activity/README.md`) |
-| `langtool` | 8443 | public (direct forward, router WAN 443 → 8443) | the two ddns services below, `ai`/`auth.holy-grail.ch` direct (no Cloudflare) |
+| `langtool` | 8443 | public (direct forward, router WAN 443 → 8443) | the two ddns services below, `ai`/`auth.holy-grail.ch` direct (no Cloudflare), the apex `holy-grail.ch` (HSTS preload) |
 
 ## Certificates
 
@@ -71,6 +71,22 @@ Spec: `docs/specs/ai-direct-https.md`. Internet → router WAN 443 → `:8443` (
 `encodedCharacters` on `langtool` refuses all seven: 0 of 12'522 `ai` requests in 14 days had one in the path (query strings are not checked). `sniStrict` is not set: it only acts in the shared `default` TLS options.
 
 Switch steps (owner's yes): `scripts/ai-direct-dns.sh`, `../Authentik/scripts/ai-direct-outpost.py`, `scripts/ai-direct-auth-switch.sh`; order and rollback in the spec. Checks: smoke test "AI direct path", Prometheus job `blackbox-direct` (`DirectPathDown`).
+
+## HSTS preload (2026-12-14)
+
+`holy-grail.ch` was submitted to the browsers' HSTS preload list (hstspreload.org, status `pending` → shipped with a later Chrome/Firefox/Safari release). Browsers then use HTTPS for the apex and **every** `*.holy-grail.ch` name, also on the first visit; `http://` and invalid certificates can no longer be clicked through.
+
+| Piece | Where |
+|---|---|
+| Apex DNS: CNAME `holy-grail.ch` → `lang-tool.ddns.net`, DNS-only (proxied, Cloudflare would replace the header with its zone HSTS: 6 months, no `preload`) | Cloudflare DNS |
+| Apex route: header `max-age=31536000; includeSubDomains; preload`, 302 → `home.holy-grail.ch`; `http://` → 301 to `https://holy-grail.ch` (`web` entrypoint) | `dynamic/apex.yml` (`langtool` + `websecure`) |
+| Check | post-update `traefik.apex-hsts-preload`; `curl -s "https://hstspreload.org/api/v2/status?domain=holy-grail.ch"` |
+
+Rules while listed:
+- Every name under `holy-grail.ch` needs a valid certificate on HTTPS; no LAN UI via `http://name.holy-grail.ch[:port]` (use `fastpi.homelab` names for plain HTTP).
+- Keep `apex.yml` and the apex record: the list is re-scanned, an apex without the header can be dropped.
+
+Removal (months, affects all subdomains): first replace the header in `apex.yml` with `stsSeconds: 0` (no `preload`), then request removal at https://hstspreload.org/removal/ ; browsers drop it with a release after the list update.
 
 ## Networks (H-2, 2026-10-25)
 
