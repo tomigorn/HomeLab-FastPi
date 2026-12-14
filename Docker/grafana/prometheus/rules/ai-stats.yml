@@ -13,3 +13,42 @@ groups:
         annotations:
           summary: "AI stats collector stale"
           description: "ai-stats on fastpi has not written ai_stats.prom for over 10 min: the AI dashboard is frozen. <code>systemctl --user status ai-stats</code>"
+
+  # Web-VPN on ai-server (HomeLab-AI-Server Docker/Web-VPN): web search of the uncensored model only through gluetun's tunnel. ai-stats pulls :9401/status.
+  # ai_webvpn_paused 1 = no tunnel key on fastpi (waiting for the owner's own key): a known state, weekly line only, never an outage alert.
+  - name: ai-webvpn
+    rules:
+      - alert: AiWebVpnExitIsHome
+        expr: max(ai_webvpn_exit_is_home) == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Web-VPN leaves from the home IP"
+          description: >-
+            ai-server's Web-VPN reports the home IP as its exit IP: web search of the uncensored model is not hidden. Stop it now:
+            <code>ssh ai-server-direct 'cd HomeLab-AI-Server/Docker/Web-VPN && sudo docker compose stop'</code>, then check gluetun's log.
+      - alert: AiWebVpnDown
+        expr: |-
+          (max(ai_webvpn_status_up) == 0 or max(ai_webvpn_tunnel_up) == 0 or max(ai_webvpn_searxng_up) == 0)
+            and on() max(ai_webvpn_paused) == 0
+            and on() max(ai_stats_up) == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Web-VPN down: web search of the uncensored model fails"
+          description: >-
+            ai-server is up but the Web-VPN status says tunnel, SearXNG or web-fetch is down for 15 min (fails closed, nothing leaks).
+            <code>ssh ai-server-direct 'curl -s 127.0.0.1:9401/status; sudo docker ps -a --filter name=web-vpn'</code>; after a gluetun restart <code>journalctl -u web-vpn-netns-watch -n 20</code>.
+      - alert: AiWebVpnPaused
+        expr: max(ai_webvpn_paused) == 1
+        for: 1h
+        labels:
+          severity: info
+          notify: weekly
+        annotations:
+          summary: "Web-VPN paused: waiting for its own WireGuard key"
+          description: >-
+            Web search of the uncensored model is off (fail closed) until the tunnel has its own ProtonVPN WireGuard key:
+            HomeLab-AI-Server Docker/Web-VPN/README.md, section Key.

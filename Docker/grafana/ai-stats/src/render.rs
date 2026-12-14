@@ -87,6 +87,24 @@ pub fn influx_last(csv: &str) -> Option<f64> {
     rows.filter_map(|r| r.split(',').nth(col)?.parse::<f64>().ok()).last()
 }
 
+/// Web-VPN status (ai-server :9401/status) as metrics; no answer = status_up 0. Paused = no tunnel key on fastpi (waiting for the owner's key): a known state, not an outage.
+pub fn webvpn_lines(status: Option<&str>, home_ip: Option<&str>, paused: bool) -> Vec<String> {
+    let m = |name: &str, v: bool| format!("ai_webvpn_{name}{{scope=\"ai\"}} {}", v as u8);
+    let mut out = vec![m("paused", paused)];
+    let Some(v) = status.and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok()).filter(|v| v.is_object()) else {
+        out.push(m("status_up", false));
+        return out;
+    };
+    let exit = v["exit_ip"].as_str().unwrap_or("");
+    out.push(m("status_up", true));
+    out.push(m("tunnel_up", v["tunnel"].as_bool().unwrap_or(false) && !exit.is_empty()));
+    out.push(m("searxng_up", v["searxng"].as_bool().unwrap_or(false)));
+    if let (false, Some(home)) = (exit.is_empty(), home_ip) {
+        out.push(m("exit_is_home", exit == home));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +166,48 @@ mod tests {
         assert_eq!(influx_last(csv), Some(231.4));
         assert_eq!(influx_last(",result,table,_time,_value\r\n"), None);
         assert_eq!(influx_last(""), None);
+    }
+
+    #[test]
+    fn webvpn_up_with_vpn_exit() {
+        let s = r#"{"exit_ip":"79.135.104.15","searxng":true,"tunnel":true}"#;
+        assert_eq!(
+            webvpn_lines(Some(s), Some("84.226.182.197"), false),
+            vec![
+                "ai_webvpn_paused{scope=\"ai\"} 0",
+                "ai_webvpn_status_up{scope=\"ai\"} 1",
+                "ai_webvpn_tunnel_up{scope=\"ai\"} 1",
+                "ai_webvpn_searxng_up{scope=\"ai\"} 1",
+                "ai_webvpn_exit_is_home{scope=\"ai\"} 0",
+            ]
+        );
+    }
+
+    #[test]
+    fn webvpn_exit_on_home_ip_is_flagged() {
+        let s = r#"{"exit_ip":"84.226.182.197","searxng":true,"tunnel":true}"#;
+        assert!(webvpn_lines(Some(s), Some("84.226.182.197"), false).contains(&"ai_webvpn_exit_is_home{scope=\"ai\"} 1".to_string()));
+    }
+
+    #[test]
+    fn webvpn_tunnel_without_exit_ip_is_down() {
+        let s = r#"{"exit_ip":"","searxng":false,"tunnel":true}"#;
+        let l = webvpn_lines(Some(s), Some("84.226.182.197"), false);
+        assert!(l.contains(&"ai_webvpn_tunnel_up{scope=\"ai\"} 0".to_string()));
+        assert!(l.contains(&"ai_webvpn_searxng_up{scope=\"ai\"} 0".to_string()));
+        assert!(!l.iter().any(|x| x.starts_with("ai_webvpn_exit_is_home")));
+    }
+
+    #[test]
+    fn webvpn_no_answer_or_garbage_only_status_down() {
+        let want = vec!["ai_webvpn_paused{scope=\"ai\"} 1".to_string(), "ai_webvpn_status_up{scope=\"ai\"} 0".to_string()];
+        assert_eq!(webvpn_lines(None, None, true), want);
+        assert_eq!(webvpn_lines(Some("<html>"), None, true), want);
+    }
+
+    #[test]
+    fn webvpn_unknown_home_ip_gives_no_home_verdict() {
+        let s = r#"{"exit_ip":"79.135.104.15","searxng":true,"tunnel":true}"#;
+        assert!(!webvpn_lines(Some(s), None, false).iter().any(|x| x.starts_with("ai_webvpn_exit_is_home")));
     }
 }
