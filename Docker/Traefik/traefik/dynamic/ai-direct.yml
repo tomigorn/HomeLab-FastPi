@@ -1,4 +1,4 @@
-# Direct HTTPS for ai.holy-grail.ch (spec docs/specs/ai-direct-https.md): internet -> router WAN 443 -> fastpi:8443 = langtool entrypoint (real-ip + crowdsec there), no Cloudflare in the path.
+# Direct HTTPS for ai.holy-grail.ch (spec docs/specs/ai-direct-https.md; login on sso.holy-grail.ch, also direct: sso-direct.yml): internet -> router WAN 443 -> fastpi:8443 = langtool entrypoint (real-ip + crowdsec there), no Cloudflare in the path.
 # ai.yml stays the websecure route (LAN/VPN via AdGuard, and the tunnel until the DNS switch).
 # !ClientIP(172.24.0.0/16): the docker gateway (docker-proxy, the tunnel) never reaches these routers, so the client IP is always the TCP peer and Cf-Connecting-Ip / X-Forwarded-For are never believed.
 # Encoded / \ NUL ; % ? # in the path are refused by the entrypoint (400): 0 of 12'522 ai requests in 14 days had one; query strings are not checked.
@@ -8,7 +8,7 @@ http:
       rule: "Host(`ai.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && PathPrefix(`/outpost.goauthentik.io/`)"
       entryPoints: ["langtool"]
       priority: 10
-      service: authentik-outpost-ai@file
+      service: authentik@file
       middlewares:
         - ai-direct-rate-limit
       tls:
@@ -24,7 +24,7 @@ http:
       middlewares:
         - ai-direct-rate-limit
         - ai-direct-headers
-        - authentik-ai@file
+        - authentik@file
         - ai-wake@file
         - ai-direct-upload-limit
       tls:
@@ -39,7 +39,7 @@ http:
       middlewares:
         - ai-direct-headers
         - ai-no-cache@file
-        - authentik-ai@file
+        - authentik@file
       tls:
         certResolver: cloudflare
         options: direct-modern
@@ -52,7 +52,7 @@ http:
       service: ai@file
       middlewares:
         - ai-direct-headers
-        - authentik-ai@file
+        - authentik@file
       tls:
         certResolver: cloudflare
         options: direct-modern
@@ -65,7 +65,7 @@ http:
       middlewares:
         - ai-direct-rate-limit
         - ai-direct-headers
-        - authentik-ai@file
+        - authentik@file
         - ai-wake@file
       tls:
         certResolver: cloudflare
@@ -102,38 +102,6 @@ http:
           Cross-Origin-Opener-Policy: "same-origin"
           X-Robots-Tag: "noindex, nofollow"
           Server: ""
-
-    # The AI's own outpost (Authentik container authentik-outpost-ai): browsers log in on auth.holy-grail.ch. Unused until scripts/ai-direct-auth-switch.sh apply.
-    authentik-ai:
-      chain:
-        middlewares:
-          - authentik-strip-forwarded@file
-          - authentik-ai-forwardauth
-    authentik-ai-forwardauth:
-      forwardAuth:
-        address: "http://authentik-outpost-ai:9000/outpost.goauthentik.io/auth/traefik"
-        trustForwardHeader: true   # client X-Forwarded-Host/-Uri/-Method are stripped first, as in authentik-forwardauth.yml
-        maxResponseBodySize: 1048576
-        authResponseHeaders:
-          - X-authentik-username
-          - X-authentik-groups
-          - X-authentik-entitlements
-          - X-authentik-email
-          - X-authentik-name
-          - X-authentik-uid
-          - X-authentik-jwt
-          - X-authentik-meta-jwks
-          - X-authentik-meta-outpost
-          - X-authentik-meta-provider
-          - X-authentik-meta-app
-          - X-authentik-meta-version
-
-  services:
-    authentik-outpost-ai:
-      loadBalancer:
-        servers:
-          - url: "http://authentik-outpost-ai:9000"
-        passHostHeader: true
 
 tls:
   options:

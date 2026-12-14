@@ -5,7 +5,7 @@ http:
       rule: "Host(`ai.holy-grail.ch`) && PathPrefix(`/outpost.goauthentik.io/`)"
       entryPoints: ["websecure"]
       priority: 10
-      service: authentik-outpost-ai@file
+      service: authentik@file
       tls:
         certResolver: cloudflare
 
@@ -16,7 +16,7 @@ http:
       priority: 1
       service: ai
       middlewares:
-        - authentik-ai@file
+        - authentik@file
         - ai-wake@file
         - ai-secure-headers
       tls:
@@ -29,7 +29,7 @@ http:
       priority: 5
       service: ai
       middlewares:
-        - authentik-ai@file
+        - authentik@file
         - ai-secure-headers
         - ai-no-cache
       tls:

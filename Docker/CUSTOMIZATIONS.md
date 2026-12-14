@@ -70,7 +70,7 @@ All in Authentik's DB unless noted; one read-only `ak shell` pass (about 7 s).
 | Embedded outpost serves every proxy provider | provisioning scripts | rerun the script of the app | `authentik.outpost-providers`: → missing=0 | outpost model |
 | Avatar picker service account + role | `Avatar-Picker/scripts/provision-authentik.py` | rerun it | `authentik.avatar-picker-sa`: → True | RBAC changes |
 | Canary user disabled between tests | `scripts/canary-*.sh` | `scripts/canary-disable.sh` | `authentik.canary-off`: is_active → False | none |
-| Trusted proxy = Traefik + AI outpost | `.env` AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS | `docker compose up -d` | `authentik.trusted-proxy`: env → 127.0.0.0/8,::1/128,10.24.15.3/32,10.24.15.4/32 | setting rename |
+| Trusted proxy = Traefik only | `.env` AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS | `docker compose up -d` | `authentik.trusted-proxy`: env → 127.0.0.0/8,::1/128,10.24.15.3/32 | setting rename |
 | Email templates (incl. `account_confirmation.html` = stock + help link) | `custom-templates/email/` mounted at /templates | `docker compose up -d` | `authentik.email-templates`: 4 templates in the container, help link in account_confirmation → ok | template context changes; upstream account_confirmation.html changes (diff command in the file) |
 | App-list cache flush on group change | `scripts/app-cache-on-group-change.sh`, `systemd/authentik-app-cache.*` | README "Login lifetime" install line | `authentik.app-cache-timer`: → active | user_app_cache_key rename |
 | Login page answers | stock flow + all of the above | | `authentik.login-page`: flow page → 200 | anything |

@@ -1,7 +1,7 @@
 # AI chat (apps ai + ai-login) gets its own login and a second-factor check, other apps keep theirs (spec docs/specs/ai-mfa-sessions.md).
 # Flow ai-authentication: same identification + password stages, second factor by stage ai-mfa-validation, login stage ai-authentication-login (12 h, no "stay signed in").
 # Flow ai-authorization: stage ai-mfa-validation again; it is skipped for 12 h after a code in that browser (signed cookie), so a login from another app costs one code on the first AI visit and again every 12 h.
-# Enrolment for users without a device: authenticator app only (a passkey made on auth.holy-grail.ch would not work on sso.holy-grail.ch: WebAuthn is bound to the host).
+# Enrolment for users without a device: authenticator app only (kept from the auth.holy-grail.ch time; AI logins are on sso.holy-grail.ch since 2026-12-14).
 #   cd Docker/Authentik && docker compose exec -T -e MODE=status server ak shell < scripts/ai-mfa.py
 #   MODE=backup prints one "BACKUP {json}" line (provider values before apply); MODE=apply; MODE=rollback needs -e BACKUP='<json>' (wrapper: scripts/ai-mfa.sh).
 import json

@@ -156,44 +156,6 @@ services:
       authentik_internal:
         ipv4_address: 172.30.0.3
 
-# #########################################################
-# Outpost AI ##############################################
-# #########################################################
-  # Proxy outpost for ai.holy-grail.ch only: it sends browsers to auth.holy-grail.ch (direct, no Cloudflare), while the embedded outpost keeps sso.holy-grail.ch for every other app (spec docs/specs/ai-direct-https.md).
-  # Profile until the switch (scripts/ai-direct-outpost.py); the token is in secrets/outpost-ai.env (AUTHENTIK_TOKEN=..., 600). Same tag as the server.
-  outpost-ai:
-    image: ghcr.io/goauthentik/proxy:${AUTHENTIK_TAG:?set AUTHENTIK_TAG in .env}
-    container_name: authentik-outpost-ai
-    profiles: ["ai-direct"]
-    restart: unless-stopped
-    user: "65019:65019"
-    healthcheck:
-      test: ["CMD", "/authentik", "healthcheck", "proxy"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    mem_limit: 128m
-    read_only: true
-    tmpfs:
-      - /tmp
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    env_file:
-      - path: ./secrets/outpost-ai.env
-        required: false   # written by scripts/ai-direct-outpost.py; without it the outpost has no token and does not connect
-    environment:
-      AUTHENTIK_HOST: http://authentik-server:9000
-      AUTHENTIK_HOST_BROWSER: https://auth.holy-grail.ch
-      AUTHENTIK_INSECURE: "false"
-    depends_on:
-      - server
-    networks:
-      traefik_authentik:
-        ipv4_address: 10.24.15.4
-
 # =========================================================
 # Secrets =================================================
 # =========================================================
