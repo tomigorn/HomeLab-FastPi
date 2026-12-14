@@ -3,12 +3,12 @@
 
 Runs inside a network-less container (run.sh), everything on loopback:
   127.0.0.1:9003  the waker (SUT); the test client is the trusted proxy (127.0.0.1)
-  127.0.0.2       ai-server (sshd on 22, Open WebUI on 3000, llama router on 8080)
+  127.0.0.2       ai-server (sshd on 22; its TLS proxy: Open WebUI on 3443, llama router on 8443, client certificate required)
   127.0.0.3:9     WoL sink (TARGET_BROADCAST)
   127.0.0.4:9093  Alertmanager (wake failure alerts)
   127.0.0.5:8123  Home Assistant (plug power-cycle webhook)
   127.0.0.9       an untrusted client
-SUT is the command line, e.g. "/sut/ai-server-waker".
+SUT is the command line, e.g. "/sut/ai-server-waker". CERTS: test CA, server cert (ai-server.lan) and client certs from run.sh.
 """
 import http.client
 import http.server
@@ -18,6 +18,7 @@ import re
 import shlex
 import socket
 import socketserver
+import ssl
 import subprocess
 import threading
 import time
@@ -33,10 +34,12 @@ HOOK = "ai-cycle-test-hook"
 TMP = os.environ.get("TMPDIR", "/tmp")
 KEY_FILE = os.path.join(TMP, "llama-key")
 METRICS = os.path.join(TMP, "ai_wake.prom")
+CERTS = os.environ.get("CERTS", "/certs")
 
 BASE_ENV = {
     "WAKER_LISTEN_PORT": str(PORT), "WAKER_BIND": "127.0.0.1", "TARGET_MAC": MAC,
-    "TARGET_BROADCAST": "127.0.0.3", "TARGET_HOST": AI, "WEBUI_PORT": "3000", "LLAMA_PORT": "8080",
+    "TARGET_BROADCAST": "127.0.0.3", "TARGET_HOST": AI, "WEBUI_PORT": "3443", "LLAMA_PORT": "8443",
+    "AI_TLS_CA": CERTS + "/ca.crt", "AI_TLS_CERT": CERTS + "/waker.crt", "AI_TLS_KEY": CERTS + "/waker.key", "AI_TLS_NAME": "ai-server.lan",
     "LLAMA_KEY_FILE": KEY_FILE, "TRUSTED_PROXY": "127.0.0.1",
     "WAKE_COUNTDOWN": "240", "WAKE_PROBE_INTERVAL": "1", "WAKE_RETRY_INTERVAL": "1",
     "PLUG_CYCLE_AFTER": "2", "WAKE_GIVEUP": "8", "WAKE_RECOVERY_POLL": "1",
@@ -105,9 +108,10 @@ class FastServer(http.server.ThreadingHTTPServer):
 class HttpFake:
     """Small HTTP server that can be started and stopped; handler(fake, method, path, headers, body) -> (status, body)."""
 
-    def __init__(self, host, port, handler):
+    def __init__(self, host, port, handler, tls=None):
         self.addr = (host, port)
         self.handler = handler
+        self.tls = tls
         self.srv = None
         self.requests = []
         self.lock = threading.Lock()
@@ -136,6 +140,8 @@ class HttpFake:
                 pass
 
         self.srv = FastServer(self.addr, H)
+        if self.tls:
+            self.srv.socket = self.tls.wrap_socket(self.srv.socket, server_side=True)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
     def stop(self):
@@ -153,6 +159,16 @@ class HttpFake:
             self.requests = []
 
 
+def ai_tls(server="server"):
+    """ai-server's TLS proxy: TLS 1.3, client certificate of the test CA required."""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+    ctx.load_cert_chain(f"{CERTS}/{server}.crt", f"{CERTS}/{server}.key")
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    ctx.load_verify_locations(f"{CERTS}/ca.crt")
+    return ctx
+
+
 def webui_handler(fake, method, path, headers, body):
     return (200, '{"status":true}') if path == "/health" else (404, "{}")
 
@@ -160,7 +176,7 @@ def webui_handler(fake, method, path, headers, body):
 class Llama:
     def __init__(self):
         self.status = "loaded"
-        self.fake = HttpFake(AI, 8080, self.handle)
+        self.fake = HttpFake(AI, 8443, self.handle, ai_tls())
 
     def handle(self, fake, method, path, headers, body):
         if headers.get("Authorization") != "Bearer " + KEY:
@@ -275,7 +291,7 @@ class Base(unittest.TestCase):
         with open(KEY_FILE, "w") as f:
             f.write(KEY + "\n")
         self.ssh = TcpPort(AI, 22)
-        self.webui = HttpFake(AI, 3000, webui_handler)
+        self.webui = HttpFake(AI, 3443, webui_handler, ai_tls())
         self.llama = Llama()
         WOL.reset()
         ALERTS.reset()
@@ -555,6 +571,30 @@ class Manual(Base):
         self.assertEqual(set(st), {"up", "phase", "stage", "waited_seconds", "power_cycled"})
         self.assertEqual(st["stage"], {"ssh": True, "webui": True, "model": "loaded"})
         self.assertTrue(st["up"])
+
+
+class Tls(Base):
+    def test_foreign_server_cert_is_not_trusted(self):
+        self.ssh.start()
+        self.webui = HttpFake(AI, 3443, webui_handler, ai_tls("foreign"))
+        self.webui.start()
+        time.sleep(0.5)
+        st = status()
+        self.assertFalse(st["stage"]["webui"])
+        self.assertFalse(st["up"])
+        self.assertEqual(self.webui.paths(), [])
+
+    def test_probes_use_tls_with_client_cert(self):
+        self.up()
+        self.assertTrue(wait_for(lambda: status()["up"], 3))
+        self.assertIn("/health", self.webui.paths())
+        self.assertIn("/v1/models", self.llama.fake.paths())
+
+    def test_missing_cert_fails_at_start(self):
+        env = dict(BASE_ENV, AI_TLS_KEY="/nonexistent")
+        r = subprocess.run(shlex.split(SUT), env=env, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("AI_TLS", r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

@@ -207,6 +207,7 @@ struct Cfg {
     webui_port: u16,
     llama_port: u16,
     llama_key: Option<String>,
+    tls: client::Tls,
     trusted_proxy: String,
     countdown: u64,
     probe_interval: Duration,
@@ -262,7 +263,7 @@ impl App {
     }
 
     async fn webui_healthy(&self) -> bool {
-        let r = client::request("GET", &self.cfg.host, self.cfg.webui_port, "/health", &[], None, 4096, HTTP_TIMEOUT).await;
+        let r = client::request(Some(&self.cfg.tls), "GET", &self.cfg.host, self.cfg.webui_port, "/health", &[], None, 4096, HTTP_TIMEOUT).await;
         let ok = matches!(r, Ok(ref r) if r.status == 200);
         self.st().healthy_until = ok.then(|| Instant::now() + HEALTHY_CACHE);
         ok
@@ -278,7 +279,7 @@ impl App {
     async fn model(&self) -> Model {
         let Some(key) = &self.cfg.llama_key else { return Model::Unknown };
         let auth = format!("Bearer {key}");
-        match client::request("GET", &self.cfg.host, self.cfg.llama_port, "/v1/models", &[("authorization", &auth)], None, 1 << 20, HTTP_TIMEOUT).await {
+        match client::request(Some(&self.cfg.tls), "GET", &self.cfg.host, self.cfg.llama_port, "/v1/models", &[("authorization", &auth)], None, 1 << 20, HTTP_TIMEOUT).await {
             Ok(r) if r.status == 200 && !r.truncated => model_state(&String::from_utf8_lossy(&r.body)),
             Ok(r) => {
                 self.probe_error(&format!("llama /v1/models answered {}", r.status));
@@ -381,7 +382,7 @@ impl App {
             return;
         }
         let path = format!("{}/api/webhook/{}", ha.base, self.cfg.ha_hook);
-        let r = client::request("POST", &ha.host, ha.port, &path, &[("content-type", "application/json")], Some(b"{}".to_vec()), 4096, HTTP_TIMEOUT).await;
+        let r = client::request(None, "POST", &ha.host, ha.port, &path, &[("content-type", "application/json")], Some(b"{}".to_vec()), 4096, HTTP_TIMEOUT).await;
         match r {
             Ok(r) if (200..300).contains(&r.status) => {
                 {
@@ -648,6 +649,13 @@ fn main() {
     if llama_key.is_none() {
         println!("no llama key in {key_file}: the model stage is skipped (ready = Open WebUI healthy)");
     }
+    let tls = client::Tls::load(
+        &env_or("AI_TLS_CA", "/run/secrets/ai-ca.crt"),
+        &env_or("AI_TLS_CERT", "/run/secrets/waker.crt"),
+        &env_or("AI_TLS_KEY", "/run/secrets/waker.key"),
+        &env_or("AI_TLS_NAME", "ai-server.lan"),
+    )
+    .unwrap_or_else(|e| fail(&format!("AI_TLS (client certificate for ai-server's TLS proxy): {e}")));
     let ha = env_or("HA_URL", "");
     let countdown = env_int("WAKE_COUNTDOWN", "240").max(1) as u64;
     let version = read_version();
@@ -657,6 +665,7 @@ fn main() {
         webui_port: port_of("WEBUI_PORT", "3000"),
         llama_port: port_of("LLAMA_PORT", "8080"),
         llama_key,
+        tls,
         trusted_proxy: env_or("TRUSTED_PROXY", "172.24.255.3"),
         countdown,
         probe_interval: env_secs("WAKE_PROBE_INTERVAL", "5"),
@@ -687,7 +696,7 @@ fn main() {
     rt.block_on(async move {
         let listener = TcpListener::bind((bind.as_str(), port)).await.unwrap_or_else(|e| fail(&format!("bind {bind}:{port}: {e}")));
         println!(
-            "ai-server-waker {version} listening on {bind}:{port} - page=/ gate=/gate, wake {} via {}, probe {} (ssh, :{}, :{})",
+            "ai-server-waker {version} listening on {bind}:{port} - page=/ gate=/gate, wake {} via {}, probe {} (ssh, TLS :{}, :{})",
             app.cfg.mac_str, app.cfg.broadcast, app.cfg.host, app.cfg.webui_port, app.cfg.llama_port
         );
         let a = app.clone();

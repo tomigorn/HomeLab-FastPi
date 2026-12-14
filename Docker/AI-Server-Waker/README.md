@@ -5,9 +5,10 @@ Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) whe
 | Path | What |
 |---|---|
 | `rust/` | `src/main.rs` routes, stages, wake campaign, plug power-cycle; `alert.rs` Alertmanager POST + `ai_wake.prom`; `web.rs`, `wol.rs` identical copies of Tower-Waker's; `client.rs` copy of Beefy-Waker's |
-| `tests/blackbox/` | 27 black-box tests (fakes for ai-server ssh/Open WebUI/llama router, WoL, Alertmanager, Home Assistant; network-less `ctest.sh`): `tests/blackbox/run.sh` |
+| `tests/blackbox/` | 30 black-box tests (fakes for ai-server ssh/Open WebUI/llama router behind TLS with a required client cert, WoL, Alertmanager, Home Assistant; network-less `ctest.sh`; `run.sh` makes a throwaway test CA): `tests/blackbox/run.sh` |
 | `scripts/ai-idle-pull.*` | user timer: ai-server's idle verdict into Prometheus; test `bash tests/test-idle-pull.sh` |
 | `secrets/llama-api-key` | copy of HomeLab-AI-Server `Docker/Llama-Cpp/secrets/api-keys`, owner 65070, mode 400 (gitignored) |
+| `secrets/waker.crt`, `waker.key`, `ai-ca.crt` | client certificate CN=waker + our CA for ai-server's TLS proxy (HomeLab-AI-Server README "Backend TLS"), owner 65070; probes go to `:3443` (`/health`) and `:8443` (`/v1/models`) over TLS 1.3 only, `AI_TLS_*` in `.env`; missing or bad certs = no start |
 | `../Traefik/traefik/dynamic/ai-wake.yml` | middleware `ai-wake` (forwardAuth `/gate`) |
 | `../Home-Assistant/config/packages/ai_wake.yaml` | plug power-cycle on a local-only webhook |
 
