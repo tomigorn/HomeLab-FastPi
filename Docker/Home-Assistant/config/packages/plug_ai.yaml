@@ -3,8 +3,8 @@
 # =========================================================
 # Unlike the myStrom plugs this one is UI-configured (.storage), so there is no
 # rest/switch block here: the Tuya entities are switch.ai_socket, sensor.ai_power
-# (W), ai_current, ai_voltage and ai_total_energy. Never switch switch.ai_socket
-# from automations: it powers ai-server.
+# (W), ai_current, ai_voltage and ai_total_energy. Only packages/ai_wake.yaml switches
+# switch.ai_socket (AI-Server-Waker power-cycle): it powers ai-server.
 # The cloud pushes a new power value only when it changes (a constant load gives
 # few samples), so the integrations below use max_sub_interval to keep accruing.
 #

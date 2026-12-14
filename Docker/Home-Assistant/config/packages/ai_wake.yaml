@@ -1,0 +1,64 @@
+# =========================================================
+# AI-Server-Waker: plug power-cycle for ai-server
+# =========================================================
+# The waker (fastpi Docker/AI-Server-Waker) POSTs the local-only webhook when a signed-in wake got no ssh answer within 180 s
+# (Wake-on-LAN does not work after a power cut). The BIOS powers ai-server on when AC comes back (Restore on AC Power Loss = Power On).
+# The waker sends it at most once per 6 h. Tests: tests/test_ai_wake.py.
+
+input_datetime:
+  ai_plug_cycle_started:
+    name: "AI Plug Cycle Started"
+    has_date: true
+    has_time: true
+    icon: mdi:power-cycle
+
+automation:
+  - id: ai_wake_plug_cycle
+    alias: "AI wake: plug power-cycle (off 60 s, on)"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: webhook
+        webhook_id: !secret ai_wake_cycle_webhook
+        allowed_methods: [POST]
+        local_only: true
+    actions:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.ai_plug_cycle_started
+        data:
+          timestamp: "{{ now().timestamp() }}"
+      - action: logbook.log
+        data:
+          name: "AI wake"
+          message: "plug power-cycle requested by AI-Server-Waker (off 60 s, then on)"
+      - action: switch.turn_off
+        target:
+          entity_id: switch.ai_socket
+      - delay:
+          seconds: 60
+      - action: switch.turn_on
+        target:
+          entity_id: switch.ai_socket
+
+  # Home Assistant restarted inside the 60 s cut: the plug would stay off. Switch it back on if the cut began < 10 min ago.
+  - id: ai_wake_plug_resume
+    alias: "AI wake: plug back on after a restart during the cut"
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - delay:
+          seconds: 60
+      - condition: template
+        value_template: >-
+          {{ is_state('switch.ai_socket', 'off')
+             and as_timestamp(states('input_datetime.ai_plug_cycle_started'), 0) > as_timestamp(now()) - 600 }}
+      - action: logbook.log
+        data:
+          name: "AI wake"
+          message: "plug was left off by a power-cycle interrupted by a restart: switched back on"
+      - action: switch.turn_on
+        target:
+          entity_id: switch.ai_socket
