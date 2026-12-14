@@ -723,13 +723,15 @@ on `websecure` with a Cloudflare-resolver TLS certificate.
 
 The embedded outpost cannot do this: its `authentik_host` is the browser host for every forward-auth app. Steps: spec `docs/specs/ai-direct-https.md`.
 
+The outpost (pinned `10.24.15.4`) must be in `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`: it fetches tokens from `http://authentik-server:9000` claiming `Host: auth.holy-grail.ch` + `X-Forwarded-Proto: https`; untrusted, the core issues `iss=http://…`, the outpost rejects it (`token.rs` `InvalidIssuer`) and the login loops.
+
 ### Client IP (audit log, reputation policy)
 
 Authentik takes the **leftmost** `X-Forwarded-For` entry, and only from a trusted proxy.
 
 | Setting | Value | Why |
 |---|---|---|
-| `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (`.env`) | `127.0.0.0/8,::1/128,10.24.15.3/32` | only Traefik (pinned on `traefik_authentik`) may set the header; other containers are logged as themselves |
+| `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (`.env`) | `127.0.0.0/8,::1/128,10.24.15.3/32,10.24.15.4/32` | only Traefik and the AI outpost (both pinned on `traefik_authentik`) may set forwarded headers; other containers are logged as themselves |
 | Traefik `real-ip@file` | XFF = one real client IP | an internet client can no longer prepend a fake IP (before 2026-10-24 it could: fake audit log, dodge or abuse the reputation lockout) |
 
 Details: [Traefik README, Client IPs](../Traefik/README.md#client-ips). If Traefik's IP ever changes, update both, or every login shows Traefik's IP and the reputation policy lumps all users together.

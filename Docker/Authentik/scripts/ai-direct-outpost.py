@@ -16,7 +16,7 @@ proxy = ProxyProvider.objects.get(name="ai-proxy")
 
 if MODE == "apply":
     outpost, _ = Outpost.objects.get_or_create(name=NAME, defaults={"type": OutpostType.PROXY})
-    config = dict(embedded.config)
+    config = dict(embedded._config)
     config["authentik_host"] = BROWSER
     config["authentik_host_browser"] = BROWSER
     outpost.type = OutpostType.PROXY
