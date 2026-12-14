@@ -385,12 +385,46 @@ failure left no trace. Only the passport-error path logs, and it redirects to
 | Forward-auth apps (all proxy providers) | 24 h, renewed silently while the login lives | same script; new providers get it from the `provision-*.py` proxy helpers (test `ProxyValidityTest`) |
 | Music (`music-proxy`) | 1 h (owner 2026-11-30, D5): someone removed from `music-users` loses the web UI, and with it Finamp Quick Connect approvals, within 1 h; re-login is silent while the login lives | `SHORT` in `session-ttl.sh`, `provision-music-sso.py`; check: outpost cookie `authentik_proxy_*` on music.holy-grail.ch expires in 1 h |
 | OIDC apps | access 5 min–1 h, refresh 30 days (provider defaults) | provisioning scripts |
+| AI chat (`ai`, `ai-login`) | 12 h everywhere, code again every 12 h | [AI chat: MFA and sessions](#ai-chat-mfa-and-sessions) |
 
 `scripts/app-cache-on-group-change.sh` (timer `systemd/authentik-app-cache.timer`, every minute, installed in `/etc/systemd/system/`) — Authentik caches each user's dashboard app list for 24 h and clears it only on a save, not when group members change (adding a user to a group left their new apps hidden). The script fingerprints memberships + group hierarchy and deletes only the cached app lists when that changes; `--force` clears now. Access itself was never affected (policy results cache 5 min). Install: `sudo install -m 644 systemd/authentik-app-cache.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now authentik-app-cache.timer`.
 
 `scripts/canary-verify.sh [<app-url> <text>]` — real login + MFA as the canary (a normal user, no groups); with the two arguments it also opens that forward-auth app and expects the text, e.g. `canary-verify.sh https://specs.holy-grail.ch/ "Holy Grail · Machines"`. An admin-only app ends at the authorize page (APP_FAIL), which is the expected result for the canary. A TOTP code is never sent twice: the last one used is in `~/.local/state/canary-totp-counter` (shared with claude-config `tools/browser/shot.sh`); a second run in the same 30 s waits for the next code.
 
 `scripts/session-ttl.sh status|apply|rollback` — `apply` saves the old values to `backups/session-ttl-before.json` (only if that file does not exist yet: move an old one aside first), then verifies a real login + MFA with the canary (which now answers "stay signed in") and rolls back on failure.
+
+## AI chat: MFA and sessions
+
+Apps `ai` (forward auth) and `ai-login` (Open WebUI OIDC) have their own flows, so no other app's login changes (spec `docs/specs/ai-mfa-sessions.md`, 2026-12-14).
+
+| Part | Value |
+|---|---|
+| `ai-authentication` (provider authentication flow) | identification + password stages of the default login, code by `ai-mfa-validation`, login stage `ai-authentication-login`: 12 h, no "stay signed in" |
+| `ai-authorization` (provider authorization flow) | `ai-mfa-validation` again: someone signed in on another app gives a code on the first AI visit, then not for 12 h in that browser (`authentik_mfa` cookie, bound to the stage) |
+| `ai-mfa-validation` | app / passkey / recovery codes; no authenticator → set up the app (TOTP only: a passkey is bound to the host, one made on `auth.holy-grail.ch` fails on `sso.holy-grail.ch`) |
+| Lifetimes | `ai-proxy` 12 h, `ai-login` refresh 12 h, Open WebUI `JWT_EXPIRES_IN` 12 h |
+| Lockout | `homelab-brute-force-lockout` bound to both AI flows too; refused codes count like wrong passwords |
+
+```
+scripts/ai-mfa.sh status | apply | rollback   # apply: DB dump + backups/ai-mfa-before.json first, then canary login check, auto-rollback
+node scripts/ai-mfa-browser-test.cjs login|fromother|wrong|enrol   # canary in ai-users, enabled; direct path
+scripts/canary-totp.sh remove|restore|list     # canary's own TOTP (restore = the one canary-verify.sh needs)
+```
+
+Cookies seen in the browser (2026-12-14):
+
+| Cookie | Secure | HttpOnly | SameSite | Lifetime |
+|---|---|---|---|---|
+| `authentik_session` (auth host) | ✅ | ✅ | None | 12 h after an AI login |
+| `authentik_proxy_*` (ai) | ✅ | ✅ | Lax | 12 h |
+| `token`, `oauth_session_id`, `oauth_id_token` (ai, Open WebUI) | ✅ | ✅ | Lax | 12 h |
+| `authentik_mfa`, `authentik_device` (auth host) | ❌ upstream, signed | ❌ | Lax | 12 h / 30 days |
+
+Known issue: setting up the app inside the AI sign-in, then the AI code check fails ("No compatible device class allowed", also on a retry); it only happens to someone without an authenticator (after an admin reset). Owner decision in reminders.
+
+Lockout note: the score sums IP **or** username, so 5 refused codes from the home IP (`84.226.182.197`, every direct-path login from home) block every user from home for 24 h, not just the one account. Clear a test's rows: `Reputation.objects.filter(identifier="canary-test", score__lt=0).delete()` in `ak shell`.
+
+CrowdSec reads only Traefik's access log; a failed login is a 200 there, so CrowdSec never bans for it. The Authentik lockout covers it.
 
 ## Admin SSO (homelab-admins)
 
@@ -738,6 +772,6 @@ Details: [Traefik README, Client IPs](../Traefik/README.md#client-ips). If Traef
 
 ## Test-account workflow
 
-`canary-test` is disabled and groupless by default. To test a logged-in app: `scripts/canary-groups.sh add <group>` (allow-list: `streaming-requesters`, `streaming-users`), `scripts/canary-enable.sh`, run the test, then `scripts/canary-groups.sh remove <group>`, reset any app-side permission raised for the test (e.g. a Seerr permission bit), `scripts/canary-disable.sh` (also clears all groups), and check with `canary-groups.sh list`. Only the canary, never other users, flows, stages or policies.
+`canary-test` is disabled and groupless by default. To test a logged-in app: `scripts/canary-groups.sh add <group>` (allow-list: `streaming-requesters`, `streaming-users`, `homelab-users`, `music-users`, `ai-users`; never `ai-admins`), `scripts/canary-enable.sh`, run the test, then `scripts/canary-groups.sh remove <group>`, reset any app-side permission raised for the test (e.g. a Seerr permission bit), `scripts/canary-disable.sh` (also clears all groups), and check with `canary-groups.sh list`. Only the canary, never other users, flows, stages or policies.
 
 Jellyfin `canary-test` is disabled at rest; a disabled user fails at the OIDC callback. Before a Jellyfin test enable it, at the end disable it: one change at a time, never parallel to a session logout (that crashed Jellyfin once, 2026-10-31).
