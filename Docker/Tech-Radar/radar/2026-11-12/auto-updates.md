@@ -5,5 +5,9 @@ quadrant: devops
 tags: [fastpi, beefy, security]
 ---
 
-Tiered nightly image updates: stateless projects update themselves after a 24 h cool-down, run a post-update check and roll back if a customization is gone or broken.
-The edge and stateful projects only get a notice with the exact command; locally built images are rebuilt weekly on a fresh base, with tests and rollback.
+Nightly image updates with rollback.
+- **Stateless projects:** update after a 24 h cool-down · post-update check · roll back if a customization is gone or broken
+- **Edge and stateful projects:** only a notice with the exact command
+- **Local images:** rebuilt weekly on a fresh base · tests and rollback
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Cup](https://stack.holy-grail.ch/devops/cup) · [Docker](https://stack.holy-grail.ch/devops/docker)

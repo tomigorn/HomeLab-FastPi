@@ -5,6 +5,10 @@ quadrant: services
 tags: [beefy, media, sso]
 ---
 
-Request page for films and series on beefy: friends pick a title, Radarr or Sonarr fetch it, Jellyfin shows when it is ready.
-Runs an own image with the not-yet-released OIDC login, rebuilt weekly.
-Own small scripts injected into the page add an indexer usage bar, a "download now" button and labels for titles that wait for the night.
+Request page for films and series: friends pick a title and it shows up in Jellyfin.
+- **Flow:** friend requests · Radarr or Sonarr fetch it · Jellyfin shows when ready
+- **Runs on:** beefy
+- **Image:** own build with the not-yet-released OIDC login, rebuilt weekly
+- **Extras:** indexer usage bar · "download now" button · labels for titles waiting for the night
+
+**Links:** [Machines](https://specs.holy-grail.ch/#beefy) · [Requests guide](https://wiki.holy-grail.ch/apps/requests/) · [Jellyfin](https://stack.holy-grail.ch/services/jellyfin) · [Media automation](https://stack.holy-grail.ch/services/media-automation)

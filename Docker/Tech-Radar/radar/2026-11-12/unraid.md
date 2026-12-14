@@ -6,4 +6,8 @@ tags: [tower]
 ---
 
 NAS operating system on tower.
-The server's configuration is a git repo, and the USB flash is backed up hourly to fastpi.
+- **Runs on:** tower
+- **Setup:** the server's configuration is a git repo
+- **Backup:** the USB flash is backed up every hour to fastpi
+
+**Links:** [Machines](https://specs.holy-grail.ch/#tower) · [tower](https://stack.holy-grail.ch/hardware/tower) · [Nextcloud](https://stack.holy-grail.ch/services/nextcloud)

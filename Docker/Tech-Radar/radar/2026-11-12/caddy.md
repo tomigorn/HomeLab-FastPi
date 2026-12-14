@@ -5,5 +5,9 @@ quadrant: services
 tags: [fastpi]
 ---
 
-Tiny static file server in many of the small sites: Wiki, notes, specs, mockups and this radar.
-Each runs as its own non-root user with a memory cap; all but the mockups server are read-only.
+Tiny static file server behind many of the small sites.
+- **Serves:** Wiki · notes · specs · mockups · this radar
+- **Isolation:** own non-root user per site · memory cap
+- **Read-only:** all except the mockups server
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Traefik](https://stack.holy-grail.ch/services/traefik)

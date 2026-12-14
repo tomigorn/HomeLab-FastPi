@@ -5,4 +5,8 @@ quadrant: devops
 tags: [security, dev]
 ---
 
-Scans the full history of both public repos for secrets every day, and a pre-commit hook stops obvious secrets before they are committed.
+Finds secrets before they leak.
+- **Daily:** scans the full history of both public repos
+- **Pre-commit:** a hook stops obvious secrets before they are committed
+
+**Links:** [Security monitoring](https://stack.holy-grail.ch/devops/security-monitoring)

@@ -5,5 +5,9 @@ quadrant: services
 tags: [fastpi, network, security]
 ---
 
-Cloudflare Tunnel (cloudflared) brings the holy-grail.ch sites in, so they need no open port at home; only the two No-IP apps use a direct port forward.
-Cloudflare also hosts the DNS and the certificate challenge, and fronts SSH access behind a login.
+Brings the holy-grail.ch sites in without an open port at home.
+- **Tunnel:** Cloudflare Tunnel (cloudflared) · only the two No-IP apps use a direct port forward
+- **Also:** hosts the DNS · certificate challenge
+- **SSH:** fronted by a login
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Traefik](https://stack.holy-grail.ch/services/traefik) · [No-IP](https://stack.holy-grail.ch/services/no-ip) · [Let's Encrypt](https://stack.holy-grail.ch/devops/lets-encrypt)

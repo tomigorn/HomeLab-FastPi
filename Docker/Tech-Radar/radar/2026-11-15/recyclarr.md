@@ -5,5 +5,9 @@ quadrant: devops
 tags: [beefy, media]
 ---
 
-Syncs the TRaSH Guides quality profiles, release scoring and Jellyfin naming into Radarr and Sonarr.
-The quality and naming policy lives in one file in the repo instead of in the apps' UIs.
+Keeps the quality settings of Radarr and Sonarr in sync from one file.
+- **Syncs:** TRaSH Guides quality profiles · release scoring · Jellyfin naming
+- **Why:** the policy lives in one file in the repo, not in the apps' UIs
+- **Runs on:** beefy
+
+**Links:** [Machines](https://specs.holy-grail.ch/#beefy) · [Media automation](https://stack.holy-grail.ch/services/media-automation)

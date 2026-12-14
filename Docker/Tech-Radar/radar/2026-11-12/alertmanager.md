@@ -5,6 +5,10 @@ quadrant: devops
 tags: [monitoring, fastpi]
 ---
 
-Routes alerts to Telegram (critical ones also by email), muted at night, with a daily and a weekly digest.
-An external dead-man's switch (healthchecks.io) fires when the monitoring itself stops.
-A direct alert path exists that does not depend on the web edge.
+Sends alerts to Telegram.
+- **Channels:** Telegram · critical alerts also by email
+- **Quiet:** muted at night · daily and weekly digest
+- **Dead-man's switch:** healthchecks.io fires when the monitoring itself stops
+- **Resilience:** a direct alert path that does not depend on the web edge
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Prometheus](https://stack.holy-grail.ch/devops/prometheus) · [healthchecks.io](https://stack.holy-grail.ch/devops/healthchecks)

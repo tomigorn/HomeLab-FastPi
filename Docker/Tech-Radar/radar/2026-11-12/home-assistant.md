@@ -5,5 +5,9 @@ quadrant: services
 tags: [fastpi, monitoring, sso]
 ---
 
-Container install on fastpi that reads and switches smart plugs.
-Gives per-server electricity use in Grafana, and is the way to power-cycle a hung server.
+Reads and switches smart plugs.
+- **Runs on:** fastpi, as a container
+- **Used for:** per-server electricity use in Grafana
+- **Also:** the way to power-cycle a hung server
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Grafana](https://stack.holy-grail.ch/devops/grafana)

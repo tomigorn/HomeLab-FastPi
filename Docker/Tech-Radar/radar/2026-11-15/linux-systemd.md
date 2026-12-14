@@ -5,5 +5,10 @@ quadrant: devops
 tags: [fastpi, beefy]
 ---
 
-fastpi runs Debian 13 (upgraded in place on 2026-10-25), beefy Ubuntu 26.04; both install security updates by themselves and never reboot on their own.
-Every scheduled job is a systemd timer, placed in the night window.
+The operating systems of our servers and how scheduled jobs run.
+- **fastpi:** Debian 13
+- **beefy:** Ubuntu 26.04
+- **Updates:** security updates install by themselves · no automatic reboots
+- **Jobs:** every scheduled job is a systemd timer, in the night window
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [beefy](https://specs.holy-grail.ch/#beefy) · [Night schedule](https://stack.holy-grail.ch/devops/night-schedule) · [Auto-updates with rollback](https://stack.holy-grail.ch/devops/auto-updates)

@@ -5,5 +5,10 @@ quadrant: devops
 tags: [security, fastpi, beefy, tower]
 ---
 
-Daily vulnerability scan of every running container image on all three hosts, plus the images named in the repos.
-New fixable critical and high findings are listed in the daily digest; reviewed false alarms are listed and counted separately.
+Scans our container images for known vulnerabilities every day.
+- **Scope:** every running image on fastpi, beefy and tower · plus the images named in the repos
+- **Schedule:** daily
+- **Report:** new fixable critical and high findings go into the daily digest
+- **False alarms:** reviewed ones are listed and counted separately
+
+**Links:** [Dependency-Track](https://stack.holy-grail.ch/devops/dependency-track) · [Security monitoring](https://stack.holy-grail.ch/devops/security-monitoring) · [ClamAV](https://stack.holy-grail.ch/devops/clamav)

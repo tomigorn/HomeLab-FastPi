@@ -5,4 +5,9 @@ quadrant: devops
 tags: [dev]
 ---
 
-Terraform-compatible infrastructure as code, tried on a small project that deploys a Vault container with the Docker provider.
+Infrastructure as code, Terraform-compatible.
+- **Tried on:** a small project that deploys a Vault container
+- **Provider:** Docker
+- **Status:** learning
+
+**Links:** [Docker](https://stack.holy-grail.ch/devops/docker)

@@ -5,6 +5,9 @@ quadrant: devops
 tags: [fastpi, beefy, network, security]
 ---
 
-VPN container (ProtonVPN over WireGuard) that the download clients and indexers live inside, on both fastpi and beefy.
-Its firewall is the kill switch: tunnel down means no internet for them, never a leak.
-On fastpi a small Rust helper keeps qBittorrent's port on the forwarded VPN port.
+VPN container that the download clients and indexers live inside.
+- **Runs on:** fastpi and beefy · ProtonVPN over WireGuard
+- **Kill switch:** its firewall cuts internet for them when the tunnel is down, never a leak
+- **Port forwarding:** on fastpi a small Rust helper keeps qBittorrent's port on the forwarded VPN port
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Machines](https://specs.holy-grail.ch/#beefy) · [FlareSolverr](https://stack.holy-grail.ch/services/flaresolverr) · [WireGuard](https://stack.holy-grail.ch/services/wireguard)
