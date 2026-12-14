@@ -155,6 +155,9 @@ services:
     networks:
       authentik_internal:
         ipv4_address: 172.30.0.3
+      # New-country login alerts to Alertmanager (README "Impossible travel").
+      alertmanager_ingest:
+        ipv4_address: 10.24.45.3
 
 # =========================================================
 # Secrets =================================================
@@ -175,6 +178,9 @@ networks:
     driver: bridge
   traefik_authentik:
     external: true   # defined in Docker/Traefik/docker-compose.yaml
+  alertmanager_ingest:
+    name: alertmanager-ingest
+    external: true   # defined in Docker/grafana/docker-compose.yaml
 
 # =========================================================
 # Volumes =================================================

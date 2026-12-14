@@ -120,6 +120,8 @@ u = User.objects.filter(username="avatar-picker").first()
 out("avatar-sa", bool(u) and Role.objects.filter(name="avatar-picker", users=u).exists())
 out("admin", User.objects.filter(username="tomigorn-admin", is_active=True).exists())
 out("canary", ",".join(f"{x.is_active}" for x in User.objects.filter(username="canary-test")) or "none")
+_geo = [FlowStageBinding.objects.filter(target__slug=f, stage__name="sso-impossible-travel-deny", policy_engine_mode="all", re_evaluate_policies=True).first() for f in ("default-authentication-flow", "ai-authentication", "ai-authorization")]
+out("sso-geo", f"{sum(1 for x in _geo if x and PolicyBinding.objects.filter(target=x, negate=True).count() == 2)}/3 rule={NotificationRule.objects.filter(name='sso-login-new-country', transports__name='sso-alertmanager').exists()}")
 PY
 )
   akv() { sed -n "s/^$1=//p" <<<"$AK" | head -1; }
@@ -158,6 +160,8 @@ PY
   check authentik.avatar-picker-sa '^True$' "$(akv avatar-sa)"
   check authentik.admin-account '^True$' "$(akv admin)"
   check authentik.canary-off '^False$' "$(akv canary)"
+  check authentik.sso-geo '^3/3 rule=True$' "$(akv sso-geo)"
+  check authentik.alert-ingest '^200$' "$(docker exec authentik-worker python3 -c "import urllib.request; print(urllib.request.urlopen('http://alertmanager:9093/-/ready', timeout=5).status)" 2>&1 | tail -1)"
   check authentik.trusted-proxy '^127\.0\.0\.0/8,::1/128,10\.24\.15\.3/32$' "$(docker exec authentik-server printenv AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS)"
   check authentik.email-templates '^ok$' "$(docker exec authentik-server sh -c 'test -s /templates/email/base.html && test -s /templates/email/new_account.html && test -s /templates/email/password_reset.html && grep -q wiki.holy-grail.ch/getting-started/ /templates/email/account_confirmation.html' && echo ok)"
   check authentik.brand-mounts '^ok ok$' "$(for c in authentik-server authentik-worker; do docker exec $c sh -c 'test -s /web/icons/icon_left_brand.png && test -n "$(ls /home/pi/Projects/HolyGrail-Branding/icons)"' && echo ok; done | xargs)"
