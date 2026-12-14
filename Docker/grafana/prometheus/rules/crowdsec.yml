@@ -72,7 +72,8 @@ groups:
       - alert: CrowdSecLogsUnparsed
         # Parser lines in vs lines parsed. Sustained unparsed lines = the Traefik
         # access-log format changed and detection is going blind.
-        expr: (sum(rate(cs_parser_hits_total[15m])) - sum(rate(cs_parser_hits_ok_total[15m]))) / sum(rate(cs_parser_hits_total[15m])) > 0.2
+        # Traefik source only: the Authentik source parses only failed-login events, every other line is unparsed by design.
+        expr: (sum(rate(cs_parser_hits_total{source="/var/log/traefik/access.log"}[15m])) - sum(rate(cs_parser_hits_ok_total{source="/var/log/traefik/access.log"}[15m]))) / sum(rate(cs_parser_hits_total{source="/var/log/traefik/access.log"}[15m])) > 0.2
         for: 1h
         labels:
           severity: warning

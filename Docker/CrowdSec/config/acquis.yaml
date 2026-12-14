@@ -8,6 +8,15 @@ filenames:
   - /var/log/traefik/access.log
 labels:
   type: traefik
+---
+# Authentik's server log (JSON events): failed logins and refused codes on every login, both hosts (sso, auth). Parsed by firix/authentik; the client_ip is the real one (Traefik's forwarded headers).
+# Read over the Docker API through socket-proxy-crowdsec (GET only, no docker.sock in this container).
+source: docker
+container_name:
+  - authentik-server
+docker_host: tcp://socket-proxy-crowdsec:2375
+labels:
+  type: authentik
 
 # NOT acquired here, deliberately: SSH. The crowdsecurity/sshd collection is
 # enabled (cscli collections list) but has no source feeding it, so its scenarios

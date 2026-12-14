@@ -601,7 +601,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "(sum(rate(cs_parser_hits_ok_total[15m])) / sum(rate(cs_parser_hits_total[15m]))) and on() (sum(rate(cs_parser_hits_total[15m])) > 0)",
+     "expr": "(sum(rate(cs_parser_hits_ok_total{source=\"/var/log/traefik/access.log\"}[15m])) / sum(rate(cs_parser_hits_total{source=\"/var/log/traefik/access.log\"}[15m]))) and on() (sum(rate(cs_parser_hits_total{source=\"/var/log/traefik/access.log\"}[15m])) > 0)",
      "datasource": {
       "type": "prometheus",
       "uid": "dfc6abdxzsem8a"
@@ -2283,7 +2283,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(rate(cs_parser_hits_ok_total[5m])) * 60",
+     "expr": "sum(rate(cs_parser_hits_ok_total{source=\"/var/log/traefik/access.log\"}[5m])) * 60",
      "datasource": {
       "type": "prometheus",
       "uid": "dfc6abdxzsem8a"
@@ -2292,7 +2292,7 @@
     },
     {
      "refId": "C",
-     "expr": "clamp_min(sum(rate(cs_parser_hits_total[5m])) - sum(rate(cs_parser_hits_ok_total[5m])), 0) * 60",
+     "expr": "clamp_min(sum(rate(cs_parser_hits_total{source=\"/var/log/traefik/access.log\"}[5m])) - sum(rate(cs_parser_hits_ok_total{source=\"/var/log/traefik/access.log\"}[5m])), 0) * 60",
      "datasource": {
       "type": "prometheus",
       "uid": "dfc6abdxzsem8a"
