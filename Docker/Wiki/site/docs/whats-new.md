@@ -9,6 +9,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 <!-- only: ai-users -->
 **AI chat: web search for the uncensored model (paused).** The uncensored model gets **Web Search**, only through a VPN so search engines never see it comes from us. It is paused until the VPN has its own key; Qwen4 stays without web. [Web search](ai/chat.md#web-search)
 
+**AI chat: chats stored encrypted.** Saved chats, files and search data on the AI machine are now encrypted; the disk unlocks only inside our home network. Nothing changes for you. [Privacy](ai/privacy.md)
+
 **AI chat: pin to keep, delete is final.** Uncensored chats you **Pin** (**⋯** next to the chat) are no longer deleted after 7 days; unpin to let them go. Archiving does not keep them. **Delete** now removes a chat and its files from the server within 2 minutes, for every chat. [Using the chat](ai/chat.md#uncensored-model)
 
 **New: guide for the AI chat.** Our own AI at `https://ai.holy-grail.ch` now has its own section in the menu: **AI chat**. What it is good and bad at, first login, temporary chats, who can see what, and how to use it in VS Code, OpenCode and Aider. [AI chat](ai/index.md)
