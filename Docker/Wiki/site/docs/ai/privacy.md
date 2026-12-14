@@ -15,6 +15,7 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 | The admin, statistics | **only counts**: how many messages and tokens each person used per model. No text, no titles |
 | The server itself | normal chats are **stored on the AI machine** until you delete them (not encrypted). Deleting is final: the chat, its files and everything about it are gone from the server within 2 minutes. Temporary chats are not stored |
 | Logs | which pages were opened and when, **never** what you wrote |
+| Search engines | **only** with the uncensored model and **Web Search** switched on: your message as the search query, through a VPN, so they don't see it comes from us. Paused for now |
 | Cloudflare | **technically yes**: from outside our home network your text passes Cloudflare's network on the way in, like on every Holy Grail page. Cloudflare is a network company, not an AI company |
 | Login logs | that you logged in and when, **not** what you wrote |
 
@@ -30,6 +31,7 @@ Chats with the uncensored model are **deleted permanently 7 days after their las
 - Whoever has full control of the AI machine (the owner) could still read the stored data directly from the disk: it is not encrypted.
 - Deleted data can stay on the disk physically for a while until it is overwritten.
 - There are no backups of the chats.
+- A link you paste into a chat (any model) is opened by the AI machine from our home address, like a normal browser visit.
 
 ## For private things
 
