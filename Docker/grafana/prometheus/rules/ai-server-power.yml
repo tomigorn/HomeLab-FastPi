@@ -1,0 +1,22 @@
+# ai-server (local LLM box) power alerts. ai-idle on ai-server powers it off after 30 min idle; AI-Server-Waker wakes it.
+# Its wake failures (AiServerWakeFailed / AiServerWakeRecovered) are POSTed by the waker to Alertmanager, not rules.
+groups:
+  - name: ai-server-power
+    rules:
+      # ai-server up 6 h since its own boot (ai_boot_time_seconds) with a fresh idle verdict (< 15 min, pulled by
+      # AI-Server-Waker scripts/ai-idle-pull.sh, removed while it sleeps). Names what keeps it awake from ai_idle_busy{reason}. Daily digest only.
+      - alert: AiServerAwakeLong
+        expr: |-
+          time() - ai_boot_time_seconds >= 6 * 3600
+            and on() (time() - ai_idle_updated_timestamp_seconds < 900)
+        labels:
+          severity: warning
+          notify: digest
+        annotations:
+          summary: "ai-server has been awake for 6 h"
+          awake_by: |-
+            {{ range query `ai_idle_busy == 1` | sortByLabel "reason" }}• {{ .Labels.reason | html }}
+            {{ end }}
+          description: >-
+            ai-server has been up for 6 hours or more since its last boot. Kept awake by:{{ range query `ai_idle_busy == 1` | sortByLabel "reason" }} {{ .Labels.reason | html }}{{ end }}.
+            Check on ai-server: <code>journalctl -u ai-idle -n 20</code> (ssh ai-server-direct); inhibit = /etc/ai-keep-awake is left over.

@@ -78,6 +78,9 @@ CASES = [
     ({"alertname": "ServerPowerLost", "severity": "critical", "host": "tower", "test": "home-assistant"}, "telegram-test", False),
     ({"alertname": "BeefyWakeFailed", "severity": "critical", "host": "beefy", "at": "20261102004422"}, "telegram-power", False),
     ({"alertname": "BeefyWakeRecovered", "severity": "info", "host": "beefy", "at": "20261102004422"}, "telegram-power", False),
+    ({"alertname": "AiServerWakeFailed", "severity": "critical", "host": "ai-server", "at": "20261214004422"}, "telegram-power", False),
+    ({"alertname": "AiServerWakeRecovered", "severity": "info", "host": "ai-server", "at": "20261214004422"}, "telegram-power", False),
+    ({"alertname": "AiServerAwakeLong", "severity": "warning", "notify": "digest"}, "null", None),
 ]
 
 INTRUSION = ("SshLoginOutsideLan", "SshLoginUnexpectedUser", "SecurityFileChanged", "BeefyBackupSnapshotInFuture")
