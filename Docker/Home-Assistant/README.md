@@ -320,11 +320,20 @@ Added 2026-12-14. Powers ai-server (`192.168.1.196`); the only plug that is UI-c
 | `sensor.ai_power` | live power (W), Tuya cloud; updates only on change (constant load = few samples) |
 | `sensor.ai_current`, `sensor.ai_voltage` | A / V from the plug |
 | `sensor.ai_total_energy` | plug's own counter (reads 0, unused); `sensor.ai_plug_energy` is integrated from `ai_power` |
-| `switch.ai_socket` | relay; never switch it from automations (powers ai-server) |
+| `switch.ai_socket` | relay (powers ai-server); only `packages/ai_wake.yaml` switches it |
 | `binary_sensor.ai_up` | on when `sensor.ai_power` > **15 W** (off/standby measured 7.1 W) |
 | `sensor.ai_plug_*`, `select.ai_plug_*` | energy, cost, per-period tariff meters (as `<p>_plug_*`) |
 
 In the combined totals, the tariff automation, Vampire (+1.2 W Tuya plug self-draw), Uptime and the Overview/Measured dashboards. Wall-power lookup for a time window: `HomeLab-AI-Server/scripts/power-window.sh` (reads the recorder DB read-only).
+
+**AI wake power-cycle** (`config/packages/ai_wake.yaml`, test `python3 tests/test_ai_wake.py`): AI-Server-Waker POSTs the local-only webhook `ai_wake_cycle_webhook` (secrets.yaml) when a wake got no ssh answer in 180 s (WoL does not work after a power cut), at most once per 6 h.
+
+| Automation | Does |
+|---|---|
+| `ai_wake_plug_cycle` | stores the start in `input_datetime.ai_plug_cycle_started`, `switch.ai_socket` off, 60 s, on (BIOS powers on after AC); `mode: single` |
+| `ai_wake_plug_resume` | HA start: plug off and a cut began < 10 min ago → back on (a restart inside the cut) |
+
+Never test it with a real POST while ai-server works: it cuts its power. Registered check without triggering: a GET to the webhook (POST only) does nothing.
 
 > **⚠️ Foot-gun:** `switch.fastpi_plug` cuts power to the very host HA runs on —
 > toggling it off **hard-kills Home Assistant** (and FastPi). `switch.beefy_plug`
