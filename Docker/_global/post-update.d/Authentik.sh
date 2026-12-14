@@ -5,7 +5,7 @@ if want server worker; then
 import ast, hashlib, json, sys
 ns = {}
 for n in ast.parse(open(sys.argv[1]).read()).body:
-    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in {"BEEFY", "TOWER", "APPS", "HIDDEN", "CUSTOM_CSS"}:
+    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in {"BEEFY", "TOWER", "AI_SERVER", "APPS", "HIDDEN", "CUSTOM_CSS"}:
         ns[n.targets[0].id] = eval(compile(ast.Expression(n.value), "x", "eval"), {"__builtins__": {}}, ns)
 print(repr(json.dumps({"css": hashlib.md5(ns["CUSTOM_CSS"].encode()).hexdigest(), "apps": {k: v[:2] for k, v in ns["APPS"].items()}, "hidden": ns["HIDDEN"]})))
 PY
