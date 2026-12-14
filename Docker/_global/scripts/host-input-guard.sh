@@ -16,7 +16,7 @@ CLOUDFLARED=172.20.0.0/16   # infra__cloudflare_default — tunnel route termina
 
 DNS=53
 TRAEFIK_EP=80,443,8443                          # Traefik's published entrypoints (docker-proxy hairpin from traefik_proxy)
-TRAEFIK_BACKENDS=3000,8123,9001,9002            # AdGuard admin, Home Assistant, beefy/tower wakers (host network)
+TRAEFIK_BACKENDS=3000,8123,9001,9002,9003       # AdGuard admin, Home Assistant, beefy/tower/ai-server wakers (host network)
 
 LAN=192.168.1.0/24
 BEEFY=192.168.1.102/32
