@@ -22,7 +22,7 @@ ai-server (local LLM box, repo HomeLab-AI-Server) powers itself off after 30 min
 
 ## Untouched
 - No Traefik/Authentik/CrowdSec restart: dynamic file only, `docker logs traefik` clean after.
-- The API on `:8080` (LAN + VPN) has no gate: coding clients wake ai-server with the wake page or `ssh ai-server` (WoL).
+- The API (`https://ai-api.holy-grail.ch/v1`, LAN + VPN) has no gate: coding clients wake ai-server with the wake page or `ssh ai-server` (WoL).
 
 ## Decisions (2026-12-14)
 - Timers from measurements: WoL to ssh ~126 s, reboot to healthy containers 153 s, plus a cold model load ~60–80 s → ~3.5–4 min to the first answer. Page polls 5 s; plug fallback at 180 s; give up at 480 s.

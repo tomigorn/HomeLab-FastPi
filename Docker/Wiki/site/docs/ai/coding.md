@@ -10,7 +10,7 @@ The AI also works inside your code editor or terminal: VS Code (Cline, Continue)
 | | |
 |---|---|
 | Network | **our home network or the VPN into it**. Coding tools don't work over `ai.holy-grail.ch` (the login page is in the way) |
-| Address (Base URL) | `http://192.168.1.196:8080/v1` (OpenAI-compatible) |
+| Address (Base URL) | `https://ai-api.holy-grail.ch/v1` (OpenAI-compatible, encrypted). The name only exists in our home DNS: no answer = your device doesn't use it (VPN on? DNS 192.168.1.2?) |
 | API key | **ask the admin**. Keep it to yourself: never in a Git repo, a screenshot or a chat |
 | AI awake | open `https://ai.holy-grail.ch` once first; the tools can't wake it |
 
@@ -33,7 +33,7 @@ export LLAMA_API_KEY='<key from the admin>'
 
 1. Install **Cline** from the Extensions view.
 2. Cline settings → **API Provider**: **OpenAI Compatible**.
-3. **Base URL**: `http://192.168.1.196:8080/v1`, **API Key**: your key, **Model**: `qwen4-35b-a3b`.
+3. **Base URL**: `https://ai-api.holy-grail.ch/v1`, **API Key**: your key, **Model**: `qwen4-35b-a3b`.
 4. **Model Configuration** → **Context Window size**: `65536`; image support on.
 5. Optional: tick **Use different models for Plan and Act**: Plan `qwen4-35b-a3b`, Act `qwen4-35b-a3b` (Cline can't turn thinking off; the `-nothink` name alone still thinks).
 6. In Cline's settings turn off telemetry ("Allow error and usage reporting").
@@ -52,14 +52,14 @@ schema: v1
 models:
   - name: Qwen4 (thinks)
     provider: openai
-    apiBase: http://192.168.1.196:8080/v1
+    apiBase: https://ai-api.holy-grail.ch/v1
     apiKey: <key from the admin>
     model: qwen4-35b-a3b
     roles: [chat]
     capabilities: [tool_use, image_input]
   - name: Qwen4 (fast)
     provider: openai
-    apiBase: http://192.168.1.196:8080/v1
+    apiBase: https://ai-api.holy-grail.ch/v1
     apiKey: <key from the admin>
     model: qwen4-35b-a3b-nothink
     roles: [edit, apply]
@@ -86,7 +86,7 @@ Continue shows no token counts or speed per answer. Speed: about 40 tok/s writin
       "name": "Holy Grail AI",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "http://192.168.1.196:8080/v1",
+        "baseURL": "https://ai-api.holy-grail.ch/v1",
         "apiKey": "{env:LLAMA_API_KEY}"
       },
       "models": {
@@ -141,7 +141,7 @@ Continue shows no token counts or speed per answer. Speed: about 40 tok/s writin
 ## Aider (terminal)
 
 ```bash
-export OPENAI_API_BASE=http://192.168.1.196:8080/v1
+export OPENAI_API_BASE=https://ai-api.holy-grail.ch/v1
 export OPENAI_API_KEY="$LLAMA_API_KEY"
 aider --model openai/qwen4-35b-a3b
 ```
