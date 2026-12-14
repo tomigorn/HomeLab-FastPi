@@ -1,0 +1,11 @@
+[Unit]
+Description=Copy ai-server's llama.cpp, GPU and wall-power metrics to Prometheus every 15 s (never wakes ai-server)
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/ai-stats
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target
