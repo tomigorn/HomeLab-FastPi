@@ -113,7 +113,7 @@ check "sso direct: issuer"          '"issuer":"https://sso\.holy-grail\.ch/appli
 check "sso direct: admin LAN only"  '^403$' "$(direct sso.holy-grail.ch /if/admin/ -o /dev/null -w '%{http_code}')"
 check "sso direct: HSTS, no cf-ray"  '^sts $' "$(direct sso.holy-grail.ch /if/flow/default-authentication-flow/ -o /dev/null -D - | tr -d '\r' | awk -F': ' 'tolower($1)=="strict-transport-security"{a="sts "} tolower($1)=="cf-ray"{c="CF-RAY"} END{print a c}')"
 check "sso DNS not Cloudflare"      '^lang-tool\.ddns\.net\.$' "$(dig +short sso.holy-grail.ch @1.1.1.1 | head -1)"
-check "sso AppSec geo + WAF"        '^0 failed$' "$(bash /home/pi/Projects/Docker/CrowdSec/tests/test_appsec.sh 2>&1 | tail -1)"
+check "sso AppSec WAF, worldwide"     '^0 failed$' "$(bash /home/pi/Projects/Docker/CrowdSec/tests/test_appsec.sh 2>&1 | tail -1)"
 
 echo "== Monitoring"
 running prometheus alertmanager grafana influxdb telegraf node-exporter blackbox-exporter blackbox-exporter-wan json-exporter
