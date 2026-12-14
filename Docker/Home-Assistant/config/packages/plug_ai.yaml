@@ -1,0 +1,176 @@
+# =========================================================
+# AI-server plug (Tuya, built-in Tuya cloud integration)
+# =========================================================
+# Unlike the myStrom plugs this one is UI-configured (.storage), so there is no
+# rest/switch block here: the Tuya entities are switch.ai_socket, sensor.ai_power
+# (W), ai_current, ai_voltage and ai_total_energy. Never switch switch.ai_socket
+# from automations: it powers ai-server.
+# The cloud pushes a new power value only when it changes (a constant load gives
+# few samples), so the integrations below use max_sub_interval to keep accruing.
+#
+# Entity namespace for the derived meters: sensor.ai_plug_*
+# Tariff/price + combined totals live in packages/electricity.yaml.
+
+template:
+  # --- Derived per-plug energy (combined high+low) & cost -------------------
+  - sensor:
+      - name: "AI Plug Current Cost Rate"
+        unique_id: ai_plug_current_cost_rate
+        unit_of_measurement: "CHF/h"
+        state: >-
+          {{ (states('sensor.ai_power') | float(0) / 1000
+              * states('sensor.electricity_current_price') | float(0)) | round(3) }}
+
+      # Unrounded CHF/h — integration source for the cost odometer (rounding the
+      # display rate to 3 dp would floor a few-watt load's cost to ~0).
+      - name: "AI Plug Cost Rate Raw"
+        unique_id: ai_plug_cost_rate_raw
+        unit_of_measurement: "CHF/h"
+        state: >-
+          {{ states('sensor.ai_power') | float(0) / 1000
+             * states('sensor.electricity_current_price') | float(0) }}
+
+      - name: "AI Plug Energy Today"
+        unique_id: ai_plug_energy_today
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total
+        state: "{{ (states('sensor.ai_plug_daily_high')|float(0) + states('sensor.ai_plug_daily_low')|float(0)) | round(3) }}"
+      - name: "AI Plug Energy This Week"
+        unique_id: ai_plug_energy_this_week
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total
+        state: "{{ (states('sensor.ai_plug_weekly_high')|float(0) + states('sensor.ai_plug_weekly_low')|float(0)) | round(3) }}"
+      - name: "AI Plug Energy This Month"
+        unique_id: ai_plug_energy_this_month
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total
+        state: "{{ (states('sensor.ai_plug_monthly_high')|float(0) + states('sensor.ai_plug_monthly_low')|float(0)) | round(3) }}"
+      - name: "AI Plug Energy This Year"
+        unique_id: ai_plug_energy_this_year
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total
+        state: "{{ (states('sensor.ai_plug_yearly_high')|float(0) + states('sensor.ai_plug_yearly_low')|float(0)) | round(3) }}"
+
+      - name: "AI Plug Cost Today"
+        unique_id: ai_plug_cost_today
+        unit_of_measurement: "CHF"
+        device_class: monetary
+        state_class: total
+        availability: "{{ is_number(states('sensor.electricity_price_high')) and is_number(states('sensor.electricity_price_low')) }}"
+        state: >-
+          {{ (states('sensor.ai_plug_daily_high')|float(0) * states('sensor.electricity_price_high')|float(0)
+            + states('sensor.ai_plug_daily_low')|float(0)  * states('sensor.electricity_price_low')|float(0)) | round(2) }}
+      - name: "AI Plug Cost This Week"
+        unique_id: ai_plug_cost_this_week
+        unit_of_measurement: "CHF"
+        device_class: monetary
+        state_class: total
+        availability: "{{ is_number(states('sensor.electricity_price_high')) and is_number(states('sensor.electricity_price_low')) }}"
+        state: >-
+          {{ (states('sensor.ai_plug_weekly_high')|float(0) * states('sensor.electricity_price_high')|float(0)
+            + states('sensor.ai_plug_weekly_low')|float(0)  * states('sensor.electricity_price_low')|float(0)) | round(2) }}
+      - name: "AI Plug Cost This Month"
+        unique_id: ai_plug_cost_this_month
+        unit_of_measurement: "CHF"
+        device_class: monetary
+        state_class: total
+        availability: "{{ is_number(states('sensor.electricity_price_high')) and is_number(states('sensor.electricity_price_low')) }}"
+        state: >-
+          {{ (states('sensor.ai_plug_monthly_high')|float(0) * states('sensor.electricity_price_high')|float(0)
+            + states('sensor.ai_plug_monthly_low')|float(0)  * states('sensor.electricity_price_low')|float(0)) | round(2) }}
+      - name: "AI Plug Cost This Year"
+        unique_id: ai_plug_cost_this_year
+        unit_of_measurement: "CHF"
+        device_class: monetary
+        state_class: total
+        availability: "{{ is_number(states('sensor.electricity_price_high')) and is_number(states('sensor.electricity_price_low')) }}"
+        state: >-
+          {{ (states('sensor.ai_plug_yearly_high')|float(0) * states('sensor.electricity_price_high')|float(0)
+            + states('sensor.ai_plug_yearly_low')|float(0)  * states('sensor.electricity_price_low')|float(0)) | round(2) }}
+
+      # Lifetime cost = the cost odometer (each moment priced at its own tariff
+      # and year's price, so correct across price changes), rounded for display.
+      - name: "AI Plug Cost Lifetime"
+        unique_id: ai_plug_cost_lifetime
+        unit_of_measurement: "CHF"
+        device_class: monetary
+        state_class: total
+        availability: "{{ is_number(states('sensor.ai_plug_cost_accumulated')) }}"
+        state: "{{ states('sensor.ai_plug_cost_accumulated') | float(0) | round(2) }}"
+
+      # --- Projected yearly cost (estimate) -----------------------------------
+      # Extrapolate the spend-so-far this week / this month to a full year.
+      # Noisy early in a period; clearly an estimate (see dashboard note + icon).
+      - name: "AI Plug Cost Year Proj Week"
+        unique_id: ai_plug_cost_year_proj_week
+        unit_of_measurement: "CHF"
+        device_class: monetary
+        icon: mdi:chart-line-variant
+        availability: "{{ is_number(states('sensor.electricity_price_high')) and is_number(states('sensor.electricity_price_low')) }}"
+        state: >-
+          {% set frac = (now().hour*3600 + now().minute*60 + now().second) / 86400 %}
+          {% set days = [now().weekday() + frac, 0.5] | max %}
+          {{ (states('sensor.ai_plug_cost_this_week')|float(0) / days * 365) | round(2) }}
+      - name: "AI Plug Cost Year Proj Month"
+        unique_id: ai_plug_cost_year_proj_month
+        unit_of_measurement: "CHF"
+        device_class: monetary
+        icon: mdi:chart-line-variant
+        availability: "{{ is_number(states('sensor.electricity_price_high')) and is_number(states('sensor.electricity_price_low')) }}"
+        state: >-
+          {% set frac = (now().hour*3600 + now().minute*60 + now().second) / 86400 %}
+          {% set days = [(now().day - 1) + frac, 0.5] | max %}
+          {{ (states('sensor.ai_plug_cost_this_month')|float(0) / days * 365) | round(2) }}
+
+# --- Lifetime energy (kWh) integrated from live power ----------------------
+sensor:
+  - platform: integration
+    source: sensor.ai_power
+    name: "AI Plug Energy"
+    unique_id: ai_plug_energy
+    unit_prefix: k
+    round: 3
+    method: trapezoidal
+    max_sub_interval: "00:05:00"
+
+  # --- Accumulated cost (CHF): integral of the live CHF/h cost rate ---------
+  # Monotonic odometer (never shown directly). Its per-day / per-month *change*
+  # drives the historical cost-per-timeframe graphs, and because the cost rate
+  # already uses the current period's price it is correct across price changes.
+  - platform: integration
+    source: sensor.ai_plug_cost_rate_raw
+    name: "AI Plug Cost Accumulated"
+    unique_id: ai_plug_cost_accum
+    unit_time: h
+    round: 4
+    method: trapezoidal
+    max_sub_interval: "00:05:00"   # keep accruing even when power is dead-constant
+
+# --- Per-period meters (tariff-split create _high / _low + select.<name>) ---
+utility_meter:
+  ai_plug_hourly:
+    source: sensor.ai_plug_energy
+    cycle: hourly
+  ai_plug_weekly:
+    source: sensor.ai_plug_energy
+    cycle: weekly
+    tariffs: [high, low]
+  ai_plug_daily:
+    source: sensor.ai_plug_energy
+    cycle: daily
+    tariffs: [high, low]
+  ai_plug_monthly:
+    source: sensor.ai_plug_energy
+    cycle: monthly
+    tariffs: [high, low]
+  ai_plug_yearly:
+    source: sensor.ai_plug_energy
+    cycle: yearly
+    tariffs: [high, low]
+  ai_plug_total:
+    source: sensor.ai_plug_energy
+    tariffs: [high, low]

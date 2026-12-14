@@ -13,6 +13,8 @@ recorder:
       - sensor.beefy_plug_cost_rate_raw
       - sensor.fastpi_plug_cost_rate_raw
       - sensor.tower_plug_cost_rate_raw
+      - sensor.ai_plug_cost_rate_raw
       - sensor.beefy_plug_current_cost_rate
       - sensor.fastpi_plug_current_cost_rate
       - sensor.tower_plug_current_cost_rate
+      - sensor.ai_plug_current_cost_rate

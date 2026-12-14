@@ -6,14 +6,14 @@
 # draws the sub-watt standby / WOL-NIC trickle, well under 3 W).
 #
 # Feeds the "Uptime" dashboard tab:
-#   binary_sensor.fastpi_up / beefy_up / tower_up -> current Up/Down state
+#   binary_sensor.fastpi_up / beefy_up / tower_up / ai_up -> current Up/Down state
 #   sensor.<host>_uptime_today           -> hours up since local midnight
 #   sensor.<host>_uptime_today_ratio     -> % of today spent up
 #   sensor.<host>_uptime_24h             -> hours up in the last 24 h
 #   sensor.<host>_uptime_7d_ratio        -> % up over the last 7 days
 #
 # The cut-off is written into each binary sensor below: 3 W for FastPi and
-# Beefy, 4 W for Tower (see its comment).
+# Beefy, 4 W for Tower (see its comment), 15 W for ai-server.
 
 # --- Up/Down state (power > 3 W) -------------------------------------------
 template:
@@ -45,6 +45,16 @@ template:
         state: "{{ states('sensor.tower_plug_power') | float(0) > 4 }}"
         icon: >-
           {{ 'mdi:server' if states('sensor.tower_plug_power') | float(0) > 4
+             else 'mdi:server-off' }}
+
+      # ai-server (Tuya plug): powered off it idles at ~7.1 W at the plug
+      # (measured 2026-12-13), a running box draws ~80 W and more.
+      - name: "AI Up"
+        unique_id: ai_up
+        device_class: running
+        state: "{{ states('sensor.ai_power') | float(0) > 15 }}"
+        icon: >-
+          {{ 'mdi:server' if states('sensor.ai_power') | float(0) > 15
              else 'mdi:server-off' }}
 
 # --- Uptime totals (history_stats over binary_sensor history) --------------
@@ -151,6 +161,42 @@ sensor:
     name: "Tower Uptime 7d Ratio"
     unique_id: tower_uptime_7d_ratio
     entity_id: binary_sensor.tower_up
+    state: "on"
+    type: ratio
+    end: "{{ now() }}"
+    duration:
+      days: 7
+
+  # ---- AI ----
+  - platform: history_stats
+    name: "AI Uptime Today"
+    unique_id: ai_uptime_today
+    entity_id: binary_sensor.ai_up
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "AI Uptime Today Ratio"
+    unique_id: ai_uptime_today_ratio
+    entity_id: binary_sensor.ai_up
+    state: "on"
+    type: ratio
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "AI Uptime 24h"
+    unique_id: ai_uptime_24h
+    entity_id: binary_sensor.ai_up
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      hours: 24
+  - platform: history_stats
+    name: "AI Uptime 7d Ratio"
+    unique_id: ai_uptime_7d_ratio
+    entity_id: binary_sensor.ai_up
     state: "on"
     type: ratio
     end: "{{ now() }}"
