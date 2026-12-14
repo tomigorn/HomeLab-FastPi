@@ -49,3 +49,29 @@ http:
             - 172.16.0.0/12
             - 10.0.0.0/8
             - 127.0.0.1/32
+
+    # Same bouncer plus CrowdSec AppSec (WAF + geo filter, CrowdSec/config/appsec-configs/sso-geo.yaml), only on the direct SSO routers (sso-direct.yml); spec docs/specs/sso-direct.md.
+    # The plugin shares one instance: every key setting must equal `crowdsec` above, only the crowdsecAppsec* keys may differ (plugin README "Note").
+    # Fails OPEN like the bouncer (AppSec down = requests pass, IP bans still apply): a CrowdSec update must not lock everyone out of the only login.
+    crowdsec-appsec:
+      plugin:
+        crowdsec-bouncer:
+          enabled: true
+          crowdsecMode: stream
+          updateIntervalSeconds: 60
+          updateMaxFailure: -1
+          crowdsecLapiScheme: http
+          crowdsecLapiHost: crowdsec:8080
+          crowdsecLapiKeyFile: /secrets/crowdsec_lapi_key
+          banFilePath: /plugins-local/pages/ban.html
+          forwardedHeadersTrustedIPs:
+            - 172.24.0.1/32
+          clientTrustedIPs:
+            - 192.168.0.0/16
+            - 172.16.0.0/12
+            - 10.0.0.0/8
+            - 127.0.0.1/32
+          crowdsecAppsecEnabled: true
+          crowdsecAppsecHost: crowdsec:7422
+          crowdsecAppsecFailureBlock: false
+          crowdsecAppsecUnreachableBlock: false

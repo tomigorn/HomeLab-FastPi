@@ -1,0 +1,64 @@
+# sso.holy-grail.ch without Cloudflare (spec docs/specs/sso-direct.md): internet -> router WAN 443 -> fastpi:8443 = langtool entrypoint (real-ip + crowdsec there). sso.yml stays the websecure route (LAN/VPN via AdGuard).
+# Mirrors sso.yml, plus: AppSec WAF + geo filter (CH + EU/EEA only, crowdsec-appsec@file), TLS option direct-modern.
+# !ClientIP(172.24.0.0/16): the docker gateway never reaches these routers, so the client IP is the TCP peer and Cf-Connecting-Ip / X-Forwarded-For are never believed.
+http:
+  routers:
+    sso-direct:
+      rule: "Host(`sso.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`)"
+      entryPoints: ["langtool"]
+      priority: 1
+      service: authentik@file
+      middlewares:
+        - crowdsec-appsec@file
+        - default-rate-limit@file
+        - authentik-secure-headers@file
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    # As authentik-static in sso.yml: ~100 public build files per first load, no rate limit and no AppSec round trip each.
+    sso-direct-static:
+      rule: "Host(`sso.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && PathPrefix(`/static/`)"
+      entryPoints: ["langtool"]
+      priority: 50
+      service: authentik@file
+      middlewares:
+        - authentik-secure-headers@file
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    sso-direct-static-immutable:
+      rule: "Host(`sso.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && (PathPrefix(`/static/dist/chunks/`) || PathRegexp(`^/static/dist/.+-[0-9]{4}\\.[0-9]+\\.[0-9]+\\.(js|css)$`))"
+      entryPoints: ["langtool"]
+      priority: 60
+      service: authentik@file
+      middlewares:
+        - authentik-secure-headers@file
+        - authentik-static-immutable-cache@file
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    # Admin UI and admin-only API as authentik-admin in sso.yml: LAN/VPN only, so 403 on the direct path (the admin uses sso via AdGuard or the VPN).
+    sso-direct-admin:
+      rule: "Host(`sso.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && (PathPrefix(`/if/admin/`) || PathPrefix(`/api/v3/admin/`) || PathPrefix(`/api/v3/rbac/`) || PathPrefix(`/api/v3/policies/`) || PathPrefix(`/api/v3/providers/`) || PathPrefix(`/api/v3/propertymappings/`) || PathPrefix(`/api/v3/outposts/`) || PathPrefix(`/api/v3/crypto/`) || PathPrefix(`/api/v3/managed/`) || (PathPrefix(`/api/v3/events/`) && !PathPrefix(`/api/v3/events/notifications/`)))"
+      entryPoints: ["langtool"]
+      priority: 40
+      service: authentik@file
+      middlewares:
+        - local-networks@file
+        - authentik-secure-headers@file
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    # Same guard as authentik-open-redirect-guard in sso.yml.
+    sso-direct-open-redirect-guard:
+      rule: 'Host(`sso.holy-grail.ch`) && QueryRegexp(`next`, `^[\x00-\x20]*([/\\]{2}|\\|[A-Za-z][A-Za-z0-9+.-]*:)`)'
+      entryPoints: ["langtool"]
+      priority: 100
+      service: noop@internal
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
