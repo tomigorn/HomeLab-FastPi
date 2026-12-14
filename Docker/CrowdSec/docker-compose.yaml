@@ -25,11 +25,11 @@ services:
     user: "65032:65032"   # owns its two volumes; reads Traefik's access.log (0644)
     restart: unless-stopped
     environment:
-      # Parsers/scenarios for Traefik access logs and generic HTTP attacks.
-      COLLECTIONS: "crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios"
+      # Parsers/scenarios for Traefik access logs and generic HTTP attacks; firix/authentik for failed SSO logins.
+      COLLECTIONS: "crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios firix/authentik"
       GID: "1000"
     volumes:
-      # Traefik's access log, read-only. This is the only input.
+      # Traefik's access log, read-only. Authentik's log comes over socket-proxy-crowdsec (acquis.yaml).
       - /home/pi/Projects/Docker/Traefik/traefik/logs:/var/log/traefik:ro
       - ./config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
       - crowdsec_config:/etc/crowdsec
@@ -42,6 +42,9 @@ services:
       # is shared only with Traefik (H-2), so other apps cannot reach the LAPI.
       traefik_crowdsec:
         ipv4_address: 10.24.11.2
+      # Read-only Docker API for authentik-server's log (Docker-Socket-Proxy/crowdsec-haproxy.cfg); internal, nothing else on it.
+      socket_proxy_crowdsec:
+        ipv4_address: 192.168.160.3
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -57,6 +60,8 @@ networks:
     driver: bridge
   traefik_crowdsec:
     external: true   # defined in Docker/Traefik/docker-compose.yaml
+  socket_proxy_crowdsec:
+    external: true   # defined in Docker/Docker-Socket-Proxy/docker-compose.yaml
 
 # =========================================================
 # Volumes =================================================

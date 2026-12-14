@@ -1,6 +1,6 @@
 # CrowdSec
 
-Reads Traefik's access log, bans attackers; the Traefik bouncer plugin
+Reads Traefik's access log and Authentik's log (failed SSO logins), bans attackers; the Traefik bouncer plugin
 (`Traefik/traefik/dynamic/crowdsec.yml`) enforces the bans on every public route.
 Also pulls the free **community blocklist** (CAPI, ~18k IPs, every 2 h) and shares
 its own detections back, which is CrowdSec's default. Not enrolled in the
@@ -256,6 +256,28 @@ A banned visitor gets `Traefik/traefik/plugins-local/pages/ban.html` (403, "Acce
 
 `docker exec crowdsec cscli alerts list`, `cscli decisions list`, `cscli metrics`,
 `cscli capi status`, `cscli bouncers list`, `cscli hub list`.
+
+## Failed SSO logins: Authentik's log (2026-12-14)
+
+A failed login is a 200 in Traefik's log, so CrowdSec only sees it in Authentik's own event log.
+
+| Part | Value |
+|---|---|
+| Source | `authentik-server` container log, docker datasource (`config/acquis.yaml`, type `authentik`) |
+| Docker API | `socket-proxy-crowdsec` (Docker-Socket-Proxy, `crowdsec-haproxy.cfg`): GET only, own internal network; no docker.sock here |
+| Detection | hub `firix/authentik`: events `login_failed` (wrong password, refused code) by `client_ip` |
+| Scenarios | `firix/authentik-bf`: 6 failures from one IP in ~2 min; `firix/authentik-bf_user-enum`: 6 usernames from one IP in ~5 min; ban 4 h on every public route |
+| Never banned | home IP (allowlist `home`), LAN/VPN/docker (whitelists + bouncer trusted ranges) |
+| Next to it | Authentik's own lockout (`homelab-brute-force-lockout`, 5 failures per IP or username, 24 h) |
+
+Only event lines parse; every other Authentik line counts as unparsed, so the "Parsed" tile and `CrowdSecLogsUnparsed` look at the Traefik source only.
+
+```
+docker exec crowdsec cscli metrics show acquisition parsers   # docker:authentik-server read, firix/authentik-logs parsed
+docker exec crowdsec cscli alerts list -s firix/authentik-bf
+```
+
+Test (2026-12-14): a real wrong password with `X-Forwarded-For: 203.0.113.77` parsed; 7 `login_failed` lines for 203.0.113.78 written into the container's log → both scenarios alerted, ban, sso login page 403 for that IP; decisions and alerts deleted.
 
 ## Home IP allowlist (2026-10-19)
 
