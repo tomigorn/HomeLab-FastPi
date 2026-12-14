@@ -50,7 +50,7 @@ http:
             - 10.0.0.0/8
             - 127.0.0.1/32
 
-    # Same bouncer plus CrowdSec AppSec (WAF + geo filter, CrowdSec/config/appsec-configs/sso-geo.yaml), only on the direct SSO routers (sso-direct.yml); spec docs/specs/sso-direct.md.
+    # Same bouncer plus CrowdSec AppSec (WAF, appsec-default in CrowdSec/config/acquis.yaml), only on the direct SSO routers (sso-direct.yml); spec docs/specs/sso-direct.md.
     # The plugin shares one instance: every key setting must equal `crowdsec` above, only the crowdsecAppsec* keys may differ (plugin README "Note").
     # Fails OPEN like the bouncer (AppSec down = requests pass, IP bans still apply): a CrowdSec update must not lock everyone out of the only login.
     crowdsec-appsec:

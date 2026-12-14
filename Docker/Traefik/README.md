@@ -50,7 +50,7 @@ Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%
 | LanguageTool | `lang-tool.ddns.net` | `langtool` | per-person token URL |
 | WG-Chores (old v1 URL) | `wg-aemtli.ddns.net` (`dynamic/wg-chores.yml`) | `langtool` | permanent redirect to `wg-chores.holy-grail.ch` (v2) since 2026-11-15; v1 containers stopped, data kept |
 | AI chat (direct) | `ai.holy-grail.ch` (`dynamic/ai-direct.yml`) | `langtool` | Authentik forward auth (`ai-users`), see below |
-| SSO login (direct) | `sso.holy-grail.ch` (`dynamic/sso-direct.yml`; LAN/VPN: `sso.yml` on `websecure`) | `langtool` | Authentik for every app; AppSec WAF + geo filter CH/EU/EEA, see below |
+| SSO login (direct) | `sso.holy-grail.ch` (`dynamic/sso-direct.yml`; LAN/VPN: `sso.yml` on `websecure`) | `langtool` | Authentik for every app; AppSec WAF, open worldwide (impossible-travel check in Authentik), see below |
 | AI coding API | `ai-api.holy-grail.ch` (`dynamic/ai-api.yml`, name only in AdGuard) | `websecure`, `local-networks` | llama bearer key |
 
 ai-server backends (`ai`, `ai-llama`) use TLS only: transport `ai-server-tls` in `ai-api.yml` (our CA pinned, `serverName: ai-server.lan`, client cert CN=traefik from `traefik/secrets/ai-tls/`); details and rotation: HomeLab-AI-Server README "Backend TLS". Egress `docker-user-lan-guard.sh`: Traefik → ai-server only `:3443`, `:8443`.
@@ -82,7 +82,7 @@ Spec: `docs/specs/sso-direct.md`. `sso.holy-grail.ch` is DNS only (CNAME `lang-t
 |---|---|
 | Routers mirror `sso.yml`: admin UI/API LAN/VPN only (403 here), open-redirect guard, `/static/` without rate limit | `sso-direct.yml` |
 | `!ClientIP(172.24.0.0/16)`, TLS `direct-modern`, HSTS preload headers, `default-rate-limit` | `sso-direct.yml` |
-| CrowdSec AppSec (WAF: virtual patches + generic rules) and geo filter: only CH + EU/EEA (LI, IS, NO); unknown country refused; abroad = VPN | middleware `crowdsec-appsec@file` (`crowdsec.yml`), rules `../CrowdSec/config/appsec-configs/sso-geo.yaml` |
+| CrowdSec AppSec (WAF: virtual patches + generic rules); no country filter since 2026-12-14 (Authentik README "Impossible travel") | middleware `crowdsec-appsec@file` (`crowdsec.yml`), config `appsec-default` (`../CrowdSec/config/acquis.yaml`) |
 | Fails open like the bouncer: AppSec down = requests pass, IP bans still apply | `crowdsecAppsecUnreachableBlock/FailureBlock: false` |
 | IP reputation, community blocklist, Authentik lockout after failed logins | `langtool` entrypoint, CrowdSec, Authentik |
 

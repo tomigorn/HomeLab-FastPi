@@ -39,6 +39,5 @@ source: appsec
 listen_addr: 10.24.11.2:7422
 appsec_configs:
   - crowdsecurity/appsec-default
-  - local/sso-geo
 labels:
   type: appsec
