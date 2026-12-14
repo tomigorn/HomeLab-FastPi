@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 QUADRANTS = {"languages", "hardware", "devops", "services"}
 RINGS = {"production", "daily", "learning", "retired"}
-TAGS = {"fastpi", "beefy", "tower", "security", "media", "network", "sso", "monitoring", "device", "dev"}
+TAGS = {"fastpi", "beefy", "tower", "security", "media", "network", "sso", "monitoring", "device", "dev", "ai-server", "ai"}
 IPV4 = re.compile(r"\b\d{1,3}(\.\d{1,3}){3}\b")
 MAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
@@ -58,7 +58,7 @@ class ContentTest(unittest.TestCase):
                 with self.subTest(item=i):
                     self.assertEqual(found.get(i), quadrant)
         self.assertGreaterEqual(len(found), 40)
-        self.assertLessEqual(len(found), 80)
+        self.assertLessEqual(len(found), 100)
 
     def test_no_ldaps_item(self):
         self.assertFalse(list((ROOT / "radar").glob("**/ldaps.md")))
