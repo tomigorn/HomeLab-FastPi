@@ -1,0 +1,10 @@
+# Geo filter for the direct SSO login (spec docs/specs/sso-direct.md): only Switzerland + EU/EEA may reach sso.holy-grail.ch on the direct path; abroad = use the VPN (arrives from the LAN, never checked here).
+# Only requests from the crowdsec-appsec@file middleware come here (sso-direct routers). Unknown country (no GeoIP match) is refused too.
+name: local/sso-geo
+pre_eval:
+  - filter: >-
+      IsInBand && req.Host == "sso.holy-grail.ch" &&
+      (GeoIPEnrich(req.RemoteAddr)?.Country?.IsoCode ?? "") not in
+      ["CH","LI","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE","IS","NO"]
+    apply:
+      - 'DropRequest("sso geo: country not allowed")'
