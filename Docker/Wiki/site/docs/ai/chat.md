@@ -35,6 +35,16 @@ groups: [ai-users]
 - Check what it says even more than usual: it also invents things, just without warnings.
 - Switching between Qwen4 and the uncensored model takes a few seconds extra.
 
+### Web search
+
+!!! info "Paused for now"
+    Web search is built but switched off until its VPN connection has its own key. Until then it answers that nothing was found.
+
+Only the uncensored model can search the web. Turn **Web Search** on for the chat in the message box; your message then goes to search engines **through a VPN**: they never see it comes from our home, and without the VPN nothing goes out at all.
+
+- **Your message is the search query**, word for word: keep it short and leave private details out ("Bern weather tomorrow", not your life story).
+- It reads the top 3 pages and answers from them; check the links it names.
+
 ## Files and images
 
 | Works well | Notes |
@@ -79,7 +89,7 @@ The line is for you only: the AI never sees it. More detail: the **ⓘ** button 
 
 | Feature | Why |
 |---|---|
-| Web search | off: nothing you type leaves our home |
+| Web search with Qwen4 | off: nothing you type leaves our home. Only the uncensored model searches, through a VPN ([Web search](#web-search)) |
 | Share links | off: your chats can't be shared by link |
 | Notes, channels, rating answers (👍/👎), status | off: privacy, nobody else can see any of it |
 | Memory, calendar, automations, code runner | off: they slow every answer down, and nothing about you is stored |
