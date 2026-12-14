@@ -17,7 +17,7 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 | Logs | which pages were opened, when and from which IP address, **never** what you wrote: web server log **14 days**, the AI machine's own logs a few days (size-capped) |
 | Search engines | **only** when you switch **Web Search** on in a chat (any model): your message as the search query, through a VPN, so they don't see it comes from us. Paused for now |
 | Our own search index | web search also asks our private index on the AI machine (YaCy): shared with nobody, it only reads a short list of public sites (Swiss law and tax, tech docs) through the VPN, your searches are not stored |
-| Cloudflare | **technically yes**: from outside our home network your text, your login (name, e-mail) and your session pass Cloudflare's network (USA) on the way in and out, like on every Holy Grail page. Cloudflare is a network company, not an AI company. At home (our Wi-Fi) nothing goes through Cloudflare |
+| Cloudflare | **no**: the AI chat and the Holy Grail login connect straight to our home, encrypted end to end to our server. Cloudflare only tells your device our home address (like a phone book) and sees nothing you type |
 | Login logs | that you logged in, when and from which IP address, **not** what you wrote: kept **1 year** |
 | Voice | **off**: no microphone or read-aloud button. Browsers send speech to Google or Apple, so it stays off |
 | Power meter | the AI machine's smart plug reports its power use to the plug maker's cloud (Tuya): it shows **when** the AI is busy, never who or what |

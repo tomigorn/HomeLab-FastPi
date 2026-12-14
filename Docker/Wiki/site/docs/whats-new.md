@@ -4,6 +4,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 14 December 2026
 
+**Login without Cloudflare, only from Switzerland and the EU.** The Holy Grail login (`sso.holy-grail.ch`) now connects straight to our home, with its own attack filter. From outside Switzerland and the EU/EEA it shows "Access blocked": connect the VPN first. The AI chat uses the normal login again, one address for your password manager. [Help](help.md#account-and-login)
+
 **Tidier app list.** On the Holy Grail start page, **Media** is now split into **TV**, **Audiobooks**, **Music** and **General**, and **Utilities** into **Services** and **Documentation**. The Tracker is called **My ratings** there; it works as before. [Watch history](apps/tracker.md)
 
 <!-- only: ai-users -->
