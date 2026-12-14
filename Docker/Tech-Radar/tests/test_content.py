@@ -45,6 +45,24 @@ class ContentTest(unittest.TestCase):
                 self.assertIsNone(IPV4.search(text))
                 self.assertIsNone(MAIL.search(text))
 
+    def test_readable_shape(self):
+        # docs/specs/tech-radar-readable.md: one summary line, up to 6 labelled bullets, a Links line last where a link fits; no dates, paths or ports
+        for p in items():
+            with self.subTest(item=str(p.relative_to(ROOT))):
+                lines = [l for l in parse(p)[2].splitlines() if l.strip()]
+                self.assertFalse(lines[0].startswith(("-", "*", "#")), "first line is the summary")
+                bullets = [l for l in lines if l.startswith("- ")]
+                self.assertLessEqual(len(bullets), 6, f"{len(bullets)} bullets")
+                for b in bullets:
+                    self.assertRegex(b, r"^- \*\*[^*]+:\*\* \S", "bullet needs a bold label")
+                links = [i for i, l in enumerate(lines) if l.startswith("**Links:**")]
+                self.assertIn(links, ([], [len(lines) - 1]), "one Links line, last")
+                body = "\n".join(lines)
+                self.assertIsNone(re.search(r"\b20\d\d-\d\d-\d\d\b", body), "no dates")
+                self.assertIsNone(re.search(r"(^|[\s(`])(/home/|/var/|/etc/|/srv/|~/)", body), "no paths")
+                self.assertIsNone(re.search(r"notes\.holy-grail\.ch", body), "no notes links")
+                self.assertLessEqual(max(len(l) for l in lines), 400, "no run-on lines")
+
     def test_required_items(self):
         required = {
             "languages": ["rust", "python", "bash"],

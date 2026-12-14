@@ -5,6 +5,10 @@ quadrant: devops
 tags: [security, monitoring, fastpi, beefy, tower]
 ---
 
-Scheduled checks on all three hosts: leaked secrets, OS patches, malware, rootkits, container CVEs, SSH logins and config changes.
-Every finding becomes a metric; urgent ones alert by Telegram at once, the rest go into the daily digest.
-A weekly digest sums up updates and CVEs; sleeping hosts are never woken for it.
+Scheduled security checks on all three hosts.
+- **Checks:** leaked secrets · OS patches · malware · rootkits · container CVEs · SSH logins · config changes
+- **Findings:** every finding becomes a metric
+- **Alerts:** urgent ones go to Telegram at once, the rest into the daily digest
+- **Weekly digest:** sums up updates and CVEs; sleeping hosts are never woken for it
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Machines](https://specs.holy-grail.ch/#beefy) · [Machines](https://specs.holy-grail.ch/#tower) · [ClamAV](https://stack.holy-grail.ch/devops/clamav) · [Trivy](https://stack.holy-grail.ch/devops/trivy) · [gitleaks](https://stack.holy-grail.ch/devops/gitleaks)

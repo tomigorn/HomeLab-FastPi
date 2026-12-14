@@ -5,5 +5,9 @@ quadrant: services
 tags: [fastpi, network]
 ---
 
-File shares on fastpi for the download folders and the audiobook library, one read-only.
-LAN only, SMB2 minimum with encryption required.
+Windows-style file shares on fastpi.
+- **Shares:** download folders · audiobook library (one of them read-only)
+- **Access:** LAN only
+- **Security:** SMB2 minimum, encryption required
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Audiobookshelf](https://stack.holy-grail.ch/services/audiobookshelf)

@@ -5,5 +5,9 @@ quadrant: services
 tags: [fastpi, security]
 ---
 
-Self-hosted password manager, decommissioned on 2026-10-18.
-Project folder and image deleted on 2026-12-01; the full folder (vault DB, keys, `.env`) is kept as a backup in `~/backups/decommissioned/2026-12-01/`.
+Self-hosted password manager, retired.
+- **Status:** decommissioned · project folder and image deleted
+- **Backup:** the full folder (vault database, keys, settings) is kept as a backup
+- **Was on:** fastpi
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi)

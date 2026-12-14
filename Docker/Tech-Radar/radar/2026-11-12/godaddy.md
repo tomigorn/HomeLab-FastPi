@@ -5,5 +5,9 @@ quadrant: services
 tags: [network]
 ---
 
-Registrar of the holy-grail.ch domain, renewed yearly; Cloudflare runs its DNS.
-The expiry date is watched and warns by Telegram before it lapses.
+Registrar of our holy-grail.ch domain.
+- **Used for:** the domain name, renewed yearly
+- **DNS:** run by Cloudflare
+- **Watched:** the expiry date is tracked, with a Telegram warning before it lapses
+
+**Links:** [Cloudflare](https://stack.holy-grail.ch/services/cloudflare)

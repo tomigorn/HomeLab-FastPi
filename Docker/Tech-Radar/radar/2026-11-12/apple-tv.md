@@ -6,4 +6,8 @@ tags: [device, media]
 ---
 
 Everyday streaming box on the Sony TV.
-Plays the Jellyfin library through a native client (Moonfin, Infuse) and sends audio to the soundbar through the TV's eARC port.
+- **Used for:** playing the Jellyfin library
+- **Apps:** Moonfin · Infuse (native clients)
+- **Audio:** to the soundbar through the TV's eARC port
+
+**Links:** [Sony TV](https://stack.holy-grail.ch/hardware/sony-tv) · [Jellyfin](https://stack.holy-grail.ch/services/jellyfin) · [Jellyfin guide](https://wiki.holy-grail.ch/apps/jellyfin/)

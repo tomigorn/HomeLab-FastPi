@@ -5,5 +5,9 @@ quadrant: devops
 tags: [fastpi, dev]
 ---
 
-Builds the Wiki (with a separate admin guide) and the private notes site from Markdown into static pages.
-No external requests: no web fonts are loaded.
+Turns Markdown into the static documentation sites.
+- **Builds:** the Wiki (plus a separate admin guide) · the private notes site
+- **Runs on:** fastpi
+- **Privacy:** no external requests, no web fonts loaded
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Holy Grail Guide](https://stack.holy-grail.ch/services/wiki)

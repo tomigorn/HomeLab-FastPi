@@ -5,5 +5,10 @@ quadrant: devops
 tags: [fastpi, monitoring]
 ---
 
-Time-series store next to Prometheus for data that keeps its own timestamps.
-Telegraf writes per-container RAM and Pi hardware data, Home Assistant the plug power, and a nightly collector the usage per user; Grafana reads it all.
+Time-series store for data that carries its own timestamps.
+- **Runs on:** fastpi, next to Prometheus
+- **Telegraf writes:** RAM per container · Pi hardware data
+- **Also stored:** plug power (from Home Assistant) · usage per user (nightly collector)
+- **Read by:** Grafana
+
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Prometheus](https://stack.holy-grail.ch/devops/prometheus) · [Grafana](https://stack.holy-grail.ch/devops/grafana) · [Home Assistant](https://stack.holy-grail.ch/services/home-assistant)
