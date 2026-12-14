@@ -14,14 +14,23 @@ groups: [ai-users]
 | Attach a file or image | **+** in the message box, or drag it in, or paste a screenshot |
 | Stop a long answer | the stop button where the send button was |
 | Find an old chat | the list on the left, or search at the top of it |
-| Delete a chat | in the left list, **⋯** next to the chat → **Delete** |
+| Delete a chat | in the left list, **⋯** next to the chat → **Delete**. **Final**: gone from the server within 2 minutes, with its files. No trash, no undo |
+| Keep a chat at the top | **⋯** → **Pin**. **⋯** → **Unpin** to undo |
+| Archive a chat | **⋯** → **Archive**: only hides it from the list (profile picture → **Settings** → **Archived Chats**). It is not deleted, and not protected either |
 
 ## Uncensored model
 
 **Qwen4 35B uncensored** is the same model with its refusals removed: it answers almost anything, also harmful, illegal or offensive requests, and does not warn you. Same speed and knowledge as the default.
 
-!!! warning "Deleted after 7 days"
+!!! warning "Deleted after 7 days, unless pinned"
     Every chat that used the uncensored model (even one answer) is **deleted permanently 7 days after its last message**, with its files. No recovery, not even by the admin.
+
+| Want | Do |
+|---|---|
+| Keep an uncensored chat | **⋯** next to the chat → **Pin**. Pinned chats are never deleted automatically |
+| Let it be deleted again | **⋯** → **Unpin**. The 7 days count from its last message, so a chat last used 2 months ago is deleted the next night |
+| Hide it in the archive | does **not** keep it: archived chats are deleted after 7 days like the others |
+| Delete it now | **⋯** → **Delete**: gone within 2 minutes |
 
 - Check what it says even more than usual: it also invents things, just without warnings.
 - Switching between Qwen4 and the uncensored model takes a few seconds extra.
@@ -34,7 +43,7 @@ groups: [ai-users]
 | PDF, Word, text, code files | long files fill the chat's memory (about 100 pages) |
 | Several files at once | ask about one thing at a time for better answers |
 
-Files you attach to a normal chat stay on the server **even after you delete the chat**. In a temporary chat they are never stored.
+Files you attach to a chat are deleted together with the chat (within 2 minutes). In a temporary chat they are never stored.
 
 ## Thinking
 

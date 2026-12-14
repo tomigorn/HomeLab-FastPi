@@ -13,7 +13,7 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 | Other users | **no**: everyone sees only their own chats |
 | The admin, in the chat app | **no**: opening, searching or exporting other people's chats and files is switched off |
 | The admin, statistics | **only counts**: how many messages and tokens each person used per model. No text, no titles |
-| The server itself | normal chats are **stored on the AI machine** until you delete them (not encrypted). Temporary chats are not stored |
+| The server itself | normal chats are **stored on the AI machine** until you delete them (not encrypted). Deleting is final: the chat, its files and everything about it are gone from the server within 2 minutes. Temporary chats are not stored |
 | Logs | which pages were opened and when, **never** what you wrote |
 | Cloudflare | **technically yes**: from outside our home network your text passes Cloudflare's network on the way in, like on every Holy Grail page. Cloudflare is a network company, not an AI company |
 | Login logs | that you logged in and when, **not** what you wrote |
@@ -21,6 +21,9 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 ## Uncensored model: 7 days
 
 Chats with the uncensored model are **deleted permanently 7 days after their last message**: the chat, its files and everything about it. No recovery.
+
+- **Pin** a chat (**⋯** → **Pin**) to keep it. **Unpin** it and it is deleted at the next nightly run once its last message is older than 7 days.
+- **Archive** does not keep a chat: archived chats are deleted like the others.
 
 ## Limits
 
@@ -31,8 +34,7 @@ Chats with the uncensored model are **deleted permanently 7 days after their las
 ## For private things
 
 1. Use a **Temporary Chat** (dotted chat bubble at the top of a new chat): nothing is saved, files neither.
-2. Delete normal chats you no longer need: in the left list, **⋯** next to the chat → **Delete**.
-3. Files attached to a normal chat stay after you delete the chat: for private documents use a temporary chat.
+2. Delete chats you no longer need: in the left list, **⋯** next to the chat → **Delete**. Within 2 minutes the chat and its files are gone from the server; there is no trash and no undo.
 
 ## Your browser
 
