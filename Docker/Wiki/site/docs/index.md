@@ -46,6 +46,18 @@ Everything you need to watch, request and listen, with one login.
 
 </div>
 
+<!-- only: ai-users -->
+## AI chat
+
+<div class="grid cards" markdown>
+
+- :material-robot: **[AI chat](ai/index.md)**: our own private AI, first login, what it's good at
+- :material-shield-lock: **[Privacy](ai/privacy.md)**: who can see your chats
+- :material-code-braces: **[Coding tools](ai/coding.md)**: VS Code, OpenCode, Aider
+
+</div>
+
+<!-- /only -->
 ## Your account
 
 <div class="grid cards" markdown>

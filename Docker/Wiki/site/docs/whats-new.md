@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+<!-- only: ai-users -->
+## 14 December 2026
+
+**New: guide for the AI chat.** Our own AI at `https://ai.holy-grail.ch` now has its own section in the menu: **AI chat**. What it is good and bad at, first login, temporary chats, who can see what, and how to use it in VS Code, OpenCode and Aider. [AI chat](ai/index.md)
+
+<!-- /only -->
 ## 1 December 2026
 
 **Clear "Access blocked" page.** If the protection in front of Holy Grail blocks your connection, you now see a page saying what happened, what to do and the address to send the admin, instead of a bare "Forbidden". [Help](help.md#account-and-login)

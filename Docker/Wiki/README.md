@@ -1,6 +1,6 @@
 # Wiki
 
-"Holy Grail Guide": how-to pages for friends (Jellyfin, Requests, audio & subtitles, audiobooks, tracker, profile picture) and a "What's new" page. English, MkDocs Material, no external requests (`theme.font: false`).
+"Holy Grail Guide": how-to pages for friends (Jellyfin, Requests, audio & subtitles, audiobooks, tracker, profile picture, AI chat for `ai-users`) and a "What's new" page. English, MkDocs Material, no external requests (`theme.font: false`).
 
 - **URL:** https://wiki.holy-grail.ch (Holy Grail SSO, any logged-in user). Public without login: only `/getting-started/` and its theme assets (`skip_path_regex` in `provision-wiki-sso.py`; page template `site/overrides/public.html` has no menu, search or link into the signed-in wiki, so a click mid-sign-up cannot lose the invite)
 - **Server:** one `caddy:alpine` container serving `www/<variant>/` read-only, uid 65053
@@ -27,8 +27,8 @@ A page or a part of a page can be hidden from people without a group. Pages stay
 | text only for people **without** the group | `<!-- only: !streaming-requesters -->` … `<!-- /only -->` |
 
 - A visible page that links to a hidden one fails the build: put the link in an `only` block.
-- Known groups: `GATES` in `build.sh` (now `streaming-requesters`). New group: add it to `GATES` (sorted) and a matching `map` in the `Caddyfile`, in the same order; `python3 -m unittest discover -s tests` checks both.
-- Each group doubles the builds: `www/base`, `www/base+streaming-requesters`, ….
+- Known groups: `GATES` in `build.sh` (now `ai-users`, `streaming-requesters`). The AI chat section (`site/docs/ai/`) is whole pages for `ai-users`; its home cards and What's new entries sit in `only: ai-users` blocks. New group: add it to `GATES` (sorted) and a matching `map` in the `Caddyfile`, in the same order; `python3 -m unittest discover -s tests` checks both.
+- Each group doubles the builds: `www/base`, `www/base+ai-users`, `www/base+ai-users+streaming-requesters`, ….
 - Caddy trusts the groups header only from Traefik; anything else, and the public `/getting-started/`, gets `www/base`.
 
 ## Admin guide
@@ -40,7 +40,7 @@ Add a page: write `site-admin/docs/<name>.md`, add it to `nav` in `site-admin/mk
 ## Rules
 
 - **Every user-visible change gets an entry in `site/docs/whats-new.md`** (same change): date heading, newest first, 1–3 lines with what's new, where to click, a link to the detail page; a screenshot where useful (`site/docs/assets/whats-new/`, no personal data: no real names, usernames, mail addresses).
-- Menu: sections in `site/mkdocs.yml` `nav` (Start, Watching, Requesting, Audiobooks, Your account, About). Moving a page between sections keeps its URL; renaming a file changes it.
+- Menu: sections in `site/mkdocs.yml` `nav` (Start, Watching, Requesting, Audiobooks, AI chat, Your account, About). Moving a page between sections keeps its URL; renaming a file changes it.
 
 ## Files
 
