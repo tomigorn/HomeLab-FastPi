@@ -10,6 +10,7 @@
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 | SSO dashboard: subgroups for Media (TV, Audiobooks, Music, General) and Utilities (Services, Documentation), Tracker → My ratings ([spec](specs/sso-dashboard-subgroups.md)) | 🔨 live 2026-12-14; next: ✋ owner look at the whole dashboard, desktop + phone (done-list 1, 3), then archive |
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
+| Tech Stack: readable entries, links to Machines and wiki ([spec](specs/tech-radar-readable.md)) | 🔨 spec OK 2026-12-14, next: build |
 
 ## Open questions
 
