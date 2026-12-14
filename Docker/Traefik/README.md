@@ -28,7 +28,7 @@ Files in `traefik/secrets/` (gitignored, mounted at `/secrets`), never env value
 | `web` | 80 | public | HTTP→HTTPS redirect + ACME HTTP challenge |
 | `websecure` | 443 | public (Cloudflare tunnel) | every `holy-grail.ch` service |
 | `internal` | 8080 (not published) | Prometheus over `traefik_metrics`; the `activity` container (172.24.255.10 only, `activity-internal.yml`) | `/metrics`; `/activity/{waker,gate,qbit}/` internal routes (`../Activity/README.md`) |
-| `langtool` | 8443 | public (direct forward) | the two ddns services below |
+| `langtool` | 8443 | public (direct forward, router WAN 443 → 8443) | the two ddns services below, `ai`/`auth.holy-grail.ch` direct (no Cloudflare) |
 
 ## Certificates
 
@@ -49,8 +49,28 @@ Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%
 |---|---|---|---|
 | LanguageTool | `lang-tool.ddns.net` | `langtool` | per-person token URL |
 | WG-Chores (old v1 URL) | `wg-aemtli.ddns.net` (`dynamic/wg-chores.yml`) | `langtool` | permanent redirect to `wg-chores.holy-grail.ch` (v2) since 2026-11-15; v1 containers stopped, data kept |
+| AI chat (direct) | `ai.holy-grail.ch` (`dynamic/ai-direct.yml`) | `langtool` | Authentik forward auth (`ai-users`), see below |
+| AI login (direct) | `auth.holy-grail.ch` (`dynamic/auth-direct.yml`) | `langtool` + `websecure` | Authentik, login/OIDC paths only |
 
 No-IP stays for `lang-tool.ddns.net` and `wg-aemtli.ddns.net` (owner 2026-11-01: URLs can't change); needs the 30-day No-IP confirmation ("Confirmed today" on due-dates.holy-grail.ch, Telegram reminder).
+
+## AI without Cloudflare (2026-12-14)
+
+Spec: `docs/specs/ai-direct-https.md`. Internet → router WAN 443 → `:8443` (`langtool`), TLS ends here; `ai.yml` stays the `websecure` route (LAN/VPN through AdGuard, the tunnel until the DNS switch).
+
+| Hardening | Where |
+|---|---|
+| TLS 1.2+ (1.3 preferred, X25519MLKEM768 first), TLS 1.2 only ECDHE-ECDSA AEAD | `tls.options.direct-modern` (dynamic) |
+| Client IP = TCP peer: `!ClientIP(172.24.0.0/16)` in every rule, so docker-proxy/tunnel traffic (the only source whose `Cf-Connecting-Ip` is believed) never matches | `ai-direct.yml`, `auth-direct.yml` |
+| CSP (`connect-src`/`img-src 'self'`: nothing loads from or sends to another site), HSTS, `no-referrer`, COOP, Permissions-Policy, `noindex`; set before forward auth, so the login redirect has them too | `ai-direct-headers` |
+| Rate limit 50/s, burst 150 (busiest real second 49); build files (`/_app/immutable/`, `/static/`) exempt, still behind the login | `ai-direct-rate-limit` |
+| Upload cap 100 MiB, only on `POST /api/v1/files/` (buffering would hold streamed answers) | `ai-direct-upload-limit` |
+| `auth.holy-grail.ch`: only `/application/o/`, `/if/flow/`, `/flows/`, flow executor, `/static/`, `/media/public/`, `/ws/client/`, 3 API reads; everything else → 302 to `ai.holy-grail.ch`; open-redirect guard as `sso.yml` | `auth-direct.yml` |
+| CrowdSec + real-ip | `langtool` entrypoint (as `websecure`) |
+
+`encodedCharacters` on `langtool` refuses all seven: 0 of 12'522 `ai` requests in 14 days had one in the path (query strings are not checked). `sniStrict` is not set: it only acts in the shared `default` TLS options.
+
+Switch steps (owner's yes): `scripts/ai-direct-dns.sh`, `../Authentik/scripts/ai-direct-outpost.py`, `scripts/ai-direct-auth-switch.sh`; order and rollback in the spec. Checks: smoke test "AI direct path", Prometheus job `blackbox-direct` (`DirectPathDown`).
 
 ## Networks (H-2, 2026-10-25)
 
