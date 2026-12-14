@@ -169,7 +169,7 @@ tests:
         values: '1x5 0x10'
       - series: 'probe_http_status_code{job="blackbox-direct", instance="https://ai.holy-grail.ch/"}'
         values: '302x5 0x10'
-      - series: 'probe_success{job="blackbox-direct", instance="https://auth.holy-grail.ch/"}'
+      - series: 'probe_success{job="blackbox-direct", instance="https://sso.holy-grail.ch/"}'
         values: '1x15'
     alert_rule_test:
       - eval_time: 9m
@@ -184,11 +184,11 @@ tests:
               instance: https://ai.holy-grail.ch/
             exp_annotations:
               summary: "Direct path (no Cloudflare) down: https://ai.holy-grail.ch/"
-              description: "https://ai.holy-grail.ch/ probed at the home IP (router WAN 443 -> Traefik :8443) failed for 5 minutes (HTTP 0). 0 = home IP, No-IP name or the router's 443 forward; 404 = router or ClientIP rule gone; a cf-ray header or a missing HSTS/CSP header also fails. Check: docker logs traefik, Docker/Traefik/traefik/dynamic/ai-direct.yml and auth-direct.yml."
+              description: "https://ai.holy-grail.ch/ probed at the home IP (router WAN 443 -> Traefik :8443) failed for 5 minutes (HTTP 0). 0 = home IP, No-IP name or the router's 443 forward; 404 = router or ClientIP rule gone; a cf-ray header or a missing HSTS/CSP header also fails. Check: docker logs traefik, Docker/Traefik/traefik/dynamic/ai-direct.yml and sso-direct.yml."
 
   - interval: 1m
     input_series:
-      - series: 'probe_ssl_earliest_cert_expiry{job="blackbox-direct", instance="https://auth.holy-grail.ch/"}'
+      - series: 'probe_ssl_earliest_cert_expiry{job="blackbox-direct", instance="https://sso.holy-grail.ch/"}'
         values: '864000x80'
     alert_rule_test:
       - eval_time: 75m
@@ -197,7 +197,7 @@ tests:
           - exp_labels:
               severity: warning
               job: blackbox-direct
-              instance: https://auth.holy-grail.ch/
+              instance: https://sso.holy-grail.ch/
             exp_annotations:
-              summary: "TLS cert for https://auth.holy-grail.ch/ expires in under 14 days"
+              summary: "TLS cert for https://sso.holy-grail.ch/ expires in under 14 days"
               description: "Traefik renews via the cloudflare resolver; if this fires, renewal is failing and there are about two weeks to fix it."

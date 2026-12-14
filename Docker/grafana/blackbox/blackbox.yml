@@ -105,7 +105,7 @@ modules:
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
 
-  # Direct path of ai/auth.holy-grail.ch (no Cloudflare): target is lang-tool.ddns.net (= home IP), Host and SNI set here, so it works before and after the DNS switch. Login redirect, HSTS, CSP and no cf-ray.
+  # Direct path of ai.holy-grail.ch (no Cloudflare): target is lang-tool.ddns.net (= home IP), Host and SNI set here, so it works before and after the DNS switch. Login redirect, HSTS, CSP and no cf-ray.
   http_direct_ai:
     prober: http
     timeout: 15s
@@ -118,7 +118,7 @@ modules:
       follow_redirects: false
       fail_if_header_not_matches:
         - header: Location
-          regexp: '^https://(sso|auth)\.holy-grail\.ch/'
+          regexp: '^https://sso\.holy-grail\.ch/'
         - header: Strict-Transport-Security
           regexp: 'max-age=31536000'
         - header: Content-Security-Policy
@@ -132,24 +132,28 @@ modules:
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
 
-  http_direct_auth:
+  # Direct path of sso.holy-grail.ch (spec docs/specs/sso-direct.md): OIDC discovery with the right issuer, HSTS, no cf-ray.
+  http_direct_sso:
     prober: http
     timeout: 15s
     http:
       method: GET
       headers:
-        Host: auth.holy-grail.ch
+        Host: sso.holy-grail.ch
       valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
       valid_status_codes: [200]
       follow_redirects: false
       fail_if_body_not_matches_regexp:
-        - '"issuer": ?"https://auth\.holy-grail\.ch/application/o/ai-login/"'
+        - '"issuer": ?"https://sso\.holy-grail\.ch/application/o/ai-login/"'
+      fail_if_header_not_matches:
+        - header: Strict-Transport-Security
+          regexp: 'max-age=31536000'
       fail_if_header_matches:
         - header: Cf-Ray
           regexp: '.'
           allow_missing: true
       tls_config:
-        server_name: auth.holy-grail.ch
+        server_name: sso.holy-grail.ch
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
 
