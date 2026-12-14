@@ -28,7 +28,7 @@ Files in `traefik/secrets/` (gitignored, mounted at `/secrets`), never env value
 | `web` | 80 | public | HTTP→HTTPS redirect + ACME HTTP challenge |
 | `websecure` | 443 | public (Cloudflare tunnel) | every `holy-grail.ch` service |
 | `internal` | 8080 (not published) | Prometheus over `traefik_metrics`; the `activity` container (172.24.255.10 only, `activity-internal.yml`) | `/metrics`; `/activity/{waker,gate,qbit}/` internal routes (`../Activity/README.md`) |
-| `langtool` | 8443 | public (direct forward, router WAN 443 → 8443) | the two ddns services below, `ai`/`auth.holy-grail.ch` direct (no Cloudflare), the apex `holy-grail.ch` (HSTS preload) |
+| `langtool` | 8443 | public (direct forward, router WAN 443 → 8443) | the two ddns services below, `ai`/`sso.holy-grail.ch` direct (no Cloudflare), the apex `holy-grail.ch` (HSTS preload) |
 
 ## Certificates
 
@@ -50,7 +50,7 @@ Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%
 | LanguageTool | `lang-tool.ddns.net` | `langtool` | per-person token URL |
 | WG-Chores (old v1 URL) | `wg-aemtli.ddns.net` (`dynamic/wg-chores.yml`) | `langtool` | permanent redirect to `wg-chores.holy-grail.ch` (v2) since 2026-11-15; v1 containers stopped, data kept |
 | AI chat (direct) | `ai.holy-grail.ch` (`dynamic/ai-direct.yml`) | `langtool` | Authentik forward auth (`ai-users`), see below |
-| AI login (direct) | `auth.holy-grail.ch` (`dynamic/auth-direct.yml`) | `langtool` + `websecure` | Authentik, login/OIDC paths only |
+| SSO login (direct) | `sso.holy-grail.ch` (`dynamic/sso-direct.yml`; LAN/VPN: `sso.yml` on `websecure`) | `langtool` | Authentik for every app; AppSec WAF + geo filter CH/EU/EEA, see below |
 | AI coding API | `ai-api.holy-grail.ch` (`dynamic/ai-api.yml`, name only in AdGuard) | `websecure`, `local-networks` | llama bearer key |
 
 ai-server backends (`ai`, `ai-llama`) use TLS only: transport `ai-server-tls` in `ai-api.yml` (our CA pinned, `serverName: ai-server.lan`, client cert CN=traefik from `traefik/secrets/ai-tls/`); details and rotation: HomeLab-AI-Server README "Backend TLS". Egress `docker-user-lan-guard.sh`: Traefik → ai-server only `:3443`, `:8443`.
@@ -64,18 +64,29 @@ Spec: `docs/specs/ai-direct-https.md`. Internet → router WAN 443 → `:8443` (
 | Hardening | Where |
 |---|---|
 | TLS 1.2+ (1.3 preferred, X25519MLKEM768 first), TLS 1.2 only ECDHE-ECDSA AEAD | `tls.options.direct-modern` (dynamic) |
-| Client IP = TCP peer: `!ClientIP(172.24.0.0/16)` in every rule, so docker-proxy/tunnel traffic (the only source whose `Cf-Connecting-Ip` is believed) never matches | `ai-direct.yml`, `auth-direct.yml` |
+| Client IP = TCP peer: `!ClientIP(172.24.0.0/16)` in every rule, so docker-proxy/tunnel traffic (the only source whose `Cf-Connecting-Ip` is believed) never matches | `ai-direct.yml`, `sso-direct.yml` |
 | CSP (`connect-src`/`img-src 'self'`: nothing loads from or sends to another site), HSTS, `no-referrer`, COOP, Permissions-Policy, `noindex`; set before forward auth, so the login redirect has them too | `ai-direct-headers` |
 | Rate limit 50/s, burst 150 (busiest real second 49); build files (`/_app/immutable/`, `/static/`) exempt, still behind the login | `ai-direct-rate-limit` |
 | Upload cap 100 MiB, only on `POST /api/v1/files/` (buffering would hold streamed answers) | `ai-direct-upload-limit` |
-| `auth.holy-grail.ch`: only `/application/o/`, `/if/flow/`, `/flows/`, flow executor, `/static/`, `/media/public/`, `/ws/client/`, 3 API reads; everything else → 302 to `ai.holy-grail.ch`; open-redirect guard as `sso.yml` | `auth-direct.yml` |
 | CrowdSec + real-ip | `langtool` entrypoint (as `websecure`) |
 
 `encodedCharacters` on `langtool` refuses all seven: 0 of 12'522 `ai` requests in 14 days had one in the path (query strings are not checked). `sniStrict` is not set: it only acts in the shared `default` TLS options.
 
-Switch steps (owner's yes): `scripts/ai-direct-dns.sh`, `../Authentik/scripts/ai-direct-outpost.py`, `scripts/ai-direct-auth-switch.sh`; order and rollback in the spec. Checks: smoke test "AI direct path", Prometheus job `blackbox-direct` (`DirectPathDown`).
+DNS: `scripts/ai-direct-dns.sh` (backup/apply/rollback). Checks: smoke test "Direct path", Prometheus job `blackbox-direct` (`DirectPathDown`). The AI logs in on `sso` (embedded outpost) since 2026-12-14; the AI's own outpost and `auth.holy-grail.ch` are retired (git history: `auth-direct.yml`, `scripts/ai-direct-auth-switch.sh`).
 
-Live since 2026-12-14: `ai.yml`/`ai-direct.yml` use `authentik-ai@file` and `authentik-outpost-ai@file` (own outpost, login on `auth`); back to the embedded outpost: `scripts/ai-direct-auth-switch.sh rollback`.
+## SSO without Cloudflare (2026-12-14)
+
+Spec: `docs/specs/sso-direct.md`. `sso.holy-grail.ch` is DNS only (CNAME `lang-tool.ddns.net`): every login reaches Traefik `:8443` directly; the apps keep their own path (tunnel or direct). LAN/VPN: AdGuard → `websecure` (`sso.yml`), unchanged.
+
+| Hardening | Where |
+|---|---|
+| Routers mirror `sso.yml`: admin UI/API LAN/VPN only (403 here), open-redirect guard, `/static/` without rate limit | `sso-direct.yml` |
+| `!ClientIP(172.24.0.0/16)`, TLS `direct-modern`, HSTS preload headers, `default-rate-limit` | `sso-direct.yml` |
+| CrowdSec AppSec (WAF: virtual patches + generic rules) and geo filter: only CH + EU/EEA (LI, IS, NO); unknown country refused; abroad = VPN | middleware `crowdsec-appsec@file` (`crowdsec.yml`), rules `../CrowdSec/config/appsec-configs/sso-geo.yaml` |
+| Fails open like the bouncer: AppSec down = requests pass, IP bans still apply | `crowdsecAppsecUnreachableBlock/FailureBlock: false` |
+| IP reputation, community blocklist, Authentik lockout after failed logins | `langtool` entrypoint, CrowdSec, Authentik |
+
+Not replaced: Cloudflare's volumetric DDoS absorption. `/static/` skips AppSec (public build files). The home IP is in CrowdSec's `home` allowlist, which AppSec honours: test the WAF from outside (`gluetun_mouse`) or with `../CrowdSec/tests/test_appsec.sh`. DNS: `scripts/sso-direct-dns.sh backup|apply|rollback|delete-auth|status`.
 
 ## HSTS preload (2026-12-14)
 
