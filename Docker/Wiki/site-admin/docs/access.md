@@ -12,6 +12,7 @@ Access to apps comes from **groups**. A group does not include another group: so
 | `homelab-users` | Home Assistant, Grafana, UI mockups, activity | By hand |
 | `homelab-admins` | All admin tools and this admin guide | By hand |
 | `WG` | WG Chores (the flat's chore planner) | By hand, flatmates only |
+| `sso-travel-exempt` | No app: skips the "too far from the last sign-in" check (see below) | By hand, only for a trip |
 
 ## Add a person to a group
 
@@ -26,6 +27,14 @@ Access to apps comes from **groups**. A group does not include another group: so
 1. Go to **Directory** → **Groups** and click the group name.
 2. Open the **Users** tab.
 3. Tick the person and click **Remove**.
+
+## Someone travelling is blocked at sign-in
+
+The login works worldwide but blocks a sign-in that is too far from the person's last one to be a real trip ("Sign-in blocked"). Telegram also tells you about every sign-in from a country that person never used.
+
+1. Check it really is them (ask by phone or chat).
+2. Simplest: they connect the Holy Grail VPN and sign in again.
+3. No VPN: add them to `sso-travel-exempt` (steps above). After the trip, remove them again.
 
 !!! note "A tile is missing or still there?"
     The person logs out and in again. Then the dashboard shows the new tiles.
