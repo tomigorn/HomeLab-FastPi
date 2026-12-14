@@ -39,6 +39,8 @@ CASES = [
     ({"alertname": "SshLoginOutsideLan", "severity": "warning", "source_class": "other"}, "telegram-and-email", False),
     ({"alertname": "SshLoginUnexpectedUser", "severity": "warning", "user": "mallory"}, "telegram-and-email", False),
     ({"alertname": "BeefyBackupSnapshotInFuture", "severity": "warning"}, "telegram-and-email", False),
+    ({"alertname": "SsoLoginNewCountry", "severity": "warning", "host": "fastpi", "user": "tomigorn", "country": "JP"}, "telegram-and-email", False),
+    ({"alertname": "SsoLoginNewCountry", "severity": "warning", "host": "fastpi", "user": "canary-test", "country": "JP", "test": "canary"}, "telegram-test", False),
     ({"alertname": "SshLoginOutsideLan", "severity": "warning", "source_class": "vpn", "notify": "digest"}, "null", None),
     ({"alertname": "SecurityScanFailing", "severity": "warning", "notify": "digest"}, "null", None),
     ({"alertname": "NewFixableImageVulnerability", "severity": "info", "notify": "digest"}, "null", None),
@@ -83,7 +85,7 @@ CASES = [
     ({"alertname": "AiServerAwakeLong", "severity": "warning", "notify": "digest"}, "null", None),
 ]
 
-INTRUSION = ("SshLoginOutsideLan", "SshLoginUnexpectedUser", "SecurityFileChanged", "BeefyBackupSnapshotInFuture")
+INTRUSION = ("SshLoginOutsideLan", "SshLoginUnexpectedUser", "SecurityFileChanged", "BeefyBackupSnapshotInFuture", "SsoLoginNewCountry")
 MAIL_RECEIVERS = {"critical", "telegram-and-email", "malware", "heartbeat", "email"}
 
 

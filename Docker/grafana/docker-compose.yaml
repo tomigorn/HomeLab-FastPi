@@ -224,6 +224,9 @@ services:
     networks:
       default:
         ipv4_address: 192.168.208.10
+      # Authentik's worker posts SsoLoginNewCountry here (Authentik README "Impossible travel").
+      alertmanager_ingest:
+        ipv4_address: 10.24.45.2
 
 # #########################################################
 # JSON Exporter ###########################################
@@ -485,6 +488,13 @@ networks:
   cloudflare:
     external: true
     name: infra__cloudflare_default
+  # Alert ingress for Authentik's worker (webhook transport). Internal: no route out; Authentik joins it as external.
+  alertmanager_ingest:
+    name: alertmanager-ingest
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.24.45.0/29
   # Defined by Traefik, internal: only Traefik + Prometheus (metrics scrape).
   traefik_metrics:
     external: true
