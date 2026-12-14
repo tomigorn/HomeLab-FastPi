@@ -86,6 +86,20 @@ groups:
             Cloudflare DNS records are broken (or fastpi's internet is down). Check: docker logs --since 15m cloudflared;
             the tunnel's Public Hostnames in the Cloudflare dashboard. Restarting cloudflared is a tunnel change: owner only.
 
+      # ai.holy-grail.ch and auth.holy-grail.ch without Cloudflare (spec ai-direct-https): probed at the home IP with the real Host/SNI, so it tests the router forward and Traefik's direct entrypoint before and after the DNS switch.
+      - alert: DirectPathDown
+        expr: probe_success{job="blackbox-direct"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Direct path (no Cloudflare) down: {{ $labels.instance }}"
+          description: >-
+            {{ $labels.instance }} probed at the home IP (router WAN 443 -> Traefik :8443) failed for 5 minutes
+            (HTTP {{ with printf "probe_http_status_code{instance=%q,job=%q}" $labels.instance $labels.job | query }}{{ . | first | value }}{{ end }}).
+            0 = home IP, No-IP name or the router's 443 forward; 404 = router or ClientIP rule gone; a cf-ray header or a missing HSTS/CSP header also fails.
+            Check: docker logs traefik, Docker/Traefik/traefik/dynamic/ai-direct.yml and auth-direct.yml.
+
       # cloudflared's own view: HA connections to the Cloudflare edge (usually 4). Fires before/independently of the outside-in probes.
       # A dead scrape (up == 0) is covered by TargetDown; CloudflareTunnelDown is inhibited while this fires.
       - alert: CloudflaredTunnelDown
@@ -134,7 +148,7 @@ groups:
       # Certificates are renewed by Traefik; this is the backstop for when that
       # quietly stops working.
       - alert: PublicCertExpiringSoon
-        expr: probe_ssl_earliest_cert_expiry{job=~"blackbox-public|blackbox-gated|blackbox-lan-locked"} - time() < 14 * 24 * 3600
+        expr: probe_ssl_earliest_cert_expiry{job=~"blackbox-public|blackbox-gated|blackbox-lan-locked|blackbox-direct"} - time() < 14 * 24 * 3600
         for: 1h
         labels:
           severity: warning
