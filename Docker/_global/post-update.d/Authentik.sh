@@ -158,7 +158,7 @@ PY
   check authentik.avatar-picker-sa '^True$' "$(akv avatar-sa)"
   check authentik.admin-account '^True$' "$(akv admin)"
   check authentik.canary-off '^False$' "$(akv canary)"
-  check authentik.trusted-proxy '^127\.0\.0\.0/8,::1/128,10\.24\.15\.3/32$' "$(docker exec authentik-server printenv AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS)"
+  check authentik.trusted-proxy '^127\.0\.0\.0/8,::1/128,10\.24\.15\.3/32,10\.24\.15\.4/32$' "$(docker exec authentik-server printenv AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS)"
   check authentik.email-templates '^ok$' "$(docker exec authentik-server sh -c 'test -s /templates/email/base.html && test -s /templates/email/new_account.html && test -s /templates/email/password_reset.html && grep -q wiki.holy-grail.ch/getting-started/ /templates/email/account_confirmation.html' && echo ok)"
   check authentik.brand-mounts '^ok ok$' "$(for c in authentik-server authentik-worker; do docker exec $c sh -c 'test -s /web/icons/icon_left_brand.png && test -n "$(ls /home/pi/Projects/HolyGrail-Branding/icons)"' && echo ok; done | xargs)"
   check authentik.app-icons '^[1-9][0-9]+$' "$(ls "$AKD/data/media/public/apps" 2>/dev/null | grep -c '\.svg$')"
