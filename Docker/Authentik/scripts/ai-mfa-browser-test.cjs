@@ -46,7 +46,7 @@ async function freshCode(page, b32) {
 const visible = async (page, sel) => { const e = page.locator(sel).first(); return (await e.count()) > 0 && (await e.isVisible()); };
 
 (async () => {
-  const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP ai.holy-grail.ch ${IP}, MAP auth.holy-grail.ch ${IP}`] });
+  const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP ai.holy-grail.ch ${IP}, MAP sso.holy-grail.ch ${IP}`] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   let component = "", enrolSecret = null, codesAsked = 0, wrongSent = false, refused = false;
@@ -70,11 +70,11 @@ const visible = async (page, sel) => { const e = page.locator(sel).first(); retu
   // A login-page asset (logo, icon under /files/) answered with a redirect starts a second authorize in the same session, which replaces the open flow ("No compatible device class allowed").
   page.on("response", (r) => {
     const u = new URL(r.url());
-    if (u.host === "auth.holy-grail.ch" && u.pathname.startsWith("/files/") && r.status() >= 300 && r.status() < 400) assetRedirects.add(u.pathname);
+    if (u.host === "sso.holy-grail.ch" && u.pathname.startsWith("/files/") && r.status() >= 300 && r.status() < 400) assetRedirects.add(u.pathname);
   });
   let rc = 1;
   try {
-    if (mode === "fromother") await page.goto("https://auth.holy-grail.ch/if/flow/default-authentication-flow/?next=%2Fif%2Fuser%2F", { waitUntil: "networkidle", timeout: 45000 });
+    if (mode === "fromother") await page.goto("https://sso.holy-grail.ch/if/flow/default-authentication-flow/?next=%2Fif%2Fuser%2F", { waitUntil: "networkidle", timeout: 45000 });
     let other = mode === "fromother";
     if (!other) await page.goto("https://ai.holy-grail.ch/", { waitUntil: "networkidle", timeout: 45000 });
     for (let step = 0; step < 25; step++) {

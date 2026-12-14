@@ -401,7 +401,7 @@ Apps `ai` (forward auth) and `ai-login` (Open WebUI OIDC) have their own flows, 
 |---|---|
 | `ai-authentication` (provider authentication flow) | identification + password stages of the default login, code by `ai-mfa-validation`, login stage `ai-authentication-login`: 12 h, no "stay signed in" |
 | `ai-authorization` (provider authorization flow) | `ai-mfa-validation` again: someone signed in on another app gives a code on the first AI visit, then not for 12 h in that browser (`authentik_mfa` cookie, bound to the stage) |
-| `ai-mfa-validation` | app / passkey / recovery codes; no authenticator → set up the app (TOTP only: a passkey is bound to the host, one made on `auth.holy-grail.ch` fails on `sso.holy-grail.ch`) |
+| `ai-mfa-validation` | app / passkey / recovery codes; no authenticator → set up the app (TOTP only, kept from the `auth.holy-grail.ch` time; all AI logins are on `sso.holy-grail.ch` since 2026-12-14) |
 | Lifetimes | `ai-proxy` 12 h, `ai-login` refresh 12 h, Open WebUI `JWT_EXPIRES_IN` 12 h |
 | Lockout | `homelab-brute-force-lockout` bound to both AI flows too; refused codes count like wrong passwords |
 
@@ -415,10 +415,10 @@ Cookies seen in the browser (2026-12-14):
 
 | Cookie | Secure | HttpOnly | SameSite | Lifetime |
 |---|---|---|---|---|
-| `authentik_session` (auth host) | ✅ | ✅ | None | 12 h after an AI login |
+| `authentik_session` (sso host) | ✅ | ✅ | None | 12 h after an AI login |
 | `authentik_proxy_*` (ai) | ✅ | ✅ | Lax | 12 h |
 | `token`, `oauth_session_id`, `oauth_id_token` (ai, Open WebUI) | ✅ | ✅ | Lax | 12 h |
-| `authentik_mfa`, `authentik_device` (auth host) | ❌ upstream, signed | ❌ | Lax | 12 h / 30 days |
+| `authentik_mfa`, `authentik_device` (sso host) | ❌ upstream, signed | ❌ | Lax | 12 h / 30 days |
 
 Fixed 2026-12-14: on `auth.holy-grail.ch` the login page's logo and icon (`/files/media/public/…`, Authentik 2026.8 path) were missing from router `auth-direct`, so `auth-direct-home` redirected them to the AI → forward auth → a second `/application/o/authorize/` in the same session, which replaced the open flow ("No compatible device class allowed" after setting up the app). Now `` PathPrefix(`/files/media/public/`) `` in `Traefik/traefik/dynamic/auth-direct.yml`; `ai-mfa-browser-test.cjs` fails on any redirected `/files/` asset (`ASSET_REDIRECT`). After setup the AI asks one more code (no `authentik_mfa` cookie after a setup, upstream).
 
@@ -746,18 +746,9 @@ Both scripts are idempotent.
 (`Docker/Traefik/traefik/dynamic/sso.yml`) to `http://authentik-server:9000`,
 on `websecure` with a Cloudflare-resolver TLS certificate.
 
-### AI login on auth.holy-grail.ch (no Cloudflare)
+### Direct login (no Cloudflare, 2026-12-14)
 
-`auth.holy-grail.ch` reaches the same server directly (Traefik `auth-direct.yml`, login/OIDC paths only); `sso.holy-grail.ch` stays for every other app. Same brand (only `authentik-default` exists), TOTP works on any host (no WebAuthn devices).
-
-| Part | Change at the switch | Rollback |
-|---|---|---|
-| Forward auth `ai-proxy` | own proxy outpost `ai-direct` (service `outpost-ai`, profile `ai-direct`, `AUTHENTIK_HOST_BROWSER=https://auth.holy-grail.ch`), also kept on the embedded one: `scripts/ai-direct-outpost.py` | `MODE=rollback` |
-| OIDC `ai-login` (Open WebUI) | none: issuer follows the request host, redirect URIs stay on `ai.holy-grail.ch`; Open WebUI (HomeLab-AI-Server) gets `OPENID_PROVIDER_URL=https://auth.holy-grail.ch/application/o/ai-login/.well-known/openid-configuration` + `extra_hosts: auth.holy-grail.ch:192.168.1.2` | old URL |
-
-The embedded outpost cannot do this: its `authentik_host` is the browser host for every forward-auth app. Steps: spec `docs/specs/ai-direct-https.md`.
-
-The outpost (pinned `10.24.15.4`) must be in `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`: it fetches tokens from `http://authentik-server:9000` claiming `Host: auth.holy-grail.ch` + `X-Forwarded-Proto: https`; untrusted, the core issues `iss=http://…`, the outpost rejects it (`token.rs` `InvalidIssuer`) and the login loops.
+`sso.holy-grail.ch` is DNS only since 2026-12-14: from the internet it reaches Traefik directly (`sso-direct.yml` on `langtool`, AppSec WAF + geo filter CH/EU/EEA, abroad = VPN), from the LAN/VPN through AdGuard as before (`sso.yml`). One login URL for every app, the AI included (forward auth `ai-proxy` on the embedded outpost, Open WebUI OIDC on `sso`). Spec `docs/specs/sso-direct.md`; the earlier AI-only host `auth.holy-grail.ch` with its own outpost is retired (spec `docs/specs/ai-direct-https.md`, git history).
 
 ### Client IP (audit log, reputation policy)
 
@@ -765,7 +756,7 @@ Authentik takes the **leftmost** `X-Forwarded-For` entry, and only from a truste
 
 | Setting | Value | Why |
 |---|---|---|
-| `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (`.env`) | `127.0.0.0/8,::1/128,10.24.15.3/32,10.24.15.4/32` | only Traefik and the AI outpost (both pinned on `traefik_authentik`) may set forwarded headers; other containers are logged as themselves |
+| `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (`.env`) | `127.0.0.0/8,::1/128,10.24.15.3/32` | only Traefik (pinned on `traefik_authentik`) may set forwarded headers; other containers are logged as themselves |
 | Traefik `real-ip@file` | XFF = one real client IP | an internet client can no longer prepend a fake IP (before 2026-10-24 it could: fake audit log, dodge or abuse the reputation lockout) |
 
 Details: [Traefik README, Client IPs](../Traefik/README.md#client-ips). If Traefik's IP ever changes, update both, or every login shows Traefik's IP and the reputation policy lumps all users together.
