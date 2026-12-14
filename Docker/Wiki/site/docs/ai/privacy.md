@@ -25,7 +25,7 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 
 Chats with the uncensored model are **deleted permanently 7 days after their last message**: the chat, its files and everything about it. No recovery.
 
-- **Pin** a chat (**⋯** → **Pin**) to keep it. **Unpin** it and it is deleted at the next nightly run once its last message is older than 7 days.
+- **📌 Keep** (button under the answer) keeps the chat. **🗑️ Release** lets it be deleted again: at the next nightly run once its last message is older than 7 days. Only the button that fits is shown; a dated line under the answer says what you did and the deletion day.
 - **Archive** does not keep a chat: archived chats are deleted like the others.
 
 ## Limits
