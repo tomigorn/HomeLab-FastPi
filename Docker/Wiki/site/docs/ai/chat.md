@@ -22,16 +22,16 @@ groups: [ai-users]
 
 **Qwen4 35B uncensored** is the same model with its refusals removed: it answers almost anything, also harmful, illegal or offensive requests, and does not warn you. Same speed and knowledge as the default.
 
-!!! warning "Deleted after 7 days, unless pinned"
-    Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, a **red box** under every answer (unpinned) or an **amber box** (pinned, see below), and a yellow warning banner at the top of the new-chat page (no close button). None of it can be switched off.
+!!! warning "Deleted after 7 days, unless kept"
+    Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, a **red box** under every answer (not kept) or an **amber box** (kept, see below), and a yellow warning banner at the top of the new-chat page (no close button). None of it can be switched off.
 
     Every chat that used the uncensored model (even one answer) is **deleted permanently 7 days after its last message**, with its files. No recovery, not even by the admin.
 
 | Want | Do |
 |---|---|
-| Keep an uncensored chat | the red **📌 Keep this chat** button in the row of small buttons under an answer (next to copy, regenerate; hover shows the name). One click pins it: the box under every answer turns **amber** (see below), a "📌 Pinned" line and message appear, and the chat shows under **Pinned** in the left list (reload the page if it does not show at once). Press it again to unpin. Or **⋯** next to the chat → **Pin** (the boxes then only change with the next answer). Pinned chats are never deleted automatically |
-| Which box means what | **Red** "UNCENSORED: deleted 7 days after the last message unless you press 📌 Keep. Deleting is final." = not pinned, will be deleted. **Amber** "📌 KEPT FOREVER: pinned, will NOT be deleted automatically" = pinned. New answers get the box of the current state; pressing 📌 rewrites all older answers (reload the page if one still shows the old colour) |
-| Let it be deleted again | **⋯** → **Unpin**. The 7 days count from its last message, so a chat last used 2 months ago is deleted the next night |
+| Keep an uncensored chat | **📌 Keep** (first button in the row of small buttons under an answer; hover shows the name). The chat is pinned and never deleted automatically; the box under every answer turns **amber** (see below), a status line and message appear, and the chat shows under **Pinned** in the left list (reload the page if it does not show at once). Already kept: nothing changes, a message says so |
+| Which box means what | **Red** "UNCENSORED: this chat is deleted 7 days after the last message unless you press 📌 Keep. Deleting is final." = not kept, will be deleted. **Amber** "📌 KEPT FOREVER: this uncensored chat will NOT be deleted automatically. Press 🗑️ Release to let it be deleted 7 days after the last message." = kept. New answers get the box of the current state; both buttons rewrite all older answers (reload the page if one still shows the old colour) |
+| Let it be deleted again | **🗑️ Release** (second button). It does **not** delete now: the chat is unpinned and deleted 7 days after its last message, so a chat last used 2 months ago is deleted the next night. Not kept: nothing changes, a message says so. **⋯** → **Unpin** does the same, but the boxes only change with the next answer |
 | Hide it in the archive | does **not** keep it: archived chats are deleted after 7 days like the others |
 | Delete it now | **⋯** → **Delete**: gone within 2 minutes |
 
