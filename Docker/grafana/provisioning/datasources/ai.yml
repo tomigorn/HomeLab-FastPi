@@ -1,0 +1,11 @@
+apiVersion: 1
+datasources:
+  # Prometheus restricted to scope="ai" series (ai-prom-proxy, prom-label-proxy). The AI dashboard uses only this one, so it can also live in an org whose viewers must not see other homelab metrics.
+  - name: prometheus-ai
+    uid: prometheus_ai
+    orgId: 1
+    type: prometheus
+    access: proxy
+    url: http://ai-prom-proxy:8080/
+    isDefault: false
+    editable: false
