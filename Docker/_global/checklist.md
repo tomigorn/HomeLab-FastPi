@@ -33,6 +33,7 @@ tell them apart.
 | Cup | ❌ | ❌ | | |  |
 | Tower-Waker | ❌ | ❌ | | |  |
 | AI-Server-Waker | ❌ | ❌ | | |  |
+| Tang | ❌ | ❌ | | |  |
 | LanguageTool | ❌ | ❌ | | |  |
 | landingpage | ❌ | ❌ | | |  |
 | M4b-Merge-Dashboard | ❌ | ❌ | | |  |
