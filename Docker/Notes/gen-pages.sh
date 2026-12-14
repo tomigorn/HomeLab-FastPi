@@ -31,7 +31,7 @@ title() { sed -n 's/^# //p' "$1" | head -1; }
     last=$(git -C "$notes" log -1 --format=%cs -- "docs/$p" 2>/dev/null || true); first=$(git -C "$notes" log --diff-filter=A --format=%cs -- "docs/$p" 2>/dev/null | tail -1 || true)
     [ -n "$last" ] || continue; t=$(title "$docs/$p")
     printf '%s|| %s | [%s](%s) | %s |\n' "$last" "$last" "${t:-$p}" "$p" "$([ "$first" = "$last" ] && echo 🆕 new || echo updated)"
-  done | sort -r | head -20 | cut -d'|' -f3- | sed 's/^/|/'; } > "$tmp/recent.md"
+  done | sort -r | awk 'NR<=20' | cut -d'|' -f3- | sed 's/^/|/'; } > "$tmp/recent.md"
 replace_if_changed "$tmp/recent.md" "$docs/recent.md"
 
 # Batch handoffs: one row per batches/<date>.md, newest first.
