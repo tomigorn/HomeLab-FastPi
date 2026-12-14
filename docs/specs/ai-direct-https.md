@@ -33,6 +33,8 @@ Tested after the switch (canary in `ai-users`, Playwright): login direct and LAN
 
 Fix 2026-12-14 (first switch looped `ai/` → `auth/authorize` → callback → `/`, outpost `InvalidIssuer`): the outpost fetches tokens from `http://authentik-server:9000` claiming `Host: auth.holy-grail.ch` + `X-Forwarded-Proto: https`; Authentik ignored the header from the untrusted outpost IP and issued `iss=http://…`. Now `10.24.15.4/32` (outpost, pinned) is in `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (server recreate).
 
+Superseded 2026-12-14 by [sso-direct](sso-direct.md): `sso.holy-grail.ch` itself is direct now, the AI logs in there again; `auth.holy-grail.ch`, `auth-direct.yml`, the outpost `authentik-outpost-ai` and `10.24.15.4/32` are retired (steps 1–4 below are history).
+
 ## Switch (owner's yes; one step at a time, check, else roll back)
 Done 2026-12-14: 1–5 (step 1 needs `10.24.15.4/32` in `TRUSTED_PROXY_CIDRS`, see State). Open: 6, 7.
 
