@@ -101,16 +101,19 @@ for a in qbittorrent-audiobooks sabnzbd-audiobooks prowlarr-audiobooks books; do
 check "port_updater anon refused (401)" '^401$' "$(http http://127.0.0.1:8087/)"
 check "adguard local zone"         '^192\.168\.1\.2$' "$(dig +short @192.168.1.2 sso.holy-grail.ch | head -1)"
 
-echo "== AI direct path (no Cloudflare: router WAN 443 -> Traefik :8443, ai-direct.yml, auth-direct.yml)"
+echo "== Direct path (no Cloudflare: router WAN 443 -> Traefik :8443, ai-direct.yml, sso-direct.yml)"
 hip=$(dig +short lang-tool.ddns.net @1.1.1.1 | tail -1)
 direct() { curl -s -m 10 --resolve "$1:443:$hip" "${@:3}" "https://$1$2"; }
-check "ai direct: login redirect"   '^302 0 https://(sso|auth)\.holy-grail\.ch/' "$(direct ai.holy-grail.ch / -o /dev/null -w '%{http_code} %{ssl_verify_result} %{redirect_url}')"
+check "ai direct: login redirect"   '^302 0 https://sso\.holy-grail\.ch/' "$(direct ai.holy-grail.ch / -o /dev/null -w '%{http_code} %{ssl_verify_result} %{redirect_url}')"
 check "ai direct: HSTS CSP, no cf-ray" '^sts csp $' "$(direct ai.holy-grail.ch / -o /dev/null -D - | tr -d '\r' | awk -F': ' 'tolower($1)=="strict-transport-security"{a="sts "} tolower($1)=="content-security-policy" && /frame-ancestors .none./{b="csp "} tolower($1)=="cf-ray"{c="CF-RAY"} END{print a b c}')"
 check "ai direct: TLS 1.1 refused"  '^000$' "$(direct ai.holy-grail.ch / -o /dev/null -w '%{http_code}' --tlsv1.1 --tls-max 1.1)"
 check "ai direct: crowdsec on entrypoint" '^real-ip@file crowdsec@file$' "$(awk '/^  langtool:/{f=1} f&&/- [a-z-]+@file/{printf "%s%s", s, $2; s=" "} f&&/forwardedHeaders/{exit}' /home/pi/Projects/Docker/Traefik/traefik/traefik.yml)"
 check "ai direct: docker gateway refused" '^404$' "$(curl -s -m 10 -o /dev/null -w '%{http_code}' --resolve ai.holy-grail.ch:8443:127.0.0.1 -H 'Cf-Connecting-Ip: 203.0.113.7' https://ai.holy-grail.ch:8443/)"
-check "auth direct: issuer"         '"issuer":"https://auth\.holy-grail\.ch/application/o/ai-login/"' "$(direct auth.holy-grail.ch /application/o/ai-login/.well-known/openid-configuration | tr -d ' ')"
-check "auth direct: admin not served" '^302 https://ai\.holy-grail\.ch/$' "$(direct auth.holy-grail.ch /if/admin/ -o /dev/null -w '%{http_code} %{redirect_url}')"
+check "sso direct: issuer"          '"issuer":"https://sso\.holy-grail\.ch/application/o/ai-login/"' "$(direct sso.holy-grail.ch /application/o/ai-login/.well-known/openid-configuration | tr -d ' ')"
+check "sso direct: admin LAN only"  '^403$' "$(direct sso.holy-grail.ch /if/admin/ -o /dev/null -w '%{http_code}')"
+check "sso direct: HSTS, no cf-ray"  '^sts $' "$(direct sso.holy-grail.ch /if/flow/default-authentication-flow/ -o /dev/null -D - | tr -d '\r' | awk -F': ' 'tolower($1)=="strict-transport-security"{a="sts "} tolower($1)=="cf-ray"{c="CF-RAY"} END{print a c}')"
+check "sso DNS not Cloudflare"      '^lang-tool\.ddns\.net\.$' "$(dig +short sso.holy-grail.ch @1.1.1.1 | head -1)"
+check "sso AppSec geo + WAF"        '^0 failed$' "$(bash /home/pi/Projects/Docker/CrowdSec/tests/test_appsec.sh 2>&1 | tail -1)"
 
 echo "== Monitoring"
 running prometheus alertmanager grafana influxdb telegraf node-exporter blackbox-exporter blackbox-exporter-wan json-exporter
