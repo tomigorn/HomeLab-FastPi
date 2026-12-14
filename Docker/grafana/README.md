@@ -422,10 +422,11 @@ Dashboard `ai-stats` (file `provisioning/dashboards/ai/ai.json`). Counts only: n
 
 | Part | What |
 |---|---|
-| `ai-stats/` (Rust, user service `ai-stats`) | every 15 s: llama.cpp router `/models` + `/metrics?model=<id>` of each loaded model (key: `~/HomeLab-AI-Server/Docker/Llama-Cpp/secrets/api-keys`), `dcgm-exporter` `:9400` (`DCGM_FI_DEV_*`), `sensor.ai_power` from InfluxDB (token `secrets/ai_stats_influx_token`, read on `homeassistant` only) → `ai_stats.prom`. Every series has `scope="ai"`. Host-side pull: the DOCKER-USER guard stays closed to ai-server; plain HTTP to 192.168.1.196, never wakes it |
-| Metrics | `llamacpp_*{model}` (counters reset at each model load: use `rate`/`increase`), `ai_llama_model_loaded{model}`, `DCGM_FI_DEV_*`, `ai_wall_power_watts`, `ai_stats_up` (0 = ai-server off), `ai_stats_updated_timestamp_seconds` |
+| `ai-stats/` (Rust, user service `ai-stats`) | every 15 s: llama.cpp router `/models` + `/metrics?model=<id>` of each loaded model (key: `~/HomeLab-AI-Server/Docker/Llama-Cpp/secrets/api-keys`), `dcgm-exporter` `:9400` (`DCGM_FI_DEV_*`), `sensor.ai_power` from InfluxDB (token `secrets/ai_stats_influx_token`, read on `homeassistant` only), Web-VPN `:9401/status` (HomeLab-AI-Server `Docker/Web-VPN`; exit IP compared with `lang-tool.ddns.net`) → `ai_stats.prom`. Every series has `scope="ai"`. Host-side pull: the DOCKER-USER guard stays closed to ai-server; plain HTTP to 192.168.1.196, never wakes it |
+| Metrics | `llamacpp_*{model}` (counters reset at each model load: use `rate`/`increase`), `ai_llama_model_loaded{model}`, `DCGM_FI_DEV_*`, `ai_wall_power_watts`, `ai_stats_up` (0 = ai-server off), `ai_stats_updated_timestamp_seconds`, `ai_webvpn_{paused,status_up,tunnel_up,searxng_up,exit_is_home}` (paused = no tunnel key in `~/HomeLab-AI-Server/Docker/Web-VPN/secrets/`) |
 | `ai-prom-proxy` | prom-label-proxy: injects `scope="ai"` into every query, only query/series/label APIs. Datasource `prometheus-ai` (uid `prometheus_ai`, `provisioning/datasources/ai.yml`) uses it, so the dashboard can serve an org whose viewers must not read other metrics |
 | Alert `AiStatsStale` | no `ai_stats.prom` update for 10 min, 15 min long (info, digest). Rules `prometheus/rules/ai-stats.yml`, test `prometheus/tests/ai-stats_test.yml` |
+| Alerts Web-VPN | `AiWebVpnExitIsHome` (critical, 1 min), `AiWebVpnDown` (warning, 15 min, only while ai-server is up and not paused), `AiWebVpnPaused` (info, weekly). Same rules file, test `prometheus/tests/ai-webvpn_test.yml` |
 
 Who sees it: `homelab-admins` and `homelab-users` (folder Homelab). `ai-users` (org `AI`, only this dashboard): staged, needs the owner (org creation, Authentik binding); Grafana is LAN + VPN only.
 
