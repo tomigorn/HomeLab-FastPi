@@ -1,6 +1,6 @@
 # Server-Specs
 
-Blueprint page of fastpi, beefy and tower (hardware only: no serials, MACs, IPs or firmware versions), and the hardware inventory ("Inventory" below).
+Blueprint page of fastpi, beefy, tower and ai-server (hardware only: no serials, MACs, IPs or firmware versions), and the hardware inventory ("Inventory" below).
 
 - **URL:** https://specs.holy-grail.ch (Holy Grail SSO, any logged-in user)
 - **Server:** one `caddy:alpine` container serving `www/` read-only, uid 65052
@@ -11,7 +11,7 @@ Blueprint page of fastpi, beefy and tower (hardware only: no serials, MACs, IPs 
 cd ~/Projects/Docker/Server-Specs && python3 collect.py && python3 render.py
 ```
 
-Every part shows make + model, plus speed where it applies (`Make Model · speed · size`); an unreadable make shows `unknown`. No restart needed. beefy and tower are read over `beefy-direct` / `tower-direct` (never woken); an asleep host keeps its previous entry and date.
+Every part shows make + model, plus speed where it applies (`Make Model · speed · size`); an unreadable make shows `unknown`. No restart needed. beefy, tower and ai-server are read over `beefy-direct` / `tower-direct` / `ai-server-direct` (never woken); an asleep host keeps its previous entry and date.
 
 ## Files
 
@@ -67,3 +67,6 @@ docker compose up -d
 ## Recovery when Authentik is down
 
 Same as `../Claude-Mockups/README.md`: read `www/index.html` directly on the server, or add a temporary Traefik router without `authentik@file`, then undo it.
+
+## Resource split of the AI models
+Per model (VRAM, RAM, CPU, GPU cores, speed): not on this page, see the ai-server README "Resource split" (`~/HomeLab-AI-Server/README.md`) and the radar item `llama-cpp` (stack.holy-grail.ch).
