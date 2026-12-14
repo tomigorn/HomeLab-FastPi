@@ -1,6 +1,6 @@
 # Rust build (tests run here), then a scratch image with only the static binary.
 # Legacy Python image: app/Dockerfile.python (kept for rollback until the owner removes it).
-FROM rust:1-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
+FROM rust:1-alpine@sha256:2f8c15e04967a212aa08ed42123f793030e0db65b3d5da840b54cc48ef4bd51b AS build
 RUN apk add --no-cache musl-dev
 ENV CARGO_BUILD_JOBS=2 CARGO_TERM_COLOR=never
 WORKDIR /src
