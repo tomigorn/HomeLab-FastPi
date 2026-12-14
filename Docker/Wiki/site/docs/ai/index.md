@@ -44,7 +44,7 @@ An uncensored variant exists for the admin only; you won't see it in the model l
     The AI asks for the code from your authenticator app (or your passkey, if you have one) **even when you are already logged in to another Holy Grail page**, and again after **12 hours**. That protects your chats if someone gets hold of your laptop or your password.
 
     - Code refused? Wait for the next code in the app (they change every 30 s) and try once more. After **5 wrong tries** the login is blocked for a day: then message Tom.
-    - No authenticator app yet, or a new phone? Message Tom; he resets it, and at your next login you scan a QR code with an authenticator app (e.g. Google Authenticator, Microsoft Authenticator, 2FAS). If the AI shows an error right after that, open `https://home.holy-grail.ch`, log out, log in again, then open the AI.
+    - No authenticator app yet, or a new phone? Message Tom; he resets it, and at your next login you scan a QR code with an authenticator app (e.g. Google Authenticator, Microsoft Authenticator, 2FAS). Type the code it shows, then the AI asks for one more code: wait for the next code in the app and type that one.
 
 !!! note "Coming soon: the AI sleeps"
     The AI machine will switch itself off when nobody uses it, to save power. Opening the address then shows a waiting page; the first answer takes **about 4 minutes**. Leave the page open: the chat opens by itself.
