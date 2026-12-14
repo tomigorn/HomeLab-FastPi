@@ -30,6 +30,24 @@ Files you attach to a normal chat stay on the server **even after you delete the
 
 Before answering, the model thinks. The thinking sits in a folded **Thought** block above the answer: open it to see how it got there. Short questions still think for a few seconds; that's normal.
 
+## Speed line
+
+Under each answer a small line shows how fast it was:
+
+`⏱ 82.4 s total (waited 3.1 s) · ⚡ 32.0 tok/s · 2,183 tokens in 68.2 s · prompt 10,154 tokens at 717 tok/s (14.2 s) · draft 49 % accepted · cache 3,157`
+
+| Part | Means |
+|---|---|
+| `82.4 s total` | how long you waited for the whole answer |
+| `waited 3.1 s` | time in the queue or while the AI switched models (only shown when over 1 s) |
+| `32.0 tok/s` | writing speed (a token is about ¾ of a word) |
+| `2,183 tokens in 68.2 s` | length of the answer and how long writing took |
+| `prompt … tokens at … tok/s` | how much it read first (your chat, files, instructions) and how fast |
+| `draft … % accepted` | a helper guesses ahead; more accepted = faster |
+| `cache` | tokens reused from your last message instead of read again |
+
+The line is for you only: the AI never sees it. More detail: the **ⓘ** button under the answer.
+
 ## Tips
 
 - Say who it is for and how long: "explain for a beginner, 5 lines".

@@ -38,6 +38,8 @@ export LLAMA_API_KEY='<key from the admin>'
 5. Optional: tick **Use different models for Plan and Act**: Plan `qwen4-35b-a3b`, Act `qwen4-35b-a3b` (Cline can't turn thinking off; the `-nothink` name alone still thinks).
 6. In Cline's settings turn off telemetry ("Allow error and usage reporting").
 
+Cline counts tokens per task in the task header and in the history; it shows no speed (tok/s).
+
 ## VS Code: Continue
 
 1. Install **Continue** from the Extensions view.
@@ -67,6 +69,8 @@ models:
 ```
 
 This file holds your key: keep it on your machine, never in a repo. Chat plans, Edit/Apply uses the fast one.
+
+Continue shows no token counts or speed per answer. Speed: about 40 tok/s writing, ~800 tok/s reading, like in the web chat's speed line.
 
 ## OpenCode
 
