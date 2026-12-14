@@ -63,7 +63,7 @@ def app_for(slug, name, host, group, provider=None):
 
 
 # Forward auth (route Docker/Traefik/traefik/dynamic/tracker.yml), the dashboard tile.
-app_for("tracker", "Tracker", "https://tracker.holy-grail.ch", "streaming-users")
+app_for("tracker", "My ratings", "https://tracker.holy-grail.ch", "streaming-users")
 
 # Floppy's own "Sign in with Holy Grail" (allauth openid_connect, provider id authentik). Issuer
 # https://sso.holy-grail.ch/application/o/tracker-login/. Hidden on the dashboard (dashboard-look.py HIDDEN).

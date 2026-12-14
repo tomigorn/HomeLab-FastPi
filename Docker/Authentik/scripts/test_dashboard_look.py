@@ -21,14 +21,14 @@ class PhoneScrolling(unittest.TestCase):
 
 class Sections(unittest.TestCase):
     def test_activity_has_section_description_and_icon(self):
-        m = re.search(r'"activity":\s*\("(\w+)",\s*"([^"]+)",\s*"(fa://[\w-]+)"\)', SOURCE)
+        m = re.search(r'"activity":\s*\("([^"]+)",\s*"([^"]+)",\s*"(fa://[\w-]+)"\)', SOURCE)
         self.assertIsNotNone(m)
-        self.assertEqual(m.group(1), "Media")
+        self.assertEqual(m.group(1), "Media · General")
 
     def test_tech_radar_has_section_description_and_icon(self):
-        m = re.search(r'"tech-radar":\s*\("(\w+)",\s*"([^"]+)",\s*"(fa://[\w-]+)"\)', SOURCE)
+        m = re.search(r'"tech-radar":\s*\("([^"]+)",\s*"([^"]+)",\s*"(fa://[\w-]+)"\)', SOURCE)
         self.assertIsNotNone(m)
-        self.assertEqual(m.groups(), ("Utilities", "My tech stack", "fa://fa-layer-group"))
+        self.assertEqual(m.groups(), ("Utilities · Documentation", "My tech stack", "fa://fa-layer-group"))
 
     def test_wiki_admin_has_section_description_and_icon(self):
         m = re.search(r'"wiki-admin":\s*\("(\w+)",\s*"([^"]+)",\s*"(fa://[\w-]+)"\)', SOURCE)
@@ -40,20 +40,20 @@ class Sections(unittest.TestCase):
             self.assertIsNone(re.search(rf'"{slug}":\s*\(', SOURCE), slug)
 
     def test_nextcloud_is_a_utility(self):
-        self.assertEqual(re.search(r'"nextcloud":\s*\("(\w+)"', SOURCE).group(1), "Utilities")
+        self.assertEqual(section("nextcloud"), "Utilities · Services")
 
     def test_wg_chores_is_a_utility_with_its_app_icon(self):
-        m = re.search(r'"wg-chores":\s*\("(\w+)",\s*"([^"]+)",\s*None\)', SOURCE)
+        m = re.search(r'"wg-chores":\s*\("([^"]+)",\s*"([^"]+)",\s*None\)', SOURCE)
         self.assertIsNotNone(m)
-        self.assertEqual(m.groups(), ("Utilities", "Shared household chores"))
+        self.assertEqual(m.groups(), ("Utilities · Services", "Shared household chores"))
         icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons", "wg-chores.svg")
         self.assertTrue(os.path.exists(icon))
         self.assertIn("#2a55c5", open(icon).read())
 
     def test_report_tile_has_own_icon_and_a_short_description(self):
-        m = re.search(r'"report":\s*\("(\w+)",\s*"([^"]+)"\s*\+\s*BEEFY,\s*None\)', SOURCE)
+        m = re.search(r'"report":\s*\("([^"]+)",\s*"([^"]+)"\s*\+\s*BEEFY,\s*None\)', SOURCE)
         self.assertIsNotNone(m)
-        self.assertEqual(m.groups(), ("Media", "Report a broken film"))
+        self.assertEqual(m.groups(), ("Media · TV", "Report a broken film"))
         icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons", "report.svg")
         svg = open(icon).read()
         self.assertIn('viewBox="0 0 192 192"', svg)
@@ -69,6 +69,50 @@ class Sections(unittest.TestCase):
     def test_report_app_is_named_report(self):
         prov = (Path(__file__).resolve().parent / "provision-report-sso.py").read_text()
         self.assertRegex(prov, r'SLUG, NAME, PROVIDER, HOST = "report", "Report", ')
+
+
+class Subgroups(unittest.TestCase):
+    """Spec docs/specs/sso-dashboard-subgroups.md: Media and Utilities split into Parent · Child sections."""
+
+    LAYOUT = {
+        "Media · TV": ["jellyfin", "requests", "report"],
+        "Media · Audiobooks": ["audiobookshelf", "books"],
+        "Media · Music": ["music"],
+        "Media · General": ["tracker", "activity", "due-dates"],
+        "Utilities · Services": ["ai", "nextcloud", "wg-chores"],
+        "Utilities · Documentation": ["notes", "navod", "tech-radar", "server-specs"],
+        "Account": ["wiki", "wiki-admin", "avatar-picker"],
+    }
+
+    def test_apps_sit_in_their_subgroup(self):
+        for group, slugs in self.LAYOUT.items():
+            for slug in slugs:
+                self.assertEqual(section(slug), group, slug)
+
+    def test_no_app_left_in_the_plain_parent(self):
+        for parent in ("Media", "Utilities"):
+            self.assertNotRegex(SOURCE, rf'":\s*\("{parent}",', parent)
+
+    def test_section_order(self):
+        ids = ["media-tv", "media-audiobooks", "media-music", "media-general", "downloads", "utilities-services",
+               "utilities-documentation", "account", "homelab", "testing"]
+        orders = []
+        for gid in ids:
+            sel = r'\[part="app-list"\] \[data-group-id\^?="' + re.escape(gid) + r'"\]'
+            m = re.search(r"order:\s*(-?\d+)", rule(sel))
+            self.assertIsNotNone(m, gid)
+            orders.append(int(m.group(1)))
+        self.assertEqual(orders, sorted(orders))
+        self.assertEqual(len(set(orders)), len(orders))
+
+    def test_tracker_is_named_my_ratings(self):
+        prov = (Path(__file__).resolve().parent / "provision-tracker-sso.py").read_text()
+        self.assertIn('app_for("tracker", "My ratings", ', prov)
+
+
+def section(slug):
+    m = re.search(rf'"{re.escape(slug)}":\s*\("([^"]+)"', SOURCE)
+    return m.group(1) if m else None
 
 
 def rule(selector_regex):

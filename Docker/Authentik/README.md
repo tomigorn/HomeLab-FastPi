@@ -508,7 +508,7 @@ helpers, but the group is per app); the older arr apps were created by hand (see
 | Sonarr (`sonarr`) | forward auth `sonarr-proxy` | `streaming-admins` | like Radarr |
 | Requests (`requests`) | forward auth `requests-proxy` | `streaming-requesters` | outer gate for Seerr, stays on |
 | Requests login (`requests-login`, hidden) | OIDC `requests-login`, confidential, scopes openid/email/profile | `streaming-requesters` | Seerr's "Sign in with Holy Grail" (preview image). Issuer `https://sso.holy-grail.ch/application/o/requests-login/`, redirects `/login` + `/profile/settings/linked-accounts`. Client id/secret go to beefy `Seerr/.env` |
-| Tracker (`tracker`) | forward auth `tracker-proxy` | `streaming-users` | outer gate for Floppy (beefy), stays on. In `scripts/provision-tracker-sso.py` |
+| My ratings (`tracker`, was "Tracker") | forward auth `tracker-proxy` | `streaming-users` | outer gate for Floppy (beefy), stays on. In `scripts/provision-tracker-sso.py` |
 | Tracker login (`tracker-login`, hidden) | OIDC `tracker-login`, confidential, scopes openid/email/profile | `streaming-users` | Floppy's "Sign in with Holy Grail" (allauth, provider id `authentik`). Issuer `https://sso.holy-grail.ch/application/o/tracker-login/`, redirect `/accounts/oidc/authentik/login/callback/`. Client id + secret go to beefy `Floppy/secrets/floppy_oidc_providers` |
 | Report a problem (`report`) | forward auth `report-proxy` | `streaming-users`, `streaming-admins` | problem report site https://report.holy-grail.ch (beefy Seerr README "Problem reports"): admins see every report. In `scripts/provision-report-sso.py` (`provision-report-sso.sh`, `--rollback`) |
 | qBittorrent (`qbittorrent-audiobooks`) | forward auth `qbittorrent-audiobooks-proxy` | `streaming-admins` | fastpi mouse stack, https://qbittorrent-audiobooks.holy-grail.ch. In `scripts/provision-audiobook-downloads-sso.py` |
@@ -670,9 +670,7 @@ Both scripts are idempotent.
 - **Login page scales:** the same CSS shrinks the grail logo and card spacing with the window height (`dvh`), so username, password and button fit without scrolling from 375x667 up; login and recovery flows share the layout.
 - **Hidden helpers:** `jellyfin-wake` and `nextcloud-wake` have `meta_hide=True`. That
   only removes the tile; their providers and bindings still work.
-- **Sections** sort A to Z in authentik; custom CSS `order` rules make it Media,
-  Downloads · Beefy, Downloads · FastPi, Account, Homelab in both views (the list container is turned into a flex
-  column for that).
+- **Sections** sort A to Z in authentik; custom CSS `order` rules make it Media · TV, Media · Audiobooks, Media · Music, Media · General, Downloads · Beefy, Downloads · FastPi, Utilities · Services, Utilities · Documentation, Account, Homelab, Testing in both views (the list container is turned into a flex column for that). Subsections are named `Parent · Child` (no nesting in authentik); the CSS matches the kebab-case id (`Media · TV` = `media-tv`). Spec: `docs/specs/sso-dashboard-subgroups.md`.
 - **Descriptions under the tile name** (grid view, >= 768 px): authentik 2026.8 shows
   `meta_description` only in the tile's `⋮` menu (and inline in list view, which is a
   per-browser toggle with no server default). The custom CSS renders that menu's closed
