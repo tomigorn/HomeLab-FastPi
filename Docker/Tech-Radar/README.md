@@ -6,7 +6,7 @@ Tech stack showcase at `stack.holy-grail.ch` (Holy Grail login). Static [AOE Tec
 | Items | `radar/<YYYY-MM-DD>/<id>.md` (front matter: `title`, `ring`, `quadrant`, `tags`) |
 | Quadrants | `languages`, `hardware`, `devops`, `services` |
 | Rings | `production`, `daily`, `learning`, `retired` |
-| Tags | `fastpi beefy tower security media network sso monitoring device dev` |
+| Tags | `fastpi beefy tower ai-server ai security media network sso monitoring device dev` |
 | Config, about, logo | `config.json`, `about.md`, `public/`, `custom.css` |
 | Built output | `/srv` in the image; item URL `/<quadrant>/<id>/` |
 
@@ -30,7 +30,7 @@ python3 -m unittest discover -s Docker/Tech-Radar/tests          # content lint
 TECH_RADAR_BUILD_DIR=<extracted /srv> python3 -m unittest discover -s Docker/Tech-Radar/tests   # build checks
 ```
 
-Build checks include: no two dots closer than the blip size (owner 2026-11-15: dots must never overlap; positions are baked into `_app-*.js` at build time). Content lint: 40 to 80 items.
+Build checks include: no two dots closer than the blip size (owner 2026-11-15: dots must never overlap; positions are baked into `_app-*.js` at build time). Content lint: 40 to 100 items.
 
 ## Notes
 - Pinned: `package.json`/`package-lock.json` pin the package (exact `4.6.1`, 0 vulnerabilities). The package ships no lockfile and would run an unlocked `npm install` of its own tree (~1400 packages) while building, so `builder-lock.json` (its lockfile, generated from the 4.6.1 tarball) is copied into the build dir and installed with `npm ci` in the Dockerfile.
