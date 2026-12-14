@@ -51,6 +51,9 @@ Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%
 | WG-Chores (old v1 URL) | `wg-aemtli.ddns.net` (`dynamic/wg-chores.yml`) | `langtool` | permanent redirect to `wg-chores.holy-grail.ch` (v2) since 2026-11-15; v1 containers stopped, data kept |
 | AI chat (direct) | `ai.holy-grail.ch` (`dynamic/ai-direct.yml`) | `langtool` | Authentik forward auth (`ai-users`), see below |
 | AI login (direct) | `auth.holy-grail.ch` (`dynamic/auth-direct.yml`) | `langtool` + `websecure` | Authentik, login/OIDC paths only |
+| AI coding API | `ai-api.holy-grail.ch` (`dynamic/ai-api.yml`, name only in AdGuard) | `websecure`, `local-networks` | llama bearer key |
+
+ai-server backends (`ai`, `ai-llama`) use TLS only: transport `ai-server-tls` in `ai-api.yml` (our CA pinned, `serverName: ai-server.lan`, client cert CN=traefik from `traefik/secrets/ai-tls/`); details and rotation: HomeLab-AI-Server README "Backend TLS". Egress `docker-user-lan-guard.sh`: Traefik → ai-server only `:3443`, `:8443`.
 
 No-IP stays for `lang-tool.ddns.net` and `wg-aemtli.ddns.net` (owner 2026-11-01: URLs can't change); needs the 30-day No-IP confirmation ("Confirmed today" on due-dates.holy-grail.ch, Telegram reminder).
 

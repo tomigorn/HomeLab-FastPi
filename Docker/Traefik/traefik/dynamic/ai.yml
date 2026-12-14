@@ -52,7 +52,9 @@ http:
           Server: ""
 
   services:
+    # TLS proxy on ai-server (transport in ai-api.yml): client certificate, our CA pinned.
     ai:
       loadBalancer:
+        serversTransport: ai-server-tls
         servers:
-          - url: "http://192.168.1.196:3000"
+          - url: "https://192.168.1.196:3443"

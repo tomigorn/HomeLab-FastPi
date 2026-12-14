@@ -1,0 +1,29 @@
+# ai-server backends over TLS (HomeLab-AI-Server Docker/TLS-Proxy): our own CA pinned, client certificate CN=traefik; no plaintext between fastpi and ai-server.
+# Certs in traefik/secrets/ai-tls/ (CA on fastpi /root/ai-tls-ca, rotation: HomeLab-AI-Server README "Backend TLS"); Traefik reads them on config load: after a rotation touch this file.
+# ai-api.holy-grail.ch: the llama router's OpenAI API for coding tools on the LAN and VPN (bearer key checked by llama-server); never wakes ai-server.
+http:
+  routers:
+    ai-api:
+      rule: "Host(`ai-api.holy-grail.ch`)"
+      entryPoints: ["websecure"]
+      service: ai-llama
+      middlewares:
+        - local-networks@file
+      tls:
+        certResolver: cloudflare
+
+  services:
+    ai-llama:
+      loadBalancer:
+        serversTransport: ai-server-tls
+        servers:
+          - url: "https://192.168.1.196:8443"
+
+  serversTransports:
+    ai-server-tls:
+      serverName: "ai-server.lan"
+      rootCAs:
+        - /secrets/ai-tls/ca.crt
+      certificates:
+        - certFile: /secrets/ai-tls/traefik.crt
+          keyFile: /secrets/ai-tls/traefik.key
