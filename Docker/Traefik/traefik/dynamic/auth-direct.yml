@@ -1,0 +1,59 @@
+# auth.holy-grail.ch: Authentik for the AI login without Cloudflare (spec docs/specs/ai-direct-https.md). sso.holy-grail.ch (sso.yml) stays the login for every other app.
+# langtool = internet (router WAN 443 -> :8443); websecure = LAN/VPN (AdGuard *.holy-grail.ch rewrite) and Open WebUI's server-side OIDC calls from ai-server.
+# Only the paths a login, the OIDC endpoints and logout need; admin, user library and the rest of the API answer 404 here.
+http:
+  routers:
+    auth-direct:
+      rule: "Host(`auth.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && (PathPrefix(`/application/o/`) || PathPrefix(`/if/flow/`) || PathPrefix(`/flows/`) || PathPrefix(`/api/v3/flows/executor/`) || Path(`/api/v3/root/config/`) || Path(`/api/v3/core/brands/current/`) || Path(`/api/v3/core/users/me/`) || PathPrefix(`/ws/client/`) || PathPrefix(`/media/public/`))"
+      entryPoints: ["langtool", "websecure"]
+      priority: 20
+      service: authentik@file
+      middlewares:
+        - default-rate-limit@file
+        - authentik-secure-headers@file
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    # As authentik-static in sso.yml: ~100 build files per first load, no rate limit.
+    auth-direct-static:
+      rule: "Host(`auth.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && PathPrefix(`/static/`)"
+      entryPoints: ["langtool", "websecure"]
+      priority: 50
+      service: authentik@file
+      middlewares:
+        - authentik-secure-headers@file
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    # Same guard as authentik-open-redirect-guard in sso.yml.
+    auth-direct-open-redirect-guard:
+      rule: 'Host(`auth.holy-grail.ch`) && QueryRegexp(`next`, `^[\x00-\x20]*([/\\]{2}|\\|[A-Za-z][A-Za-z0-9+.-]*:)`)'
+      entryPoints: ["langtool", "websecure"]
+      priority: 100
+      service: noop@internal
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    # Anything else on this host (/, /if/user/, admin) goes to the AI chat.
+    auth-direct-home:
+      rule: "Host(`auth.holy-grail.ch`)"
+      entryPoints: ["langtool", "websecure"]
+      priority: 1
+      service: noop@internal
+      middlewares:
+        - default-rate-limit@file
+        - authentik-secure-headers@file
+        - auth-direct-to-ai
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+  middlewares:
+    auth-direct-to-ai:
+      redirectRegex:
+        regex: ".*"
+        replacement: "https://ai.holy-grail.ch/"
+        permanent: false
