@@ -9,7 +9,31 @@
 # few samples), so the integrations below use max_sub_interval to keep accruing.
 #
 # Entity namespace for the derived meters: sensor.ai_plug_*
-# Tariff/price + combined totals live in packages/electricity.yaml.
+# Tariff/price live in packages/electricity.yaml. ai-server is NOT part of the combined
+# totals, the vampire sum or the Uptime tab: it has its own dashboard view (AI-Server).
+# The Tuya plug's own self-draw (~1.2 W) is not counted anywhere.
+
+automation:
+  - id: ai_plug_apply_tariff
+    alias: "AI plug: apply correct tariff (06:00 / 22:00 / start)"
+    triggers:
+      - trigger: time
+        at: "06:00:00"
+      - trigger: time
+        at: "22:00:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: select.select_option
+        target:
+          entity_id:
+            - select.ai_plug_weekly
+            - select.ai_plug_daily
+            - select.ai_plug_monthly
+            - select.ai_plug_yearly
+            - select.ai_plug_total
+        data:
+          option: "{{ 'high' if (now().weekday() != 6 and 6 <= now().hour < 22) else 'low' }}"
 
 template:
   # --- Derived per-plug energy (combined high+low) & cost -------------------
@@ -126,6 +150,16 @@ template:
           {% set days = [(now().day - 1) + frac, 0.5] | max %}
           {{ (states('sensor.ai_plug_cost_this_month')|float(0) / days * 365) | round(2) }}
 
+  # --- Up/Down: powered off it idles ~7.1 W at the plug (measured 2026-12-13), a running box draws ~80 W and more
+  - binary_sensor:
+      - name: "AI Up"
+        unique_id: ai_up
+        device_class: running
+        state: "{{ states('sensor.ai_power') | float(0) > 15 }}"
+        icon: >-
+          {{ 'mdi:server' if states('sensor.ai_power') | float(0) > 15
+             else 'mdi:server-off' }}
+
 # --- Lifetime energy (kWh) integrated from live power ----------------------
 sensor:
   - platform: integration
@@ -149,6 +183,44 @@ sensor:
     round: 4
     method: trapezoidal
     max_sub_interval: "00:05:00"   # keep accruing even when power is dead-constant
+
+  - platform: history_stats
+    name: "AI Uptime Today"
+    unique_id: ai_uptime_today
+    entity_id: binary_sensor.ai_up
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "AI Uptime Today Ratio"
+    unique_id: ai_uptime_today_ratio
+    entity_id: binary_sensor.ai_up
+    state: "on"
+    type: ratio
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "AI Uptime 24h"
+    unique_id: ai_uptime_24h
+    entity_id: binary_sensor.ai_up
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      hours: 24
+
+  - platform: history_stats
+    name: "AI Uptime 7d Ratio"
+    unique_id: ai_uptime_7d_ratio
+    entity_id: binary_sensor.ai_up
+    state: "on"
+    type: ratio
+    end: "{{ now() }}"
+    duration:
+      days: 7
 
 # --- Per-period meters (tariff-split create _high / _low + select.<name>) ---
 utility_meter:
