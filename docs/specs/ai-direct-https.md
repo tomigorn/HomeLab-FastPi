@@ -23,15 +23,19 @@
 - Needs the owner's yes at the moment it happens: Cloudflare DNS/tunnel change, any Traefik/Authentik restart (static entrypoint/TLS options), Authentik provider/outpost URL change.
 
 ## State (2026-12-14)
-Live (dynamic, hot reload): `Docker/Traefik/traefik/dynamic/ai-direct.yml`, `auth-direct.yml` on `langtool`; cert `auth.holy-grail.ch` (DNS-01); smoke test "AI direct path"; Prometheus `blackbox-direct` + `DirectPathDown`. Nobody uses the direct path yet: public DNS still points `ai` at Cloudflare, `auth` has no record.
+Live (dynamic, hot reload): `Docker/Traefik/traefik/dynamic/ai-direct.yml`, `auth-direct.yml` on `langtool`; cert `auth.holy-grail.ch` (DNS-01); smoke test "AI direct path"; Prometheus `blackbox-direct` + `DirectPathDown`. Switched 2026-12-14 (steps 1–5): `ai`/`auth` DNS only → home IP; `ai` forward-auth on the own outpost `authentik-outpost-ai` (login on `auth.holy-grail.ch`); Open WebUI OIDC on `auth.holy-grail.ch`; `sso.holy-grail.ch` unchanged for every other app.
 
 Design: reuse `langtool` (no static change, no restart): same real-ip + CrowdSec as `websecure`, its strict `encodedCharacters` fit Open WebUI (0 hits in 14 days), its forwarded-header trust (docker gateway only) is made unreachable by `!ClientIP(172.24.0.0/16)`. Details: Traefik README "AI without Cloudflare".
 
 Tested: TLS 1.0/1.1 and TLS 1.2 CBC refused, TLS 1.3 with X25519MLKEM768; hairpin to the public IP arrives with the real WAN IP and hits `ai-direct`; spoofed `X-Forwarded-For`/`Cf-Connecting-Ip` ignored; docker-gateway source gets 404; HSTS/CSP/COOP on the login redirect; Open WebUI sign-in page under the CSP: 0 violations (Playwright); login flow page on `auth.holy-grail.ch` renders with no failed request; OIDC discovery there returns issuer `https://auth.holy-grail.ch/application/o/ai-login/`; admin paths not served.
 
-Not tested yet: the logged-in chat under the CSP (needs a real `ai-users` login; done at step 3).
+Tested after the switch (canary in `ai-users`, Playwright): login direct and LAN to the chat, a chat answer, a file upload; 0 CSP violations; only `ai`/`auth` hosts, no Cloudflare IP, no `cf-ray`; `cup` still on `sso`.
+
+Fix 2026-12-14 (first switch looped `ai/` → `auth/authorize` → callback → `/`, outpost `InvalidIssuer`): the outpost fetches tokens from `http://authentik-server:9000` claiming `Host: auth.holy-grail.ch` + `X-Forwarded-Proto: https`; Authentik ignored the header from the untrusted outpost IP and issued `iss=http://…`. Now `10.24.15.4/32` (outpost, pinned) is in `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (server recreate).
 
 ## Switch (owner's yes; one step at a time, check, else roll back)
+Done 2026-12-14: 1–5 (step 1 needs `10.24.15.4/32` in `TRUSTED_PROXY_CIDRS`, see State). Open: 6, 7.
+
 | # | Step (fastpi, ~/Projects) | Check | Rollback |
 |---|---|---|---|
 | 1 | `cd Docker/Authentik && docker compose exec -T -e MODE=apply server ak shell < scripts/ai-direct-outpost.py 2>/dev/null \| sed -n 's/^AI_OUTPOST_TOKEN /AUTHENTIK_TOKEN=/p' > secrets/outpost-ai.env && chmod 600 secrets/outpost-ai.env && docker compose --profile ai-direct up -d outpost-ai` | `docker logs authentik-outpost-ai` connected; `MODE=status` lists both outposts | `docker compose --profile ai-direct rm -sf outpost-ai`; `MODE=rollback` |

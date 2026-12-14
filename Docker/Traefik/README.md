@@ -75,6 +75,8 @@ Spec: `docs/specs/ai-direct-https.md`. Internet → router WAN 443 → `:8443` (
 
 Switch steps (owner's yes): `scripts/ai-direct-dns.sh`, `../Authentik/scripts/ai-direct-outpost.py`, `scripts/ai-direct-auth-switch.sh`; order and rollback in the spec. Checks: smoke test "AI direct path", Prometheus job `blackbox-direct` (`DirectPathDown`).
 
+Live since 2026-12-14: `ai.yml`/`ai-direct.yml` use `authentik-ai@file` and `authentik-outpost-ai@file` (own outpost, login on `auth`); back to the embedded outpost: `scripts/ai-direct-auth-switch.sh rollback`.
+
 ## HSTS preload (2026-12-14)
 
 `holy-grail.ch` was submitted to the browsers' HSTS preload list (hstspreload.org, status `pending` → shipped with a later Chrome/Firefox/Safari release). Browsers then use HTTPS for the apex and **every** `*.holy-grail.ch` name, also on the first visit; `http://` and invalid certificates can no longer be clicked through.

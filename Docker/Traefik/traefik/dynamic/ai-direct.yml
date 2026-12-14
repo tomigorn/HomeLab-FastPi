@@ -8,7 +8,7 @@ http:
       rule: "Host(`ai.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && PathPrefix(`/outpost.goauthentik.io/`)"
       entryPoints: ["langtool"]
       priority: 10
-      service: authentik@file
+      service: authentik-outpost-ai@file
       middlewares:
         - ai-direct-rate-limit
       tls:
@@ -24,7 +24,7 @@ http:
       middlewares:
         - ai-direct-rate-limit
         - ai-direct-headers
-        - authentik@file
+        - authentik-ai@file
         - ai-wake@file
         - ai-direct-upload-limit
       tls:
@@ -39,7 +39,7 @@ http:
       middlewares:
         - ai-direct-headers
         - ai-no-cache@file
-        - authentik@file
+        - authentik-ai@file
       tls:
         certResolver: cloudflare
         options: direct-modern
@@ -52,7 +52,7 @@ http:
       service: ai@file
       middlewares:
         - ai-direct-headers
-        - authentik@file
+        - authentik-ai@file
       tls:
         certResolver: cloudflare
         options: direct-modern
@@ -65,7 +65,7 @@ http:
       middlewares:
         - ai-direct-rate-limit
         - ai-direct-headers
-        - authentik@file
+        - authentik-ai@file
         - ai-wake@file
       tls:
         certResolver: cloudflare
