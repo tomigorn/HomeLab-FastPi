@@ -62,3 +62,5 @@ The line is for you only: the AI never sees it. More detail: the **ⓘ** button 
 |---|---|
 | Web search | off: nothing you type leaves our home |
 | Share links | off: your chats can't be shared by link |
+| Memory, calendar, automations, code runner | off: they slow every answer down, and nothing about you is stored |
+| Chat tags and suggested follow-up questions | off: they used extra waiting time. The chat title is still made automatically |
