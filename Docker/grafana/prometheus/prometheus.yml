@@ -211,7 +211,7 @@ scrape_configs:
           - https://wg-chores.holy-grail.ch/
           - https://wg-chores-demo.holy-grail.ch/
           - https://audiobookshelf.holy-grail.ch/
-          - https://sso.holy-grail.ch/
+          # sso.holy-grail.ch is DNS only since 2026-12-14 (no Cloudflare): job blackbox-direct.
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -220,7 +220,7 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter-wan:9115
 
-  # ai.holy-grail.ch / auth.holy-grail.ch without Cloudflare (Traefik ai-direct.yml, auth-direct.yml): at the home IP (lang-tool.ddns.net) with the real Host/SNI. Rule: DirectPathDown.
+  # ai.holy-grail.ch / sso.holy-grail.ch without Cloudflare (Traefik ai-direct.yml, sso-direct.yml): at the home IP (lang-tool.ddns.net) with the real Host/SNI. Rule: DirectPathDown.
   # Anonymous, so authentik@file answers before ai-wake: the probe never wakes ai-server.
   - job_name: "blackbox-direct"
     scrape_interval: 60s
@@ -230,7 +230,7 @@ scrape_configs:
       - targets: ["https://lang-tool.ddns.net/"]
         labels: {module: http_direct_ai, instance: "https://ai.holy-grail.ch/"}
       - targets: ["https://lang-tool.ddns.net/application/o/ai-login/.well-known/openid-configuration"]
-        labels: {module: http_direct_auth, instance: "https://auth.holy-grail.ch/"}
+        labels: {module: http_direct_sso, instance: "https://sso.holy-grail.ch/"}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
