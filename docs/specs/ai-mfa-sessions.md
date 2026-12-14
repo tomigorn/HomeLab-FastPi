@@ -12,7 +12,7 @@ Before health data goes into the AI chat (`ai.holy-grail.ch`, apps `ai` + `ai-lo
 | Forward auth `ai-proxy` | 12 h (was 24 h) |
 | OIDC `ai-login` | refresh 12 h (was 30 days) |
 | Open WebUI | `JWT_EXPIRES_IN` 12 h (was 4 weeks), cookies Secure + SameSite=Lax |
-| Lockout | reputation policy `homelab-brute-force-lockout` also on both AI flows; one score per IP + username, same on `sso` and `auth` |
+| Lockout | reputation policy `homelab-brute-force-lockout` also on both AI flows; one score per IP + username, same on `sso` and `auth`; CrowdSec bans an IP after 6 failures in ~2 min (Authentik log) |
 | Other apps | unchanged (default login, 1 day / 30 days) |
 
 Scripts: `Docker/Authentik/scripts/ai-mfa.sh status|apply|rollback`, `ai-mfa-browser-test.cjs`, `canary-totp.sh`; HomeLab-AI-Server `Docker/Open-WebUI/session_ttl.py`.
@@ -25,9 +25,12 @@ Scripts: `Docker/Authentik/scripts/ai-mfa.sh status|apply|rollback`, `ai-mfa-bro
 - ✅ canary outside ai-users: normal login + another app (specs) unchanged
 - ✅ cookie flags seen in the browser (table in the Authentik README)
 - ✅ lockout denies a test IP on the normal login and both AI flows; a real run locked the canary out on the direct path after 5 refused codes
-- ❌ first-time setup inside the AI sign-in: the app gets set up, the AI code check then fails ("No compatible device class allowed"); owner decision in reminders
+- ❌ first-time setup inside the AI sign-in: root cause found 2026-12-14: the logo/icon under `/files/` on `auth.holy-grail.ch` is redirected to the AI by `auth-direct-home`, the second authorize replaces the open flow; fix = `` PathPrefix(`/files/`) `` in `Traefik/traefik/dynamic/auth-direct.yml` (waiting for an OK); with `/files/` blocked in the browser setup + chat passed (2 codes)
+- ✅ recovery code ("lost phone"): a recovery code signs in to the AI and is used up (canary, 2026-12-14)
+- ✅ CrowdSec reads Authentik's log (`firix/authentik`, docker datasource over `socket-proxy-crowdsec`): a real failed login parsed; 7 failures for a test IP → alert, ban, sso 403; test decision removed
 - ✅ canary cleaned: out of ai-users, disabled, own TOTP restored, reputation cleared, Open WebUI account deleted (DB backup first)
 
 ## Decisions
 - 2026-12-14: app-specific flows on the two AI providers, not a change to the default login: nobody else's login changes.
-- 2026-12-14: CrowdSec reads only Traefik's log, so it never sees failed SSO logins; the Authentik lockout covers them. Adding Authentik logs = owner decision (reminders).
+- 2026-12-14: CrowdSec reads Authentik's log too (owner yes): docker datasource through a GET-only socket proxy, not docker.sock in CrowdSec.
+- 2026-12-14: Authentik lockout stays "IP or username": per-IP counting stops spraying; at home Authentik sees LAN addresses (AdGuard), only a hairpin login shares the WAN IP; CrowdSec never bans the home IP (allowlist).

@@ -420,11 +420,11 @@ Cookies seen in the browser (2026-12-14):
 | `token`, `oauth_session_id`, `oauth_id_token` (ai, Open WebUI) | ✅ | ✅ | Lax | 12 h |
 | `authentik_mfa`, `authentik_device` (auth host) | ❌ upstream, signed | ❌ | Lax | 12 h / 30 days |
 
-Known issue: setting up the app inside the AI sign-in, then the AI code check fails ("No compatible device class allowed", also on a retry); it only happens to someone without an authenticator (after an admin reset). Owner decision in reminders.
+Known issue (root cause found 2026-12-14, fix waiting for an OK): on `auth.holy-grail.ch` the login page's logo and icon (`/files/media/public/…`, Authentik 2026.8 path) are not in the `auth-direct` router (it still lists `/media/public/`), so `auth-direct-home` redirects them to the AI → forward auth → a second `/application/o/authorize/` in the same session, which replaces the open flow. A code prompt then posts into the wrong flow: "No compatible device class allowed" / "invalid challenge selected". Seen after setting up the app (the only time `ai-authorization` asks right after `ai-authentication`), and as a broken logo on every direct-path login. Fix: add `` PathPrefix(`/files/`) `` to router `auth-direct` in `Traefik/traefik/dynamic/auth-direct.yml`. `ai-mfa-browser-test.cjs` fails on it (`ASSET_REDIRECT`) until then; with `/files/` blocked in the browser, setup + chat passed with 2 codes. After setup the AI asks a second code (no `authentik_mfa` cookie after a setup, upstream).
 
-Lockout note: the score sums IP **or** username, so 5 refused codes from the home IP (`203.0.113.10`, every direct-path login from home) block every user from home for 24 h, not just the one account. Clear a test's rows: `Reputation.objects.filter(identifier="canary-test", score__lt=0).delete()` in `ak shell`.
+Lockout note: the score sums IP **or** username, so 5 refused codes from one IP block every user from that IP for 24 h. At home this is per device: AdGuard points `*.holy-grail.ch` to fastpi, so Authentik sees the LAN address. Only a hairpin login (device not on AdGuard DNS) shows the home WAN IP (`203.0.113.10`), shared by everyone. Kept as is (2026-12-14): per-IP counting is what stops password spraying, CrowdSec never bans the home IP (allowlist `home`). Picking a method on the code page costs 1 point ("Empty response", upstream UI), a login gives it back. Clear a test's rows: `Reputation.objects.filter(identifier="canary-test", score__lt=0).delete()` in `ak shell`.
 
-CrowdSec reads only Traefik's access log; a failed login is a 200 there, so CrowdSec never bans for it. The Authentik lockout covers it.
+CrowdSec also reads Authentik's log (2026-12-14): 6 failed logins or codes from one IP in ~2 min → 4 h ban on every public route (CrowdSec README "Failed SSO logins").
 
 ## Admin SSO (homelab-admins)
 
