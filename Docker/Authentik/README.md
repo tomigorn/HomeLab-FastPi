@@ -436,6 +436,15 @@ cd Docker/Authentik && scp -q scripts/apply-sso-env.py beefy:/tmp/ \
   | ssh beefy python3 /tmp/apply-sso-env.py --base /home/buntu/Projects/Docker
 ```
 
+**AI chat (ai-server, repo HomeLab-AI-Server)** in `scripts/provision-ai-sso.py`:
+
+| App (slug) | Provider | Groups | Notes |
+|---|---|---|---|
+| AI chat (`ai`) | forward auth `ai-proxy` | `ai-users`, `ai-admins` | https://ai.holy-grail.ch, Traefik `dynamic/ai.yml` |
+| AI chat login (`ai-login`) | OIDC `ai-login`, confidential, scopes openid/email/profile | `ai-users`, `ai-admins` | Open WebUI's login; its role management reads the `groups` claim: `ai-users` -> user, `ai-admins` -> admin |
+
+Members: `-e ADD_USER=<username>` (ai-users), `-e ADD_ADMIN=<username>` (ai-admins, Open WebUI admin); usage in the script header.
+
 ### Re-running the provisioning
 
 ```bash
