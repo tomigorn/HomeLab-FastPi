@@ -87,7 +87,7 @@ pub fn influx_last(csv: &str) -> Option<f64> {
     rows.filter_map(|r| r.split(',').nth(col)?.parse::<f64>().ok()).last()
 }
 
-/// Web-VPN status (ai-server :9401/status) as metrics; no answer = status_up 0. Paused = no tunnel key on fastpi (waiting for the owner's key): a known state, not an outage.
+/// Web-VPN status (ai-server :9401/status, incl. the YaCy index) as metrics; no answer = status_up 0. Paused = no tunnel key on fastpi (waiting for the owner's key): a known state, not an outage.
 pub fn webvpn_lines(status: Option<&str>, home_ip: Option<&str>, paused: bool) -> Vec<String> {
     let m = |name: &str, v: bool| format!("ai_webvpn_{name}{{scope=\"ai\"}} {}", v as u8);
     let mut out = vec![m("paused", paused)];
@@ -101,6 +101,18 @@ pub fn webvpn_lines(status: Option<&str>, home_ip: Option<&str>, paused: bool) -
     out.push(m("searxng_up", v["searxng"].as_bool().unwrap_or(false)));
     if let (false, Some(home)) = (exit.is_empty(), home_ip) {
         out.push(m("exit_is_home", exit == home));
+    }
+    // Own YaCy index (since 2026-12-14): reachable, documents, local crawler queue and pause
+    if let Some(y) = v["yacy"].as_object() {
+        out.push(m("yacy_up", y.get("up").and_then(|u| u.as_bool()).unwrap_or(false)));
+        for key in ["docs", "crawl_queue"] {
+            if let Some(n) = y.get(key).and_then(|n| n.as_u64()) {
+                out.push(format!("ai_webvpn_yacy_{key}{{scope=\"ai\"}} {n}"));
+            }
+        }
+        if let Some(p) = y.get("crawl_paused").and_then(|p| p.as_bool()) {
+            out.push(m("yacy_crawl_paused", p));
+        }
     }
     out
 }
@@ -203,6 +215,25 @@ mod tests {
         let want = vec!["ai_webvpn_paused{scope=\"ai\"} 1".to_string(), "ai_webvpn_status_up{scope=\"ai\"} 0".to_string()];
         assert_eq!(webvpn_lines(None, None, true), want);
         assert_eq!(webvpn_lines(Some("<html>"), None, true), want);
+    }
+
+    #[test]
+    fn webvpn_yacy_index_and_crawler() {
+        let s = r#"{"exit_ip":"79.135.104.15","searxng":true,"tunnel":true,"yacy":{"up":true,"docs":1234,"crawl_queue":17,"crawl_paused":false}}"#;
+        let l = webvpn_lines(Some(s), None, false);
+        for want in ["ai_webvpn_yacy_up{scope=\"ai\"} 1", "ai_webvpn_yacy_docs{scope=\"ai\"} 1234", "ai_webvpn_yacy_crawl_queue{scope=\"ai\"} 17", "ai_webvpn_yacy_crawl_paused{scope=\"ai\"} 0"] {
+            assert!(l.contains(&want.to_string()), "{want} missing in {l:?}");
+        }
+    }
+
+    #[test]
+    fn webvpn_yacy_down_or_absent() {
+        let down = r#"{"exit_ip":"","searxng":true,"tunnel":true,"yacy":{"up":false}}"#;
+        let l = webvpn_lines(Some(down), None, false);
+        assert!(l.contains(&"ai_webvpn_yacy_up{scope=\"ai\"} 0".to_string()));
+        assert!(!l.iter().any(|x| x.starts_with("ai_webvpn_yacy_docs")));
+        let old = r#"{"exit_ip":"","searxng":true,"tunnel":true}"#;
+        assert!(!webvpn_lines(Some(old), None, false).iter().any(|x| x.starts_with("ai_webvpn_yacy")));
     }
 
     #[test]
