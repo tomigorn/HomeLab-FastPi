@@ -14,6 +14,7 @@ HOSTS = [
     ("fastpi", None, "sbc", "edge, SSO, DNS, VPN"),
     ("beefy", "beefy-direct", "tower", "media server"),
     ("tower", "tower-direct", "nas", "NAS"),
+    ("ai-server", "ai-server-direct", "tower", "local LLM"),
 ]
 FORBIDDEN_KEYS = ("serial", "mac", "ip", "bios")
 TOWER_MIN_BYTES = 64 * 10**9
@@ -148,11 +149,11 @@ def split_disk(vendor, model):
             break
     if make is None:
         for word, name in DISK_WORDS.items():
-            if re.search(rf"\b{word}\b", f"{vendor} {model}", re.I):
+            if re.search(rf"(?<![A-Za-z]){word}(?![A-Za-z])", f"{vendor} {model}", re.I):
                 make = name
-                model = re.sub(rf"\b{word}\b", "", model, count=1, flags=re.I)
+                model = re.sub(rf"(?<![A-Za-z]){word}(?![A-Za-z])", "", model, count=1, flags=re.I)
                 model = re.sub(r"\b(SSD|NVMe)\b|\b\d+(GB|TB)\b", "", model)
-                model = re.sub(r"\s+", " ", model).strip()
+                model = re.sub(r"\s+", " ", model).strip(" _")
                 break
     if make is None:
         return ("unknown" if vendor.lower() in GENERIC_VENDORS else vendor), model
