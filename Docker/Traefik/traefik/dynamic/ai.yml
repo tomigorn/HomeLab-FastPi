@@ -22,7 +22,24 @@ http:
       tls:
         certResolver: cloudflare
 
+    # Our custom.css (banner X, Keep/Release buttons) changes with deploys: never cached by Cloudflare or browsers.
+    ai-custom-css:
+      rule: "Host(`ai.holy-grail.ch`) && Path(`/static/custom.css`)"
+      entryPoints: ["websecure"]
+      priority: 5
+      service: ai
+      middlewares:
+        - authentik@file
+        - ai-secure-headers
+        - ai-no-cache
+      tls:
+        certResolver: cloudflare
+
   middlewares:
+    ai-no-cache:
+      headers:
+        customResponseHeaders:
+          Cache-Control: "no-store"
     ai-secure-headers:
       headers:
         stsSeconds: 31536000
