@@ -109,9 +109,9 @@ route:
       group_by: ['alertname', 'host']
       repeat_interval: 168h
 
-    # Intrusion signs (security-posture.yml, backup.yml; SsoLoginNewCountry POSTed by Authentik, Authentik README "Impossible travel"): email + Telegram at once, never muted, so a 23:00 login does not wait for the 19:00 digest. vpn/tunnel logins carry notify=digest and stop above.
+    # Intrusion signs (security-posture.yml, backup.yml; SsoLoginNewCountry and SsoLoginBlockedTravel POSTed by Authentik, Authentik README "Impossible travel"): email + Telegram at once, never muted, so a 23:00 login does not wait for the 19:00 digest. vpn/tunnel logins carry notify=digest and stop above.
     - matchers:
-        - alertname=~"SshLoginOutsideLan|SshLoginUnexpectedUser|SecurityFileChanged|BeefyBackupSnapshotInFuture|SsoLoginNewCountry"
+        - alertname=~"SshLoginOutsideLan|SshLoginUnexpectedUser|SecurityFileChanged|BeefyBackupSnapshotInFuture|SsoLoginNewCountry|SsoLoginBlockedTravel"
       receiver: telegram-and-email
       group_by: ['alertname', 'host']
 

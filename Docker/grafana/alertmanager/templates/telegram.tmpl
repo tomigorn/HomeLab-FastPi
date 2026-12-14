@@ -1,5 +1,5 @@
 {{ define "tg.icon" -}}
-{{ if eq .Status "resolved" }}✅{{ else if eq .CommonLabels.severity "critical" }}🔴{{ else if eq .CommonLabels.severity "warning" }}🟠{{ else }}🔵{{ end }}
+{{ if eq .Status "resolved" }}✅{{ else if or (eq .CommonLabels.severity "critical") (eq .CommonLabels.severity "high") }}🔴{{ else if eq .CommonLabels.severity "warning" }}🟠{{ else }}🔵{{ end }}
 {{- end }}
 
 {{/* Short on purpose (owner 2026-11-30): what happened (one alert: its summary; several: the first 3), what to do (collapsed), one link. */}}
