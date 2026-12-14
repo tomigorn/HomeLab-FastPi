@@ -25,7 +25,7 @@ Scripts: `Docker/Authentik/scripts/ai-mfa.sh status|apply|rollback`, `ai-mfa-bro
 - ✅ canary outside ai-users: normal login + another app (specs) unchanged
 - ✅ cookie flags seen in the browser (table in the Authentik README)
 - ✅ lockout denies a test IP on the normal login and both AI flows; a real run locked the canary out on the direct path after 5 refused codes
-- ❌ first-time setup inside the AI sign-in: root cause found 2026-12-14: the logo/icon under `/files/` on `auth.holy-grail.ch` is redirected to the AI by `auth-direct-home`, the second authorize replaces the open flow; fix = `` PathPrefix(`/files/`) `` in `Traefik/traefik/dynamic/auth-direct.yml` (waiting for an OK); with `/files/` blocked in the browser setup + chat passed (2 codes)
+- ✅ first-time setup inside the AI sign-in (fixed 2026-12-14): cause = logo/icon under `/files/media/public/` on `auth.holy-grail.ch` redirected to the AI by `auth-direct-home`, the second authorize replaced the open flow; fix `` PathPrefix(`/files/media/public/`) `` in `auth-direct.yml` (only media path the login page loads: brand logo + favicon; background is `/static/`). Browser test: enrol PASS (setup code + one AI code, chat loads, no `ASSET_REDIRECT`), then login with TOTP PASS
 - ✅ recovery code ("lost phone"): a recovery code signs in to the AI and is used up (canary, 2026-12-14)
 - ✅ CrowdSec reads Authentik's log (`firix/authentik`, docker datasource over `socket-proxy-crowdsec`): a real failed login parsed; 7 failures for a test IP → alert, ban, sso 403; test decision removed
 - ✅ canary cleaned: out of ai-users, disabled, own TOTP restored, reputation cleared, Open WebUI account deleted (DB backup first)

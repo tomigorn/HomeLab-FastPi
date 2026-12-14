@@ -4,7 +4,7 @@
 http:
   routers:
     auth-direct:
-      rule: "Host(`auth.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && (PathPrefix(`/application/o/`) || PathPrefix(`/if/flow/`) || PathPrefix(`/flows/`) || PathPrefix(`/api/v3/flows/executor/`) || Path(`/api/v3/root/config/`) || Path(`/api/v3/core/brands/current/`) || Path(`/api/v3/core/users/me/`) || PathPrefix(`/ws/client/`) || PathPrefix(`/media/public/`))"
+      rule: "Host(`auth.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && (PathPrefix(`/application/o/`) || PathPrefix(`/if/flow/`) || PathPrefix(`/flows/`) || PathPrefix(`/api/v3/flows/executor/`) || Path(`/api/v3/root/config/`) || Path(`/api/v3/core/brands/current/`) || Path(`/api/v3/core/users/me/`) || PathPrefix(`/ws/client/`) || PathPrefix(`/media/public/`) || PathPrefix(`/files/media/public/`))"
       entryPoints: ["langtool", "websecure"]
       priority: 20
       service: authentik@file
