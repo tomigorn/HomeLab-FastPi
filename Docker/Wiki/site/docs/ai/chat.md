@@ -23,6 +23,8 @@ groups: [ai-users]
 **Qwen4 35B uncensored** is the same model with its refusals removed: it answers almost anything, also harmful, illegal or offensive requests, and does not warn you. Same speed and knowledge as the default.
 
 !!! warning "Deleted after 7 days, unless pinned"
+    Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, a red **CAUTION** box under every answer, and a red banner on the new-chat page. None of it can be switched off.
+
     Every chat that used the uncensored model (even one answer) is **deleted permanently 7 days after its last message**, with its files. No recovery, not even by the admin.
 
 | Want | Do |
