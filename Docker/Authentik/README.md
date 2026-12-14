@@ -712,6 +712,17 @@ Both scripts are idempotent.
 (`Docker/Traefik/traefik/dynamic/sso.yml`) to `http://authentik-server:9000`,
 on `websecure` with a Cloudflare-resolver TLS certificate.
 
+### AI login on auth.holy-grail.ch (no Cloudflare)
+
+`auth.holy-grail.ch` reaches the same server directly (Traefik `auth-direct.yml`, login/OIDC paths only); `sso.holy-grail.ch` stays for every other app. Same brand (only `authentik-default` exists), TOTP works on any host (no WebAuthn devices).
+
+| Part | Change at the switch | Rollback |
+|---|---|---|
+| Forward auth `ai-proxy` | own proxy outpost `ai-direct` (service `outpost-ai`, profile `ai-direct`, `AUTHENTIK_HOST_BROWSER=https://auth.holy-grail.ch`), also kept on the embedded one: `scripts/ai-direct-outpost.py` | `MODE=rollback` |
+| OIDC `ai-login` (Open WebUI) | none: issuer follows the request host, redirect URIs stay on `ai.holy-grail.ch`; Open WebUI (HomeLab-AI-Server) gets `OPENID_PROVIDER_URL=https://auth.holy-grail.ch/application/o/ai-login/.well-known/openid-configuration` + `extra_hosts: auth.holy-grail.ch:192.168.1.2` | old URL |
+
+The embedded outpost cannot do this: its `authentik_host` is the browser host for every forward-auth app. Steps: spec `docs/specs/ai-direct-https.md`.
+
 ### Client IP (audit log, reputation policy)
 
 Authentik takes the **leftmost** `X-Forwarded-For` entry, and only from a trusted proxy.
