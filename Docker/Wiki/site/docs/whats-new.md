@@ -2,9 +2,11 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
-<!-- only: ai-users -->
 ## 14 December 2026
 
+**Tidier app list.** On the Holy Grail start page, **Media** is now split into **TV**, **Audiobooks**, **Music** and **General**, and **Utilities** into **Services** and **Documentation**. The Tracker is called **My ratings** there; it works as before. [Watch history](apps/tracker.md)
+
+<!-- only: ai-users -->
 **New: guide for the AI chat.** Our own AI at `https://ai.holy-grail.ch` now has its own section in the menu: **AI chat**. What it is good and bad at, first login, temporary chats, who can see what, and how to use it in VS Code, OpenCode and Aider. [AI chat](ai/index.md)
 
 <!-- /only -->
