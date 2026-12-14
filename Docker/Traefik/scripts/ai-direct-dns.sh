@@ -24,7 +24,7 @@ show() { for h in ai auth; do echo "$h: $(record "$h" | jq -r '"\(.type) \(.cont
 case "${1:-status}" in
   backup)
     mkdir -p "$(dirname "$BACKUP")"
-    jq -n --argjson ai "$(record ai || echo null)" --argjson auth "$(record auth || echo null)" '{ai: $ai, auth: $auth}' > /home/pi/.cache/claude-work/ai-direct/dns-backup.json
+    jq -n --argjson ai "$(r=$(record ai); echo "${r:-null}")" --argjson auth "$(r=$(record auth); echo "${r:-null}")" '{ai: $ai, auth: $auth}' > /home/pi/.cache/claude-work/ai-direct/dns-backup.json
     jq -e '.ai.id' "$BACKUP" >/dev/null && echo "saved $BACKUP ($(jq -r '.ai.type + " " + .ai.content + " proxied=" + (.ai.proxied|tostring)' "$BACKUP"))" ;;
   apply)
     jq -e '.ai.id' "$BACKUP" >/dev/null || { echo "run backup first" >&2; exit 1; }
