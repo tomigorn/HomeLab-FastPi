@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 IMAGE=squidfunk/mkdocs-material:9.8.0
 UID_GID=65053:65053
 # Groups that hide pages or parts (front matter `groups:`, `<!-- only: … -->`), sorted; each needs a map in the Caddyfile.
-GATES=(streaming-requesters)
+GATES=(ai-users streaming-requesters)
 
 mkdocs() { # $1 source, $2 output mount, $3 dir inside it, $4 groups of this build
   docker run --rm --user "$UID_GID" --cap-drop ALL --security-opt no-new-privileges:true \

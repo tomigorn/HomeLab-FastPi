@@ -10,6 +10,10 @@ wiki-admin.holy-grail.ch:80 {
 
 :80 {
 	# One build per permission level (build.sh GATES): the groups Authentik's forward auth sends pick www/base+<group>…, one map per gate, in GATES order.
+	map {header.X-Authentik-Groups} {wiki_ai} {
+		~(^|\|)ai-users(\||$) "+ai-users"
+		default ""
+	}
 	map {header.X-Authentik-Groups} {wiki_requesters} {
 		~(^|\|)streaming-requesters(\||$) "+streaming-requesters"
 		default ""
@@ -18,7 +22,7 @@ wiki-admin.holy-grail.ch:80 {
 		# The groups header only counts from Traefik, which replaces it with Authentik's answer.
 		@not_traefik not remote_ip 172.24.255.3 127.0.0.1
 		request_header @not_traefik -X-Authentik-Groups
-		root * /srv/base{wiki_requesters}
+		root * /srv/base{wiki_ai}{wiki_requesters}
 		file_server
 	}
 }
