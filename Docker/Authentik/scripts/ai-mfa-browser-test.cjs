@@ -49,7 +49,8 @@ const visible = async (page, sel) => { const e = page.locator(sel).first(); retu
   const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP ai.holy-grail.ch ${IP}, MAP auth.holy-grail.ch ${IP}`] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
-  let component = "", enrolSecret = null, codesAsked = 0, wrongSent = false, refused = false, retried = false;
+  let component = "", enrolSecret = null, codesAsked = 0, wrongSent = false, refused = false;
+  const assetRedirects = new Set();
   page.on("response", async (r) => {
     if (!r.url().includes("/api/v3/flows/executor/")) return;
     try {
@@ -61,10 +62,15 @@ const visible = async (page, sel) => { const e = page.locator(sel).first(); retu
       if (j.component === "ak-stage-authenticator-totp" && j.config_url) enrolSecret = new URL(j.config_url).searchParams.get("secret");
       if (j.response_errors && Object.keys(j.response_errors).length) {
         const errs = JSON.stringify(j.response_errors);
-        refused = errs.includes("invalid challenge selected") ? "challenge" : errs.includes("Empty response") ? refused : true;
+        refused = errs.includes("Empty response") ? refused : true;
         console.log(`REFUSED ${r.request().method()} ${Object.entries(j.response_errors).map(([k, v]) => `${k}: ${v.map((e) => e.string).join("; ")}`).join(" | ")}`);
       }
     } catch {}
+  });
+  // A login-page asset (logo, icon under /files/) answered with a redirect starts a second authorize in the same session, which replaces the open flow ("No compatible device class allowed").
+  page.on("response", (r) => {
+    const u = new URL(r.url());
+    if (u.host === "auth.holy-grail.ch" && u.pathname.startsWith("/files/") && r.status() >= 300 && r.status() < 400) assetRedirects.add(u.pathname);
   });
   let rc = 1;
   try {
@@ -99,12 +105,6 @@ const visible = async (page, sel) => { const e = page.locator(sel).first(); retu
         await page.locator('button[type="submit"]').first().click();
       } else if (await visible(page, 'input[name="code"]')) {
         if (++codesAsked > 3) throw new Error("asked for a code more than 3 times");
-        if (refused === "challenge" && !retried) {
-          console.log("RETRY opening the AI again after 'invalid challenge selected'");
-          retried = true; refused = false;
-          await page.goto("https://ai.holy-grail.ch/", { waitUntil: "networkidle", timeout: 45000 });
-          continue;
-        }
         if (refused === true && mode !== "wrong") throw new Error("a code was refused; stopped before the lockout policy counts more failures");
         let code;
         if (mode === "wrong") { code = "000000"; wrongSent = true; }
@@ -127,8 +127,9 @@ const visible = async (page, sel) => { const e = page.locator(sel).first(); retu
     for (const c of await ctx.cookies()) console.log(`COOKIE ${c.domain} ${c.name} secure=${c.secure} httpOnly=${c.httpOnly} sameSite=${c.sameSite} expires_h=${c.expires > 0 ? ((c.expires - Date.now() / 1000) / 3600).toFixed(1) : "session"}`);
     const onChat = u.host === "ai.holy-grail.ch" && !u.pathname.startsWith("/auth");
     console.log(`URL ${u.host}${u.pathname}`);
+    for (const a of assetRedirects) console.log(`ASSET_REDIRECT ${a}`);
     if (mode === "wrong") rc = refused === true && !onChat ? 0 : 1;
-    else rc = onChat ? 0 : 1;
+    else rc = onChat && !refused && assetRedirects.size === 0 ? 0 : 1;
   } catch (e) {
     console.log(`ERROR ${e.message.split("\n")[0]}`);
     await page.screenshot({ path: `${out}/ai-mfa-${mode}-error.png` }).catch(() => {});
