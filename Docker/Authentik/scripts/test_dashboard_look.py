@@ -105,6 +105,19 @@ class Subgroups(unittest.TestCase):
         self.assertEqual(orders, sorted(orders))
         self.assertEqual(len(set(orders)), len(orders))
 
+    def test_every_app_on_a_sleeping_host_has_its_wake_note(self):
+        # backends on beefy, tower, ai-server per Docker/Traefik/traefik/dynamic (2026-12-14)
+        hosts = {"BEEFY": ["jellyfin", "jellyfin-beta", "requests", "tracker", "report", "radarr", "sonarr", "prowlarr",
+                           "sabnzbd", "qbittorrent", "bazarr", "vpn-status-beefy", "dt"],
+                 "TOWER": ["nextcloud"], "AI_SERVER": ["ai"]}
+        for const, slugs in hosts.items():
+            for slug in slugs:
+                self.assertIsNotNone(re.search(rf'"{re.escape(slug)}":\s*\("[^"]+",\s*"[^"]+"\s*\+\s*{const},', SOURCE), slug)
+
+    def test_ai_chat_has_the_ai_server_wake_note(self):
+        self.assertRegex(SOURCE, r'AI_SERVER = "\\nwakes AI server · ~150 s"')
+        self.assertRegex(SOURCE, r'"ai":\s*\("Utilities · Services",\s*"AI chat, local model"\s*\+\s*AI_SERVER,')
+
     def test_tracker_is_named_my_ratings(self):
         prov = (Path(__file__).resolve().parent / "provision-tracker-sso.py").read_text()
         self.assertIn('app_for("tracker", "My ratings", ', prov)

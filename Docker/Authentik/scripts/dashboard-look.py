@@ -27,6 +27,7 @@ ICON_DIR = "/data/media/public"  # = Docker/Authentik/data/media/public on the h
 # Subsections are written "Parent · Child" (authentik has no nesting); the section id is kebab-case of the name ("Media · TV" = media-tv).
 BEEFY = "\nwakes Beefy · ~55 s"
 TOWER = "\nwakes Tower · ~110 s"
+AI_SERVER = "\nwakes AI server · ~150 s"
 APPS = {
     "jellyfin":          ("Media · TV", "Film & series streaming" + BEEFY, None),
     "requests":          ("Media · TV", "Request films & series" + BEEFY, None),
@@ -34,7 +35,7 @@ APPS = {
     "report":            ("Media · TV", "Report a broken film" + BEEFY, None),
     "audiobookshelf":    ("Media · Audiobooks", "Audiobook streaming", None),
     "music":             ("Media · Music", "Music streaming", "fa://fa-music"),
-    "jellyfin-beta":     ("Testing", "Beta channel of Jellyfin: try things before prod", None),
+    "jellyfin-beta":     ("Testing", "Beta channel of Jellyfin: try things before prod" + BEEFY, None),
     "books":             ("Media · Audiobooks", "Request audiobooks", "fa://fa-headphones"),
     "activity":          ("Media · General", "Who is watching & downloading", "fa://fa-signal"),
     "tech-radar":        ("Utilities · Documentation", "My tech stack", "fa://fa-layer-group"),
@@ -61,7 +62,7 @@ APPS = {
     "server-specs":      ("Utilities · Documentation", "Our machines & hardware", "fa://fa-server"),
     "dt":                ("Homelab", "CVE overview" + BEEFY, None),
     "notes":             ("Utilities · Documentation", "Private research notes", "fa://fa-sticky-note"),
-    "ai":                ("Utilities · Services", "AI chat, local model", "fa://fa-robot"),
+    "ai":                ("Utilities · Services", "AI chat, local model" + AI_SERVER, "fa://fa-robot"),
     "wg-chores":         ("Utilities · Services", "Shared household chores", None),
     "due-dates":         ("Media · General", "Renewal dates & MAM points", "fa://fa-calendar-alt"),
     "navod":             ("Utilities · Documentation", "Step-by-step guides", "fa://fa-book-open"),
