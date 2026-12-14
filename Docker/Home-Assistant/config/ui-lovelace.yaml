@@ -2,8 +2,8 @@
 # under lovelace.dashboards. Edit + save, then just refresh the browser
 # (no restart needed for YAML dashboard content changes).
 #
-# Three plugs: FastPi (fastpi_plug_*), Beefy (beefy_plug_*) and Tower
-# (tower_plug_*, the Unraid NAS), plus the
+# Four plugs: FastPi (fastpi_plug_*), Beefy (beefy_plug_*), Tower
+# (tower_plug_*, the Unraid NAS) and AI-Server (Tuya: sensor.ai_power, ai_plug_*), plus the
 # combined "Plugs Total ..." household totals from packages/electricity.yaml.
 title: Electricity
 views:
@@ -54,7 +54,7 @@ views:
                   - entity: sensor.total_incl_vampire_current_cost_rate
                     name: Cost/h
 
-          # -------- Second row: FastPi | Beefy | Tower | Vampire
+          # -------- Second row: FastPi | Beefy | Tower | AI-Server | Vampire
           - type: horizontal-stack
             cards:
               - type: entities
@@ -109,6 +109,26 @@ views:
                     label: "Plug self-draw ≈ 1.4 W on / 0.9 W off — its own use, on top of Power above (counted in Vampire draw)"
 
               - type: entities
+                title: AI-Server Plug (Tuya)
+                state_color: true
+                entities:
+                  - entity: sensor.ai_power
+                    name: Power
+                  - entity: sensor.ai_plug_current_cost_rate
+                    name: Cost rate
+                  - entity: sensor.ai_current
+                    name: Current
+                  - entity: sensor.ai_voltage
+                    name: Voltage
+                  - entity: switch.ai_socket
+                    name: Relay state
+                    secondary_info: last-changed
+                    tap_action:
+                      action: none
+                  - type: section
+                    label: "Plug self-draw ≈ 1.2 W — its own use, on top of Power above (counted in Vampire draw)"
+
+              - type: entities
                 title: Vampire draw
                 entities:
                   - entity: sensor.vampire_plug_power
@@ -131,6 +151,11 @@ views:
                     entity: sensor.vampire_plug_power
                     attribute: tower_plug_self_draw_w
                     name: Tower plug (self-draw)
+                    suffix: " W"
+                  - type: attribute
+                    entity: sensor.vampire_plug_power
+                    attribute: ai_plug_self_draw_w
+                    name: AI-Server Tuya plug (self-draw)
                     suffix: " W"
                   - type: attribute
                     entity: sensor.vampire_plug_power
@@ -158,6 +183,8 @@ views:
                 name: Beefy
               - entity: sensor.tower_plug_power
                 name: Tower
+              - entity: sensor.ai_power
+                name: AI-Server
               - entity: sensor.plugs_total_power
                 name: Total
 
@@ -234,6 +261,8 @@ views:
                     name: Beefy
                   - entity: sensor.tower_plug_cost_year_proj_week
                     name: Tower
+                  - entity: sensor.ai_plug_cost_year_proj_week
+                    name: AI-Server
                   - entity: sensor.plugs_total_cost_year_proj_week
                     name: Total
                   - type: conditional
@@ -258,6 +287,8 @@ views:
                     name: Beefy
                   - entity: sensor.tower_plug_cost_year_proj_month
                     name: Tower
+                  - entity: sensor.ai_plug_cost_year_proj_month
+                    name: AI-Server
                   - entity: sensor.plugs_total_cost_year_proj_month
                     name: Total
                   - type: conditional
@@ -296,6 +327,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_energy_today
                       name: Tower
+                    - entity: sensor.ai_plug_energy_today
+                      name: AI-Server
                     - entity: sensor.plugs_total_energy_today
                       name: Total
                     - type: conditional
@@ -321,6 +354,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_cost_today
                       name: Tower
+                    - entity: sensor.ai_plug_cost_today
+                      name: AI-Server
                     - entity: sensor.plugs_total_cost_today
                       name: Total
                     - type: conditional
@@ -355,6 +390,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_energy_this_week
                       name: Tower
+                    - entity: sensor.ai_plug_energy_this_week
+                      name: AI-Server
                     - entity: sensor.plugs_total_energy_this_week
                       name: Total
                     - type: conditional
@@ -380,6 +417,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_cost_this_week
                       name: Tower
+                    - entity: sensor.ai_plug_cost_this_week
+                      name: AI-Server
                     - entity: sensor.plugs_total_cost_this_week
                       name: Total
                     - type: conditional
@@ -414,6 +453,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_energy_this_month
                       name: Tower
+                    - entity: sensor.ai_plug_energy_this_month
+                      name: AI-Server
                     - entity: sensor.plugs_total_energy_this_month
                       name: Total
                     - type: conditional
@@ -439,6 +480,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_cost_this_month
                       name: Tower
+                    - entity: sensor.ai_plug_cost_this_month
+                      name: AI-Server
                     - entity: sensor.plugs_total_cost_this_month
                       name: Total
                     - type: conditional
@@ -473,6 +516,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_energy_this_year
                       name: Tower
+                    - entity: sensor.ai_plug_energy_this_year
+                      name: AI-Server
                     - entity: sensor.plugs_total_energy_this_year
                       name: Total
                     - type: conditional
@@ -498,6 +543,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_cost_this_year
                       name: Tower
+                    - entity: sensor.ai_plug_cost_this_year
+                      name: AI-Server
                     - entity: sensor.plugs_total_cost_this_year
                       name: Total
                     - type: conditional
@@ -532,6 +579,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_energy
                       name: Tower
+                    - entity: sensor.ai_plug_energy
+                      name: AI-Server
                     - entity: sensor.plugs_total_energy
                       name: Total
                     - type: conditional
@@ -557,6 +606,8 @@ views:
                       name: Beefy
                     - entity: sensor.tower_plug_cost_lifetime
                       name: Tower
+                    - entity: sensor.ai_plug_cost_lifetime
+                      name: AI-Server
                     - entity: sensor.plugs_total_cost_lifetime
                       name: Total
                     - type: conditional
@@ -590,6 +641,8 @@ views:
                     name: Beefy
                   - entity: sensor.tower_plug_energy
                     name: Tower
+                  - entity: sensor.ai_plug_energy
+                    name: AI-Server
 
               - type: statistics-graph
                 title: Cost per day (CHF)
@@ -604,6 +657,8 @@ views:
                     name: Beefy
                   - entity: sensor.tower_plug_cost_accumulated
                     name: Tower
+                  - entity: sensor.ai_plug_cost_accumulated
+                    name: AI-Server
 
           # -------- Row 4: per-month graphs — energy | cost
           - type: horizontal-stack
@@ -621,6 +676,8 @@ views:
                     name: Beefy
                   - entity: sensor.tower_plug_energy
                     name: Tower
+                  - entity: sensor.ai_plug_energy
+                    name: AI-Server
 
               - type: statistics-graph
                 title: Cost per month (CHF)
@@ -635,6 +692,8 @@ views:
                     name: Beefy
                   - entity: sensor.tower_plug_cost_accumulated
                     name: Tower
+                  - entity: sensor.ai_plug_cost_accumulated
+                    name: AI-Server
 
           # -------- Row 5: full-width power graph
           - type: statistics-graph
@@ -728,6 +787,26 @@ views:
                   - entity: sensor.tower_uptime_7d_ratio
                     name: Last 7 days (%)
 
+              - type: entities
+                title: AI-Server
+                state_color: true
+                entities:
+                  - entity: binary_sensor.ai_up
+                    name: Status
+                    secondary_info: last-changed
+                  - entity: sensor.ai_power
+                    name: Power draw
+                  - type: section
+                    label: Uptime
+                  - entity: sensor.ai_uptime_today
+                    name: Today
+                  - entity: sensor.ai_uptime_24h
+                    name: Last 24 h
+                  - entity: sensor.ai_uptime_today_ratio
+                    name: Today (%)
+                  - entity: sensor.ai_uptime_7d_ratio
+                    name: Last 7 days (%)
+
           # -------- Uptime % gauges (last 7 days)
           - type: horizontal-stack
             cards:
@@ -766,6 +845,18 @@ views:
                   yellow: 50
                   green: 90
 
+              - type: gauge
+                entity: sensor.ai_uptime_7d_ratio
+                name: AI-Server up (7 days)
+                unit: "%"
+                min: 0
+                max: 100
+                needle: true
+                severity:
+                  red: 0
+                  yellow: 50
+                  green: 90
+
           # -------- Up/Down timeline (last 7 days)
           - type: history-graph
             title: Up / down (last 7 days)
@@ -777,10 +868,12 @@ views:
                 name: Beefy
               - entity: binary_sensor.tower_up
                 name: Tower
+              - entity: binary_sensor.ai_up
+                name: AI-Server
 
           - type: markdown
             content: >
-              **"Up" = plug drawing more than 3 W.** At or below 3 W the server
+              **"Up" = plug drawing more than 3 W** (Tower 4 W, AI-Server 15 W). Below that the server
               is shut off, sleeping or hibernating (only standby / WOL trickle).
               Uptime totals are computed from the recorded on/off history, so
               the 24 h / 7-day figures fill in as history accumulates after this
