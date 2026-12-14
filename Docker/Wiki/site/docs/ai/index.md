@@ -35,9 +35,16 @@ An uncensored variant exists for the admin only; you won't see it in the model l
 ## First login
 
 1. Open `https://ai.holy-grail.ch`.
-2. Log in with **Holy Grail** (if you aren't already).
-3. If the chat app shows **Continue with Holy Grail**, press it. Your chat account is created on the first login.
-4. Type your question at the bottom and press Enter.
+2. Log in with **Holy Grail**: username (or e-mail) and password.
+3. It asks for a **6-digit code**: open your authenticator app (the one you set up when you joined Holy Grail), type the code for Holy Grail, press **Continue**.
+4. If the chat app shows **Continue with Holy Grail**, press it. Your chat account is created on the first login.
+5. Type your question at the bottom and press Enter.
+
+!!! info "The code, every 12 hours"
+    The AI asks for the code from your authenticator app (or your passkey, if you have one) **even when you are already logged in to another Holy Grail page**, and again after **12 hours**. That protects your chats if someone gets hold of your laptop or your password.
+
+    - Code refused? Wait for the next code in the app (they change every 30 s) and try once more. After **5 wrong tries** the login is blocked for a day: then message Tom.
+    - No authenticator app yet, or a new phone? Message Tom; he resets it, and at your next login you scan a QR code with an authenticator app (e.g. Google Authenticator, Microsoft Authenticator, 2FAS). If the AI shows an error right after that, open `https://home.holy-grail.ch`, log out, log in again, then open the AI.
 
 !!! note "Coming soon: the AI sleeps"
     The AI machine will switch itself off when nobody uses it, to save power. Opening the address then shows a waiting page; the first answer takes **about 4 minutes**. Leave the page open: the chat opens by itself.
