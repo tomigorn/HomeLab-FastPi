@@ -218,7 +218,7 @@ lovelace:
       show_in_sidebar: true
 ```
 
-In the sidebar it shows as **Electricity** 🔌, with four views:
+In the sidebar it shows as **Electricity** 🔌, with five views (the fifth, **AI-Server**, is separate from the totals, see [AI-Server plug](#ai-server-plug-tuya-not-mystrom)):
 - **Overview** 🔌 — a `panel`-mode two-row grid (`vertical-stack` of
   `horizontal-stack`s, so each row spans full width instead of being scattered
   by masonry): **row 1** = total-power gauge · *Total — measured* (all plugs) ·
@@ -324,7 +324,17 @@ Added 2026-12-14. Powers ai-server (`192.168.1.196`); the only plug that is UI-c
 | `binary_sensor.ai_up` | on when `sensor.ai_power` > **15 W** (off/standby measured 7.1 W) |
 | `sensor.ai_plug_*`, `select.ai_plug_*` | energy, cost, per-period tariff meters (as `<p>_plug_*`) |
 
-In the combined totals, the tariff automation, Vampire (+1.2 W Tuya plug self-draw), Uptime and the Overview/Measured dashboards. Wall-power lookup for a time window: `HomeLab-AI-Server/scripts/power-window.sh` (reads the recorder DB read-only).
+**Kept separate on purpose:** ai-server (7 W standby .. ~240 W load) is **not** in the combined totals, projections, Vampire, the Uptime tab or the Overview/Measured dashboards; those stay the three low-power hosts. Everything of it lives in `plug_ai.yaml` (own tariff automation `ai_plug_apply_tariff`, `binary_sensor.ai_up`, `sensor.ai_uptime_*`) and the dashboard view **AI-Server** (`/lovelace/ai`):
+
+| Card | Content |
+|---|---|
+| Gauge + plug card | live power (Standby / Idle / Load segments), status, cost rate, tariff, A/V, relay state (read-only, `tap_action: none`) |
+| Energy, Cost | today / week / month / year / lifetime |
+| Uptime | today, 24 h, ratios, 7-day gauge |
+| Power graphs | last 24 h and last 7 days; up/down timeline 7 days; energy per day |
+| Markdown | reference numbers (standby 7.1 W, idle ~88-90 W, generation ~238 W, prompt ~224 W, vision ~243 W, ~1.8 Wh / 1000 tokens), link to Grafana `ai-stats` |
+
+The Tuya plug's own ~1.2 W is not counted anywhere. Wall-power lookup for a time window: `HomeLab-AI-Server/scripts/power-window.sh` (reads the recorder DB read-only).
 
 **AI wake power-cycle** (`config/packages/ai_wake.yaml`, test `python3 tests/test_ai_wake.py`): AI-Server-Waker POSTs the local-only webhook `ai_wake_cycle_webhook` (secrets.yaml) when a wake got no ssh answer in 180 s (WoL does not work after a power cut), at most once per 6 h.
 
@@ -401,11 +411,11 @@ only draws the sub-watt standby / WOL-NIC trickle, well under the threshold). No
 agent on the servers, no ping — it is a side-effect of the metering already in
 place. Powers the **Uptime** dashboard view (see [Dashboards](#dashboards)).
 
-Entities (`<p>` = `fastpi`, `beefy`, `tower` or `ai`):
+Entities (`<p>` = `fastpi`, `beefy` or `tower`; ai-server's equivalents are in `plug_ai.yaml`, shown on the AI-Server view):
 
 | Entity | Purpose |
 |---|---|
-| `binary_sensor.<p>_up` | Up/Down (`device_class: running`) — on when `sensor.<p>_plug_power` (`sensor.ai_power` for `ai`) > 3 W (Tower 4 W, ai 15 W); an unavailable plug reading reads as Down |
+| `binary_sensor.<p>_up` | Up/Down (`device_class: running`) — on when `sensor.<p>_plug_power` > 3 W (Tower 4 W); an unavailable plug reading reads as Down |
 | `sensor.<p>_uptime_today` | hours up since local midnight (`history_stats`, `type: time`) |
 | `sensor.<p>_uptime_today_ratio` | % of today spent up (`type: ratio`) |
 | `sensor.<p>_uptime_24h` | hours up over the last 24 h |
@@ -414,7 +424,7 @@ Entities (`<p>` = `fastpi`, `beefy`, `tower` or `ai`):
 The totals are computed by the built-in **`history_stats`** integration from the
 binary sensor's recorded history — no extra cards or HACS needed — so the 24 h /
 7-day figures start near zero and fill in as history accumulates after the
-package is first added. The threshold is hardcoded (`> 3`; Tower `> 4`, ai `> 15`) in each binary
+package is first added. The threshold is hardcoded (`> 3`; Tower `> 4`; ai-server `> 15` in `plug_ai.yaml`) in each binary
 sensor; change it in all of them if the "up" cut-off ever needs tuning.
 Note: Tower powered off still reads **~2.6 W** at its plug (PSU standby + WOL
 NIC) — under the cut-off, but with the least margin of the three.
@@ -471,8 +481,8 @@ NIC) — under the cut-off, but with the least margin of the three.
 - **Combined totals** — `sensor.plugs_total_power`, `…_energy` (lifetime kWh;
   feeds the Energy dashboard), `…_energy_today/this_week/this_month/this_year`,
   `…_cost_today/this_week/this_month/this_year`, and `…_current_cost_rate` — each
-  the sum of all four plugs, plus `sensor.plugs_total_cost_lifetime` (sum of the
-  four lifetime odometers). AI-Server was added 2026-12-14 (starts from 0 that day). Tower was added 2026-10-08, so its share of every
+  the sum of the three plugs (fastpi, beefy, tower), plus `sensor.plugs_total_cost_lifetime` (sum of the
+  three lifetime odometers). AI-Server is not part of any total (split out 2026-12-14). Tower was added 2026-10-08, so its share of every
   total starts from 0 on that day (no backfill).
 - **Grand totals incl. vampire** — add the standby draw (below) on top of the three
   metered plugs: `sensor.total_incl_vampire_power` /
@@ -609,7 +619,7 @@ no MQTT broker / extra containers). Full hardware detail in
 
 | Kept in the recorder | Why |
 |---|---|
-| `sensor.{fastpi,beefy,tower}_plug_power`, `sensor.ai_power`, `sensor.plugs_total_power` | dashboard `history-graph` "Power (last 24h)" |
+| `sensor.{fastpi,beefy,tower}_plug_power`, `sensor.plugs_total_power` (and `sensor.ai_power` for the AI-Server view) | dashboard `history-graph` "Power (last 24h)" |
 | `sensor.plugs_total_energy` | native Energy dashboard |
 
 Excluded sensors still show their live state; only the HA history graph / long-term statistics are gone. To add one back: delete it from the list and restart. Test: `python3 tests/test_recorder.py`.
