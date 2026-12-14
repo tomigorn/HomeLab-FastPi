@@ -163,6 +163,9 @@ check "stack -> sso"             '^https://sso\.holy-grail\.ch/application/o/aut
 check "claude-mockups inbox POST -> sso" '^https://sso\.holy-grail\.ch/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve claude-mockups.holy-grail.ch:443:192.168.1.2 -X POST --data '{}' https://claude-mockups.holy-grail.ch/_inbox/submit | cut -c1-40)"
 check "beefy waker"                '"up"' "$(curl -s -m 5 http://192.168.1.2:9001/status)"
 check "ai-server waker"            '"phase"' "$(curl -s -m 8 http://192.168.1.2:9003/status)"
+# ai-server Web-VPN (HomeLab-AI-Server Docker/Web-VPN) from ai-stats' textfile, never wakes it: paused (no own key yet) or tunnel + SearXNG up, never the home exit IP.
+v=$(awk '/^ai_webvpn_paused/{p=$2} /^ai_webvpn_exit_is_home/{h=$2} /^ai_webvpn_tunnel_up/{t=$2} /^ai_webvpn_searxng_up/{s=$2} /^ai_stats_up/{u=$2} END{if(h==1)print "home exit"; else if(p==1)print "paused"; else if(u!=1)print "off"; else if(t==1&&s==1)print "up"; else print "down"}' /var/lib/node-exporter/textfile/ai_stats.prom 2>/dev/null)
+if [[ $v == off ]]; then skip "ai web-vpn" "ai-server asleep"; else check "ai web-vpn (paused or up)" '^(paused|up)$' "$v"; fi
 tower_waker_version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$(dirname "$0")/../../Tower-Waker/rust/Cargo.toml" | head -1)"
 check "tower waker v$tower_waker_version" "tower-waker ${tower_waker_version//./\\.}\$" "$(curl -s -m 5 http://192.168.1.2:9002/nc | grep -o 'tower-waker [0-9.]*')"
 # Avatar picker loads its state (needs Authentik's user list; 503 = Authentik unreachable, the 2026-10-25 regression).
