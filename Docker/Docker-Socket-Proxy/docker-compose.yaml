@@ -159,6 +159,41 @@ services:
 
 
 # #########################################################
+# SOCKET PROXY - CROWDSEC (read Authentik's log) ##########
+# #########################################################
+  socket-proxy-crowdsec:
+    image: ${SOCKET_PROXY_IMAGE:-ghcr.io/tecnativa/docker-socket-proxy}:${SOCKET_PROXY_TAG:-v0.5.0@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459}
+    container_name: socket-proxy-crowdsec
+    restart: unless-stopped
+    environment:
+      BIND_CONFIG: ":2375"   # IPv4; the internal networks have no IPv6
+      # The allow-list is crowdsec-haproxy.cfg: GET list/inspect/logs by ID, events, info, version. No POST at all.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./crowdsec-haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "-T", "5", "http://127.0.0.1:2375/_ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      socket_proxy_crowdsec:
+        ipv4_address: 192.168.160.2
+    user: "65029:65029"
+    group_add:
+      - "991"
+    entrypoint: ["haproxy", "-W", "-db", "-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+    read_only: true
+    tmpfs:
+      - /run:mode=1777,size=1m   # haproxy.pid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+
+# #########################################################
 # UNIX BRIDGE (for clients that cannot speak TCP) #########
 # #########################################################
 # Some clients only accept a unix socket path - Cup's --socket option is
@@ -216,6 +251,11 @@ networks:
   # Own network for the named-restart proxy: only port-updater joins it (external in the mouse stack).
   socket_proxy_portupdater:
     name: socket_proxy_portupdater
+    driver: bridge
+    internal: true
+  # Own network for the CrowdSec log reader: only crowdsec joins it (external in the CrowdSec stack).
+  socket_proxy_crowdsec:
+    name: socket_proxy_crowdsec
     driver: bridge
     internal: true
 

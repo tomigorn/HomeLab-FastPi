@@ -175,7 +175,8 @@ Full functional check (not read-only, it toggles the canary): `scripts/canary-ve
 |---|---|---|---|---|
 | Read-only proxy allow-list | `docker-compose.yaml` | `docker compose up -d` | `dsp.ro-env`: → CONTAINERS EVENTS IMAGES INFO PING VERSION; `dsp.ro-denies-post`: GET version, POST restart → 200 403 | env renames |
 | haproxy overlays for autoheal and port_updater | `autoheal-haproxy.cfg`, `portupdater-haproxy.cfg` | `docker compose up -d` | `dsp.haproxy-overlays`: mounted cfg vs repo → match match; `dsp.autoheal-denies`: /info → 403; `dsp.portupdater-scope`: gluetun / traefik inspect → 200 403 | image moving its haproxy path (overlay ignored) |
-| All proxies + socat pinned by digest (A-30) | `.env` `SOCKET_PROXY_TAG`, `docker-compose.yaml` | new digest into `.env`, `.env.example`, compose; `docker compose up -d` | `dsp.image-pin`: → pinned 4/4, running = pin 4/4 | none (auto-update sees the pin as current; Cup still shows new tags) |
+| CrowdSec log-reader proxy: GET only (list, inspect + logs by ID, events, info, version) | `crowdsec-haproxy.cfg`, `socket-proxy-crowdsec` in `docker-compose.yaml` | `docker compose up -d socket-proxy-crowdsec` | `dsp.crowdsec-scope`: mounted cfg vs repo, GET version, POST restart → match 200 403 | image moving its haproxy path (overlay ignored) |
+| All proxies + socat pinned by digest (A-30) | `.env` `SOCKET_PROXY_TAG`, `docker-compose.yaml` | new digest into `.env`, `.env.example`, compose; `docker compose up -d` | `dsp.image-pin`: → pinned 5/5, running = pin 5/5 | none (auto-update sees the pin as current; Cup still shows new tags) |
 
 ## WireguardVPN
 

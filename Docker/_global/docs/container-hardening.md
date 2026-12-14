@@ -43,6 +43,7 @@ linuxserver images: use their non-root mode (`user:` + `tmpfs: /run:uid=…,gid=
 | 65026 | traefik | | | |
 | 65027 | socket-proxy-unix | | | |
 | 65028 | portainer-socket-proxy-unix | | | |
+| 65029 | socket-proxy-crowdsec | 991 (docker) | | ✅ |
 | 65030 | portainer | 65028 | | |
 | 65032 | crowdsec | | | |
 | 65033 | adguardhome (host-net) | | NET_BIND_SERVICE | |
@@ -77,7 +78,7 @@ linuxserver images: use their non-root mode (`user:` + `tmpfs: /run:uid=…,gid=
 | 65532 | cloudflared (image default) | | | |
 
 Shared groups: `1100` = sambashare (media library, no sudo/docker), `65037` = wg-chores (prod) data, `65046` = writers of `/var/lib/node-exporter/textfile`, `65028` = Portainer socket bridge, `65064` = due dates source (container + host CLI and timers).
-Free: 65013 (was autoheal-nzb), 65029, 65031, 65068-65069 (CVE feeds removed 2026-11-22), 65071+.
+Free: 65013 (was autoheal-nzb), 65031, 65068-65069 (CVE feeds removed 2026-11-22), 65071+.
 
 ## Root by design (cap_drop ALL + minimal caps + no-new-privileges)
 | Container | Caps | Why it stays root |
