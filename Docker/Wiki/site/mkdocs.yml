@@ -55,6 +55,12 @@ nav:
       - My request isn't there yet: apps/request-help.md
   - Audiobooks:
       - Listen to audiobooks: apps/audiobookshelf.md
+  - AI chat:
+      - AI chat: ai/index.md
+      - Using the chat: ai/chat.md
+      - Privacy: ai/privacy.md
+      - Coding tools: ai/coding.md
+      - AI problems: ai/help.md
   - Your account:
       - Profile picture: apps/profile-picture.md
       - Watch history (Tracker): apps/tracker.md
