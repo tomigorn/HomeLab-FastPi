@@ -25,8 +25,8 @@ services:
     user: "65032:65032"   # owns its two volumes; reads Traefik's access.log (0644)
     restart: unless-stopped
     environment:
-      # Parsers/scenarios for Traefik access logs and generic HTTP attacks; firix/authentik for failed SSO logins.
-      COLLECTIONS: "crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios firix/authentik"
+      # Parsers/scenarios for Traefik access logs and generic HTTP attacks; firix/authentik for failed SSO logins; appsec-* = the WAF (AppSec) in front of the direct SSO login (README "AppSec").
+      COLLECTIONS: "crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios firix/authentik crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules"
       GID: "1000"
     volumes:
       # Traefik's access log, read-only. Authentik's log comes over socket-proxy-crowdsec (acquis.yaml).
@@ -34,6 +34,7 @@ services:
       - ./config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
       - crowdsec_config:/etc/crowdsec
       - ./config/parsers/requests-signed-in.yaml:/etc/crowdsec/parsers/s02-enrich/requests-signed-in.yaml:ro
+      - ./config/appsec-configs/sso-geo.yaml:/etc/crowdsec/appsec-configs/sso-geo.yaml:ro
       - crowdsec_data:/var/lib/crowdsec/data
     networks:
       crowdsec:

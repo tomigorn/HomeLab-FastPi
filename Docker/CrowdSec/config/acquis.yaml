@@ -33,3 +33,12 @@ labels:
 #
 # If SSH is ever exposed, the three-step fix is in
 # Server/4-Security-Monitoring/README.md under "SSH / CrowdSec".
+---
+# AppSec (WAF) for the direct SSO login (Traefik middleware crowdsec-appsec@file on the sso-direct routers only). Listens on traefik_crowdsec only, so just Traefik reaches it.
+source: appsec
+listen_addr: 10.24.11.2:7422
+appsec_configs:
+  - crowdsecurity/appsec-default
+  - local/sso-geo
+labels:
+  type: appsec
