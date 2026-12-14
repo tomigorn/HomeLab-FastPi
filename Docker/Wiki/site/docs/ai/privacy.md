@@ -15,7 +15,7 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 | The admin, statistics | **only counts**: how many messages and tokens each person used per model. No text, no titles |
 | The server itself | normal chats are **stored on the AI machine** until you delete them, **encrypted**: the disk unlocks only inside our home network. Deleting is final: the chat, its files and everything about it are gone from the server within 2 minutes, also from the free space of the disk. Temporary chats are not stored |
 | Logs | which pages were opened, when and from which IP address, **never** what you wrote: web server log **14 days**, the AI machine's own logs a few days (size-capped) |
-| Search engines | **only** when you switch **Web Search** on in a chat (any model): your message as the search query, through a VPN, so they don't see it comes from us. Paused for now |
+| Search engines | **only** when you switch **Web Search** on in a chat (any model): your message as the search query, through a VPN, so they don't see it comes from us. If the VPN is down or not ProtonVPN, search is switched off automatically |
 | Our own search index | web search also asks our private index on the AI machine (YaCy): shared with nobody, it only reads a short list of public sites (Swiss law and tax, tech docs) through the VPN, your searches are not stored |
 | Cloudflare | **no**: the AI chat and the Holy Grail login connect straight to our home, encrypted end to end to our server. Cloudflare only tells your device our home address (like a phone book) and sees nothing you type |
 | Login logs | that you logged in, when and from which IP address, **not** what you wrote: kept **1 year** |
@@ -34,7 +34,7 @@ Chats with the uncensored model are **deleted permanently 7 days after their las
 - The encryption protects a stolen or thrown-away disk. While the AI machine runs, whoever has full control of it (the owner) could still read the stored data.
 - File names of deleted uploads can stay in the file system's journal on the encrypted disk until it is overwritten in turn; the content is gone.
 - There are no backups of the chats.
-- A link you paste into a chat (any model) is checked once from our home address, then loaded through the VPN. While the VPN is paused, the page is not loaded.
+- A link you paste into a chat (any model) is checked once from our home address, then loaded through the VPN. Without a working VPN, the page is not loaded.
 
 ## For private things
 
