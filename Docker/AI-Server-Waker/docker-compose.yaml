@@ -1,0 +1,51 @@
+# =========================================================
+# Services ================================================
+# =========================================================
+services:
+# #########################################################
+# AI-Server-Waker #########################################
+# #########################################################
+  waker:
+    build: .                       # Rust, static binary in a scratch image (see Dockerfile)
+    image: ai-server-waker:local
+    container_name: ai-server-waker
+    restart: unless-stopped
+    # Host network so the magic packet can be broadcast onto the LAN
+    # and so Traefik can reach the gate at <fastpi-ip>:${WAKER_LISTEN_PORT}.
+    network_mode: host
+    env_file: .env
+    volumes:
+      - ./app/VERSION:/app/VERSION:ro        # app version shown in the page footer
+      # node-exporter textfile dir: wake metrics (ai_wake.prom)
+      - /var/lib/node-exporter/textfile:/textfile
+      # llama router key (copy of HomeLab-AI-Server Docker/Llama-Cpp/secrets/api-keys, owned by 65070): reads /v1/models for the "model loaded" stage
+      - ./secrets/llama-api-key:/run/secrets/llama-api-key:ro # leak-check: ok
+    # /healthz answers whenever the server loop is alive; --health calls /status (probes ai-server, ~1 s while it sleeps).
+    healthcheck:
+      test: ["CMD", "/ai-server-waker", "--health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    # Non-root + no capabilities: it binds :9003 (>1024), sends a broadcast UDP
+    # packet (SO_BROADCAST is unprivileged) — neither needs root or any capability.
+    user: "65070:65070"      # dedicated uid (not pi's 1000)
+    group_add: ["65046"]     # textfile dir group (setgid), so the metrics file can be written
+    read_only: true
+    cap_drop:
+      - ALL
+    mem_limit: 16m           # RSS ~1 MB
+    cpus: 0.5
+    pids_limit: 32
+    security_opt:
+      - no-new-privileges:true
+
+# =========================================================
+# Networks ================================================
+# =========================================================
+# (none — uses host networking)
+
+# =========================================================
+# Volumes =================================================
+# =========================================================
+# (none)

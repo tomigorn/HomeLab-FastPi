@@ -32,6 +32,7 @@ tell them apart.
 | Home-Assistant | ❌ | ❌ | | |  |
 | Cup | ❌ | ❌ | | |  |
 | Tower-Waker | ❌ | ❌ | | |  |
+| AI-Server-Waker | ❌ | ❌ | | |  |
 | LanguageTool | ❌ | ❌ | | |  |
 | landingpage | ❌ | ❌ | | |  |
 | M4b-Merge-Dashboard | ❌ | ❌ | | |  |
