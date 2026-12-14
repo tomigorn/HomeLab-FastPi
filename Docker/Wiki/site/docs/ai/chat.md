@@ -40,8 +40,8 @@ groups: [ai-users]
 
 ### Web search
 
-!!! info "Paused for now"
-    Web search is built but switched off until its VPN connection has its own key. Until then it answers that nothing was found.
+!!! info "Live since 2026-12-14"
+    Results come from Yahoo and Mwmbl plus our own small index; Google, Startpage and DuckDuckGo block our VPN for now. No safe-search filter.
 
 Every model can search the web (the default one too). Turn **Web Search** on for the chat in the message box; your message then goes to search engines **through a VPN**: they never see it comes from our home, and without the VPN nothing goes out at all.
 
