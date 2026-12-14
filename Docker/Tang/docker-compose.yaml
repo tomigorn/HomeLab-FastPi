@@ -1,0 +1,42 @@
+# =========================================================
+# Services ================================================
+# =========================================================
+services:
+# #########################################################
+# TANG ####################################################
+# #########################################################
+  tang:
+    build: .                       # Debian trixie-slim + Debian's tang package (see Dockerfile)
+    image: tang:local
+    container_name: tang
+    restart: unless-stopped
+    # Host network: ai-server reaches it at 192.168.1.2:${TANG_PORT}; host-input-guard.sh (HOST-LAN-GUARD) lets only ai-server in.
+    network_mode: host
+    command: ["-l", "-p", "${TANG_PORT}", "/var/db/tang"]
+    volumes:
+      - ./db:/var/db/tang:ro        # the Tang keys: they unlock ai-server's Open WebUI volume (gitignored, backup in README)
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${TANG_PORT} && printf 'GET /adv HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    user: "65071:65071"      # dedicated uid (not pi's 1000)
+    read_only: true
+    cap_drop:
+      - ALL
+    mem_limit: 32m
+    cpus: 0.25
+    pids_limit: 32
+    security_opt:
+      - no-new-privileges:true
+
+# =========================================================
+# Networks ================================================
+# =========================================================
+# (none — uses host networking)
+
+# =========================================================
+# Volumes =================================================
+# =========================================================
+# (none)
