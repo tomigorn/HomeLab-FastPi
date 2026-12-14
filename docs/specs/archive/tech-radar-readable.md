@@ -33,11 +33,12 @@ Local AI box: chat and coding with our own models.
 ## Done-list
 | # | Item | Verified by |
 |---|---|---|
-| 1 | All 81 entries follow the shape; no history, dates or paths left | check script over all files + verifier reads 10 at random |
-| 2 | Every link works for the owner | link check: every URL answers, Machines anchors exist in `Server-Specs/www/index.html` |
-| 3 | Radar builds, positions unchanged | build + front matter identical to before (diff) |
-| 4 | Readable on desktop and phone | verifier screenshots, 3 entries |
+| 1 | All 81 entries follow the shape; no history, dates or paths left | ✅ `test_readable_shape` over all 81 (red on the old texts, green now); verifier: 10 random entries vs the old text, nothing lost or added |
+| 2 | Every link works for the owner | ✅ every link checked against its target: radar entries from the built index, Machines anchors in `Server-Specs/www/index.html`, wiki pages in `Wiki/site/docs` (0 problems) |
+| 3 | Radar builds, positions unchanged | ✅ image rebuilt and live, build checks OK, front matter of all 81 identical to before |
+| 4 | Readable on desktop and phone | ✅ verifier screenshots: ai-server, llama-cpp (1280), jellyfin (390): bold labels, clickable links, no overflow |
 
 ## Decisions
 - 2026-12-14: owner: entries are "horrible to read"; incidents such as the old cable do not belong in them; links to the Machines page and relevant docs wanted.
 - 2026-12-14: spec OK with all recommendations (shape, leave-out list, links without notes, 4 helpers).
+- 2026-12-14: small entries keep only the facts they have (fewer bullets, no Links line when nothing fits) instead of padding; stale status lines (tower burn-in, passed 2026-11-30) removed.
