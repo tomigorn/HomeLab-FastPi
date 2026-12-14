@@ -9,6 +9,7 @@
 | AI-Server-Waker on :9003: 30 min idle off, web wake, HA plug-cycle fallback (`switch.ai_socket`) ([spec](specs/ai-server-waker.md)) | 🔨 waker 1.0.0 live, idle watcher in dry-run, HA cycle + alerts ready (2026-12-14); next: gate on the route (needs the firewall yes, Open questions), real cold wake after the benchmarks |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 | AI chat: second factor every 12 h, 12 h sessions, lockout on both AI flows ([spec](specs/ai-mfa-sessions.md)) | 🔨 live 2026-12-14; open: first-time authenticator setup inside the AI sign-in fails (owner decision in reminders) |
+| SSO without Cloudflare: `sso.holy-grail.ch` direct for every login, AppSec WAF + geo filter CH/EU/EEA, AI back on `sso`, `auth` host retired ([spec](specs/sso-direct.md)) | ✅ live 2026-12-14; ✋ delete the unused tunnel hostname (By hand) |
 | SSO dashboard: subgroups for Media (TV, Audiobooks, Music, General) and Utilities (Services, Documentation), Tracker → My ratings ([spec](specs/sso-dashboard-subgroups.md)) | 🔨 live 2026-12-14; next: ✋ owner look at the whole dashboard, desktop + phone (done-list 1, 3), then archive |
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
@@ -23,6 +24,7 @@
 
 ## By hand
 
+- ✋ Cloudflare: delete the unused public hostnames `sso.holy-grail.ch` (and `ai.holy-grail.ch`) in Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames; keep the DNS records (they are the direct CNAMEs now). Why: both are DNS only since 2026-12-14, the tunnel routes get no traffic ([spec](specs/sso-direct.md))
 - ✋ Cloudflare: remove the public hostname `due-dates.holy-grail.ch` (Zero Trust → Tunnels → Public hostnames). Why: the page stays LAN/VPN only ([spec](specs/archive/due-dates-page.md)).
 - ✋ Hardware inventory: fill in purchase date, price (CHF), shop, warranty end and location in `Docker/Server-Specs/inventory.toml`, plus the open models; the notes page `hardware-inventory` lists what is missing under "For the owner". Why: only receipts and shop accounts know it ([spec](specs/archive/hardware-inventory.md)).
 - ✋ Finamp on your phone: install Finamp, server `https://music.holy-grail.ch/jellyfin`, Quick Connect, approve the code in the browser at `https://music.holy-grail.ch/` (user menu → Quick Connect), download an album, play it in flight mode. Why: no script can run the real app ([spec](specs/navidrome-finamp.md), Navidrome README "Phone: Finamp").
