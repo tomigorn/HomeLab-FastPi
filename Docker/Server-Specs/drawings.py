@@ -143,7 +143,7 @@ def ram_sub(r):
 
 def disk_sub(d, each=False):
     s = join(make_model(d.get("make"), d["model"]), d.get("link"), f'{d["rpm"]} rpm' if d.get("rpm") else None, d["size"])
-    return s + (" each" if each else "")
+    return s + (" each" if each else "") + (" · LUKS2 encrypted" if d.get("encrypted") else "")
 
 
 def net_sub(n):

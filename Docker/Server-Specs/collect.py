@@ -14,7 +14,7 @@ HOSTS = [
     ("fastpi", None, "sbc", "edge, SSO, DNS, VPN"),
     ("beefy", "beefy-direct", "tower", "media server"),
     ("tower", "tower-direct", "nas", "NAS"),
-    ("ai-server", "ai-server-direct", "tower", "local LLM"),
+    ("ai-server", "ai-server-direct", "tower", "LLM host, Web-VPN, TLS proxy"),
 ]
 FORBIDDEN_KEYS = ("serial", "mac", "ip", "bios")
 TOWER_MIN_BYTES = 64 * 10**9
@@ -25,6 +25,7 @@ echo '###osrel'; . /etc/os-release 2>/dev/null; echo "$PRETTY_NAME"
 echo '###lscpu'; lscpu
 echo '###free'; free -b
 echo '###lsblk'; lsblk -d -b -o NAME,SIZE,VENDOR,MODEL,TRAN,ROTA -J
+echo '###luks'; lsblk -J -o NAME,TYPE,FSTYPE 2>/dev/null || true
 echo '###memory'; $S dmidecode -t memory 2>/dev/null || true
 echo '###pci'; $S lspci -vv 2>/dev/null | grep -E '^[0-9a-f]|LnkSta:' || true
 echo '###dmi'; { $S dmidecode -s baseboard-manufacturer; $S dmidecode -s baseboard-product-name; } 2>/dev/null || true
@@ -245,8 +246,20 @@ def parse_gpu(text):
     return None
 
 
-def parse_lsblk(text, min_bytes=0, links=None, rpms=None):
-    links, rpms = links or {}, rpms or {}
+def parse_luks(text):
+    def has_luks(n):
+        return n.get("fstype") == "crypto_LUKS" or any(has_luks(c) for c in n.get("children", []))
+    disks, files = set(), 0
+    for d in json.loads(text)["blockdevices"]:
+        if d.get("type") == "disk" and has_luks(d):
+            disks.add(d["name"])
+        elif d.get("type") == "loop" and has_luks(d):
+            files += 1
+    return disks, files
+
+
+def parse_lsblk(text, min_bytes=0, links=None, rpms=None, encrypted=None):
+    links, rpms, encrypted = links or {}, rpms or {}, encrypted or set()
     disks = []
     for d in json.loads(text)["blockdevices"]:
         name = d["name"]
@@ -266,6 +279,8 @@ def parse_lsblk(text, min_bytes=0, links=None, rpms=None):
         make, model = split_disk(d.get("vendor"), (d.get("model") or "Unknown disk").strip())
         disks.append({"make": make, "model": model, "size": human_size(size), "kind": kind,
                       "link": links.get(name) or links.get(kind), "rpm": rpms.get(name)})
+        if name in encrypted:
+            disks[-1]["encrypted"] = True
     return disks
 
 
@@ -381,7 +396,8 @@ def build_machine(name, role, shape, text, today):
     if nvme_link:
         links["nvme"] = nvme_link
     nic = phy_nic(s.get("phy")) or parse_nic(pci)
-    return {
+    luks_disks, luks_files = parse_luks(s["luks"]) if s.get("luks") else (set(), 0)
+    machine = {
         "name": name,
         "role": role,
         "shape": shape,
@@ -391,10 +407,13 @@ def build_machine(name, role, shape, text, today):
         "cpu": cpu,
         "ram": {"total_gb": ram_total, "modules": modules},
         "graphics": parse_gpu(pci),
-        "disks": parse_lsblk(s["lsblk"], TOWER_MIN_BYTES if shape == "nas" else 0, links, parse_rpm(s.get("rpm"))),
+        "disks": parse_lsblk(s["lsblk"], TOWER_MIN_BYTES if shape == "nas" else 0, links, parse_rpm(s.get("rpm")), luks_disks),
         "network": {"make": nic[0] if nic else "unknown", "model": nic[1] if nic else "", "speed": fmt_speed(s.get("speed", "").strip())},
         "source": "live",
     }
+    if luks_files:
+        machine["luks_files"] = luks_files
+    return machine
 
 
 def notes_tower(today):
