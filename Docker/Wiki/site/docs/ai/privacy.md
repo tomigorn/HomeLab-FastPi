@@ -15,7 +15,7 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 | The admin, statistics | **only counts**: how many messages and tokens each person used per model. No text, no titles |
 | The server itself | normal chats are **stored on the AI machine** until you delete them, **encrypted**: the disk unlocks only inside our home network. Deleting is final: the chat, its files and everything about it are gone from the server within 2 minutes, also from the free space of the disk. Temporary chats are not stored |
 | Logs | which pages were opened, when and from which IP address, **never** what you wrote: web server log **14 days**, the AI machine's own logs a few days (size-capped) |
-| Search engines | **only** with the uncensored model and **Web Search** switched on: your message as the search query, through a VPN, so they don't see it comes from us. Paused for now |
+| Search engines | **only** when you switch **Web Search** on in a chat (any model): your message as the search query, through a VPN, so they don't see it comes from us. Paused for now |
 | Our own search index | web search also asks our private index on the AI machine (YaCy): shared with nobody, it only reads a short list of public sites (Swiss law and tax, tech docs) through the VPN, your searches are not stored |
 | Cloudflare | **technically yes**: from outside our home network your text, your login (name, e-mail) and your session pass Cloudflare's network (USA) on the way in and out, like on every Holy Grail page. Cloudflare is a network company, not an AI company. At home (our Wi-Fi) nothing goes through Cloudflare |
 | Login logs | that you logged in, when and from which IP address, **not** what you wrote: kept **1 year** |
