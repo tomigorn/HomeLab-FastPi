@@ -10,14 +10,16 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 | Who | Sees your chats? |
 |---|---|
 | AI companies | **no**: the model runs on our own machine |
-| Other users | **no**: everyone sees only their own chats |
+| Other users | **no**: everyone sees only their own chats. They can see your **name and e-mail** in the app's user list |
 | The admin, in the chat app | **no**: opening, searching or exporting other people's chats and files is switched off |
 | The admin, statistics | **only counts**: how many messages and tokens each person used per model. No text, no titles |
-| The server itself | normal chats are **stored on the AI machine** until you delete them, **encrypted**: the disk unlocks only inside our home network. Deleting is final: the chat, its files and everything about it are gone from the server within 2 minutes. Temporary chats are not stored |
-| Logs | which pages were opened and when, **never** what you wrote |
+| The server itself | normal chats are **stored on the AI machine** until you delete them, **encrypted**: the disk unlocks only inside our home network. Deleting is final: the chat, its files and everything about it are gone from the server within 2 minutes, also from the free space of the disk. Temporary chats are not stored |
+| Logs | which pages were opened, when and from which IP address, **never** what you wrote: web server log **14 days**, the AI machine's own logs a few days (size-capped) |
 | Search engines | **only** with the uncensored model and **Web Search** switched on: your message as the search query, through a VPN, so they don't see it comes from us. Paused for now |
-| Cloudflare | **technically yes**: from outside our home network your text passes Cloudflare's network on the way in, like on every Holy Grail page. Cloudflare is a network company, not an AI company |
-| Login logs | that you logged in and when, **not** what you wrote |
+| Cloudflare | **technically yes**: from outside our home network your text, your login (name, e-mail) and your session pass Cloudflare's network (USA) on the way in and out, like on every Holy Grail page. Cloudflare is a network company, not an AI company. At home (our Wi-Fi) nothing goes through Cloudflare |
+| Login logs | that you logged in, when and from which IP address, **not** what you wrote: kept **1 year** |
+| Voice | **off**: no microphone or read-aloud button. Browsers send speech to Google or Apple, so it stays off |
+| Power meter | the AI machine's smart plug reports its power use to the plug maker's cloud (Tuya): it shows **when** the AI is busy, never who or what |
 
 ## Uncensored model: 7 days
 
@@ -29,9 +31,9 @@ Chats with the uncensored model are **deleted permanently 7 days after their las
 ## Limits
 
 - The encryption protects a stolen or thrown-away disk. While the AI machine runs, whoever has full control of it (the owner) could still read the stored data.
-- Deleted data can stay on the disk physically for a while until it is overwritten.
+- File names of deleted uploads can stay in the file system's journal on the encrypted disk until it is overwritten in turn; the content is gone.
 - There are no backups of the chats.
-- A link you paste into a chat (any model) is opened by the AI machine from our home address, like a normal browser visit.
+- A link you paste into a chat (any model) is checked once from our home address, then loaded through the VPN. While the VPN is paused, the page is not loaded.
 
 ## For private things
 

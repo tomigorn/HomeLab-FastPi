@@ -7,6 +7,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 **Tidier app list.** On the Holy Grail start page, **Media** is now split into **TV**, **Audiobooks**, **Music** and **General**, and **Utilities** into **Services** and **Documentation**. The Tracker is called **My ratings** there; it works as before. [Watch history](apps/tracker.md)
 
 <!-- only: ai-users -->
+**AI chat: voice off, privacy page completed.** The microphone and read-aloud buttons are gone: browsers send speech to Google or Apple. The privacy page now also says how long logs are kept and what Cloudflare sees. [Privacy](ai/privacy.md)
+
 **AI chat: web search for the uncensored model (paused).** The uncensored model gets **Web Search**, only through a VPN so search engines never see it comes from us. It is paused until the VPN has its own key; Qwen4 stays without web. [Web search](ai/chat.md#web-search)
 
 **AI chat: chats stored encrypted.** Saved chats, files and search data on the AI machine are now encrypted; the disk unlocks only inside our home network. Nothing changes for you. [Privacy](ai/privacy.md)
