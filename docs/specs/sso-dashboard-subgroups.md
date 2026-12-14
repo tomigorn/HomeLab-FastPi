@@ -50,3 +50,4 @@ The 7 helper apps without a group (`*-login`, `*-wake`) stay as they are.
 - 2026-12-14: Guide and Admin guide stay in Account.
 - 2026-12-14: spec OK by the owner.
 - 2026-12-14: Due dates and Návody are now managed by `dashboard-look.py` (descriptions "Renewal dates & MAM points", "Step-by-step guides"; Font Awesome icons). The name "My ratings" lives in `provision-tracker-sso.py`, applied as a name-only update.
+- 2026-12-14 (owner): every app on a sleeping host shows its wake note. AI chat gets "wakes AI server · ~150 s" (host file: reboot to a healthy stack ~150 s; replace with the waker's real cold-wake figure once measured), Jellyfin Beta gets the Beefy note. A test checks all apps with a beefy, tower or ai-server backend.
