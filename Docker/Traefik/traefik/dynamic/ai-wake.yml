@@ -1,0 +1,10 @@
+# Wake gate for ai-server (AI-Server-Waker, fastpi :9003), used by router `ai` in ai.yml AFTER authentik@file:
+# only signed-in ai-users reach it, and only their page loads wake ai-server (the gate checks X-Authentik-Username and the peer).
+# Readiness is decided by the gate (Open WebUI /health, during a wake also the llama router's loaded model), so no ?port=.
+http:
+  middlewares:
+    ai-wake:
+      forwardAuth:
+        address: "http://192.168.1.2:9003/gate"
+        maxResponseBodySize: 1048576   # 1 MiB, as authentik-forwardauth.yml; the gate answers with headers or a small page
+        trustForwardHeader: false
