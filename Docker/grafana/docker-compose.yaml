@@ -260,6 +260,38 @@ services:
         ipv4_address: 192.168.208.2
 
 # #########################################################
+# AI Prometheus proxy #####################################
+# #########################################################
+# Grafana org "AI" (ai-users) queries Prometheus only through this proxy: every query gets scope="ai" injected, so a Viewer there cannot read any other homelab metric.
+  ai-prom-proxy:
+    image: quay.io/prometheuscommunity/prom-label-proxy:v0.16.2@sha256:9812cce38fa78c39250c9c59c78bbe75895ef9126952a098cd44adef2e21dbc5
+    container_name: ai-prom-proxy
+    user: "65046:65046"
+    mem_limit: 64m
+    restart: unless-stopped
+    command:
+      - "-insecure-listen-address=0.0.0.0:8080"
+      - "-upstream=http://prometheus:9090"
+      - "-label=scope"
+      - "-label-value=ai"
+      - "-enable-label-apis"
+    # No ports: only Grafana talks to it, over the project network.
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "-T", "5", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      default:
+        ipv4_address: 192.168.208.11
+
+# #########################################################
 # Grafana #################################################
 # #########################################################
   grafana:

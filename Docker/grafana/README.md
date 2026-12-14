@@ -17,6 +17,7 @@ Provisioned from `provisioning/dashboards/*.json` into folder `Homelab`; edits t
 | Homelab — morning view | `homelab-morning` | one phone-sized look: storage, downloads, requests, popular job, Jellyfin playback, backups, security, certs, domains, subscriptions, SMART, indexers (see Homelab — morning view) |
 | Usage per user | `usage-per-user` | Seerr requests, Jellyfin plays, Audiobookshelf listening per user (see Usage per user) |
 | Storage | `storage` | used % against each disk's limit, free until the limit, forecast (days until the limit and the SSD mover start, growth per month), size and titles per media category, beefy retention (see Storage trends) |
+| AI | `ai-stats` | ai-server: tok/s per model, tokens per hour/day, model on the GPU and switches, busy/queue, VRAM, GPU load, wall power, Wh per 1,000 tokens; only datasource `prometheus-ai` (see AI stats) |
 
 ## Container and reboot alerts
 
@@ -415,6 +416,25 @@ sudo systemctl start usage-collector.service && journalctl -u usage-collector -n
 
 New token: `docker exec influxdb influx auth create -o myorg -d "usage collector write" --write-bucket <usage bucket id>`, file `secrets/usage_influx_token` mode 0400 owner `pi`.
 
+## AI stats
+
+Dashboard `ai-stats` (file `provisioning/dashboards/ai/ai.json`). Counts only: no chat text, no user names (per-user counts: Open WebUI Admin → Analytics, admins only).
+
+| Part | What |
+|---|---|
+| `ai-stats/` (Rust, user service `ai-stats`) | every 15 s: llama.cpp router `/models` + `/metrics?model=<id>` of each loaded model (key: `~/HomeLab-AI-Server/Docker/Llama-Cpp/secrets/api-keys`), `dcgm-exporter` `:9400` (`DCGM_FI_DEV_*`), `sensor.ai_power` from InfluxDB (token `secrets/ai_stats_influx_token`, read on `homeassistant` only) → `ai_stats.prom`. Every series has `scope="ai"`. Host-side pull: the DOCKER-USER guard stays closed to ai-server; plain HTTP to 192.168.1.196, never wakes it |
+| Metrics | `llamacpp_*{model}` (counters reset at each model load: use `rate`/`increase`), `ai_llama_model_loaded{model}`, `DCGM_FI_DEV_*`, `ai_wall_power_watts`, `ai_stats_up` (0 = ai-server off), `ai_stats_updated_timestamp_seconds` |
+| `ai-prom-proxy` | prom-label-proxy: injects `scope="ai"` into every query, only query/series/label APIs. Datasource `prometheus-ai` (uid `prometheus_ai`, `provisioning/datasources/ai.yml`) uses it, so the dashboard can serve an org whose viewers must not read other metrics |
+| Alert `AiStatsStale` | no `ai_stats.prom` update for 10 min, 15 min long (info, digest). Rules `prometheus/rules/ai-stats.yml`, test `prometheus/tests/ai-stats_test.yml` |
+
+Who sees it: `homelab-admins` and `homelab-users` (folder Homelab). `ai-users` (org `AI`, only this dashboard): staged, needs the owner (org creation, Authentik binding); Grafana is LAN + VPN only.
+
+```bash
+bash ai-stats/install.sh                              # tests, release build, user service
+ai-stats --once | head                                # one collection to stdout
+systemctl --user status ai-stats
+```
+
 ## Image updates
 
 | Services | Tier (`_global/auto-update.conf`) | Check |
@@ -433,6 +453,7 @@ Files in `secrets/` (gitignored, mode `0400`, owner = the reading container's ui
 | `grafana_influx_token` | 65050 | `provisioning/datasources/influxdb.yml` `$__file{}`. Read-only token `grafana read (+usage …)`: read on buckets `rpi` + `homeassistant` + `usage` (all the dashboards query). A dashboard on a new bucket needs that bucket added to the token |
 | `influxdb_admin_password` | 65020 | `DOCKER_INFLUXDB_INIT_PASSWORD_FILE` (only on first setup) |
 | `usage_influx_token` | pi | `usage-collector`. Write-only token `usage collector write`: write on bucket `usage` |
+| `ai_stats_influx_token` | pi | `ai-stats`. Read-only token `ai-stats read (ai_power)`: read on bucket `homeassistant` |
 | `telegraf_influx_token` | 65040 | `telegraf.conf` `@{docker_secretstore:telegraf_influx_token}` |
 | `../alertmanager/secrets/*` | 65004 | `alertmanager.yml` `*_file` |
 | InfluxDB operator token (`admin's Token`) | 65020, `0600` | not in `secrets/`: the influx CLI config `/etc/influxdb2/influx-configs` in the `influxdb` container (its anonymous volume). Admin work: `docker exec influxdb influx auth list` etc., no `--token` |

@@ -1,0 +1,15 @@
+# AI dashboard feed: ai-stats (grafana/ai-stats, user service on fastpi) writes ai_stats.prom every 15 s, also while ai-server is off (ai_stats_up 0).
+groups:
+  - name: ai-stats
+    rules:
+      - alert: AiStatsStale
+        expr: |-
+          time() - max(ai_stats_updated_timestamp_seconds) > 600
+            or absent(ai_stats_updated_timestamp_seconds)
+        for: 15m
+        labels:
+          severity: info
+          notify: digest
+        annotations:
+          summary: "AI stats collector stale"
+          description: "ai-stats on fastpi has not written ai_stats.prom for over 10 min: the AI dashboard is frozen. <code>systemctl --user status ai-stats</code>"
