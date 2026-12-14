@@ -1,4 +1,4 @@
-//! ai-stats: every 15 s, copies ai-server's llama.cpp metrics (per loaded model), GPU metrics (dcgm-exporter) and the plug's wall power (InfluxDB) into a node-exporter textfile.
+//! ai-stats: every 15 s, copies ai-server's llama.cpp metrics (per loaded model), GPU metrics (dcgm-exporter), the Web-VPN status and the plug's wall power (InfluxDB) into a node-exporter textfile.
 //! Host-side pull, so Prometheus' container needs no firewall opening to ai-server. Never wakes ai-server: plain HTTP to its LAN IP, no Traefik route.
 mod render;
 
@@ -79,6 +79,11 @@ fn collect() -> String {
     if let Some(w) = http("POST", "127.0.0.1", 8086, "/api/v2/query?org=myorg", &headers, flux).as_deref().and_then(render::influx_last) {
         out.push(format!("ai_wall_power_watts{{scope=\"ai\"}} {w}"));
     }
+    let wport: u16 = env("WEBVPN_PORT", "9401").parse().unwrap_or(9401);
+    let paused = !std::path::Path::new(&env("WEBVPN_KEY_FILE", "/home/pi/HomeLab-AI-Server/Docker/Web-VPN/secrets/wireguard_private_key")).exists();
+    let status = http("GET", &host, wport, "/status", "", "");
+    let home = status.as_ref().and_then(|_| (env("HOME_IP_HOST", "lang-tool.ddns.net").as_str(), 0).to_socket_addrs().ok()?.next()).map(|a| a.ip().to_string());
+    out.extend(render::webvpn_lines(status.as_deref(), home.as_deref(), paused));
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     out.push(format!("ai_stats_updated_timestamp_seconds{{scope=\"ai\"}} {now}"));
     out.join("\n") + "\n"

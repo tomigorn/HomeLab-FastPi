@@ -1,0 +1,75 @@
+# promtool test rules tests/ai-webvpn_test.yml
+rule_files:
+  - ../rules/ai-stats.yml
+evaluation_interval: 1m
+tests:
+  - name: paused while waiting for the key gives a weekly line only, no outage
+    interval: 1m
+    input_series:
+      - series: 'ai_stats_up{scope="ai"}'
+        values: '1+0x120'
+      - series: 'ai_webvpn_paused{scope="ai"}'
+        values: '1+0x120'
+      - series: 'ai_webvpn_status_up{scope="ai"}'
+        values: '0+0x120'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: AiWebVpnDown
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: AiWebVpnPaused
+        exp_alerts:
+          - exp_labels: {severity: info, notify: weekly}
+            exp_annotations:
+              summary: "Web-VPN paused: waiting for its own WireGuard key"
+              description: "Web search of the uncensored model is off (fail closed) until the tunnel has its own ProtonVPN WireGuard key: HomeLab-AI-Server Docker/Web-VPN/README.md, section Key."
+  - name: tunnel down while ai-server is up and not paused fires after 15 min
+    interval: 1m
+    input_series:
+      - series: 'ai_stats_up{scope="ai"}'
+        values: '1+0x60'
+      - series: 'ai_webvpn_paused{scope="ai"}'
+        values: '0+0x60'
+      - series: 'ai_webvpn_status_up{scope="ai"}'
+        values: '1+0x60'
+      - series: 'ai_webvpn_tunnel_up{scope="ai"}'
+        values: '1+0x10 0+0x50'
+      - series: 'ai_webvpn_searxng_up{scope="ai"}'
+        values: '1+0x60'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AiWebVpnDown
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: AiWebVpnDown
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Web-VPN down: web search of the uncensored model fails"
+              description: "ai-server is up but the Web-VPN status says tunnel, SearXNG or web-fetch is down for 15 min (fails closed, nothing leaks). <code>ssh ai-server-direct 'curl -s 127.0.0.1:9401/status; sudo docker ps -a --filter name=web-vpn'</code>; after a gluetun restart <code>journalctl -u web-vpn-netns-watch -n 20</code>."
+  - name: ai-server asleep stays quiet
+    interval: 1m
+    input_series:
+      - series: 'ai_stats_up{scope="ai"}'
+        values: '0+0x60'
+      - series: 'ai_webvpn_paused{scope="ai"}'
+        values: '0+0x60'
+      - series: 'ai_webvpn_status_up{scope="ai"}'
+        values: '0+0x60'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: AiWebVpnDown
+        exp_alerts: []
+  - name: exit on the home IP is critical after 1 min
+    interval: 1m
+    input_series:
+      - series: 'ai_webvpn_exit_is_home{scope="ai"}'
+        values: '0 1+0x10'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: AiWebVpnExitIsHome
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "Web-VPN leaves from the home IP"
+              description: "ai-server's Web-VPN reports the home IP as its exit IP: web search of the uncensored model is not hidden. Stop it now: <code>ssh ai-server-direct 'cd HomeLab-AI-Server/Docker/Web-VPN && sudo docker compose stop'</code>, then check gluetun's log."
