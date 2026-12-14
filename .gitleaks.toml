@@ -112,4 +112,6 @@ paths = ['''Docker/Authentik/authentik-config-export\.yaml$''']
 regexes = [
   '''^009a3193-97aa-439b-b26a-7415b2800c45$''',
   '''^6b132060-0f5e-45bc-a4f2-7d6a4ded2d65$''',
+  '''^0299754b-1e0a-4ee5-becb-a256346334e7$''',
+  '''^fdbf8733-f2b1-4508-ba6b-73de534de49b$''',
 ]

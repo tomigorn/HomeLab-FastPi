@@ -26,13 +26,15 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 OUT=authentik-config-export.yaml
+RAW=$(mktemp)
 TMP=$(mktemp)
-trap 'rm -f "$TMP"' EXIT
+trap 'rm -f "$RAW" "$TMP"' EXIT
 
-docker compose exec -T server sh -c 'ak export_blueprint 2>/dev/null > /tmp/raw-export.yaml'
-docker cp sanitize-export.py authentik-server:/tmp/sanitize-export.py >/dev/null
-docker compose exec -T server python3 /tmp/sanitize-export.py /tmp/raw-export.yaml > "$TMP"
-docker compose exec -T server rm -f /tmp/raw-export.yaml /tmp/sanitize-export.py
+# Nothing is written inside the container: `docker cp` creates root-owned files in the sticky /tmp, which the container user cannot remove again (the export broke on that from October to December 2026). The raw export goes to a private host temp file, the sanitiser script goes in as the -c argument and reads the export from stdin.
+docker compose exec -T server sh -c 'ak export_blueprint 2>/dev/null' > "$RAW"
+[ -s "$RAW" ] || { echo "REFUSING TO WRITE: ak export_blueprint returned nothing." >&2; exit 1; }
+docker compose exec -T server python3 -c "$(cat sanitize-export.py)" /dev/stdin < "$RAW" > "$TMP"
+[ -s "$TMP" ] || { echo "REFUSING TO WRITE: sanitiser returned nothing." >&2; exit 1; }
 
 # Guard: refuse to publish anything that still looks like a credential.
 if grep -qE '[A-Za-z0-9]{64,}' "$TMP"; then
@@ -48,6 +50,8 @@ if grep -qiE '^[[:space:]]*(client_secret|key_data|private_key):[[:space:]]*[^<[
   exit 1
 fi
 
+chmod 644 "$TMP"
 mv "$TMP" "$OUT"
 trap - EXIT
+rm -f "$RAW"
 echo "Wrote $OUT ($(wc -l < "$OUT") lines)"

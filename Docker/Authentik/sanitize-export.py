@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Strip secrets and personal data out of an `ak export_blueprint` dump.
 
-Runs INSIDE the authentik container (it needs PyYAML, which the Pi host lacks).
+Runs INSIDE the authentik container (export-config.sh passes it as `python3 -c`; the export arrives on /dev/stdin).
 Reads a raw export, writes a sanitised one to stdout, and reports to stderr.
 
 Why this exists: `ak export_blueprint` emits live OAuth2 client secrets and
