@@ -1,5 +1,5 @@
 # sso.holy-grail.ch without Cloudflare (spec docs/specs/sso-direct.md): internet -> router WAN 443 -> fastpi:8443 = langtool entrypoint (real-ip + crowdsec there). sso.yml stays the websecure route (LAN/VPN via AdGuard).
-# Mirrors sso.yml, plus: AppSec WAF + geo filter (CH + EU/EEA only, crowdsec-appsec@file), TLS option direct-modern.
+# Mirrors sso.yml, plus: AppSec WAF (crowdsec-appsec@file; no country filter, Authentik checks impossible travel), TLS option direct-modern.
 # !ClientIP(172.24.0.0/16): the docker gateway never reaches these routers, so the client IP is the TCP peer and Cf-Connecting-Ip / X-Forwarded-For are never believed.
 http:
   routers:

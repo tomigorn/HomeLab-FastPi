@@ -1,6 +1,6 @@
 # CrowdSec
 
-Reads Traefik's access log and Authentik's log (failed SSO logins), bans attackers, and runs the WAF + geo filter (AppSec) for the direct SSO login; the Traefik bouncer plugin
+Reads Traefik's access log and Authentik's log (failed SSO logins), bans attackers, and runs the WAF (AppSec) for the direct SSO login; the Traefik bouncer plugin
 (`Traefik/traefik/dynamic/crowdsec.yml`) enforces the bans on every public route.
 Also pulls the free **community blocklist** (CAPI, ~18k IPs, every 2 h) and shares
 its own detections back, which is CrowdSec's default. Not enrolled in the
@@ -279,7 +279,7 @@ docker exec crowdsec cscli alerts list -s firix/authentik-bf
 
 Test (2026-12-14): a real wrong password with `X-Forwarded-For: 203.0.113.77` parsed; 7 `login_failed` lines for 203.0.113.78 written into the container's log → both scenarios alerted, ban, sso login page 403 for that IP; decisions and alerts deleted.
 
-## AppSec (WAF) and geo filter for the direct SSO login (2026-12-14)
+## AppSec (WAF) for the direct SSO login (2026-12-14)
 
 `sso.holy-grail.ch` is DNS only (no Cloudflare): the Traefik middleware `crowdsec-appsec@file` (only on the `sso-direct` routers) asks the AppSec component per request. Spec `docs/specs/sso-direct.md`.
 
@@ -287,14 +287,12 @@ Test (2026-12-14): a real wrong password with `X-Forwarded-For: 203.0.113.77` pa
 |---|---|
 | Listener | appsec source `10.24.11.2:7422` (network `traefik_crowdsec`, Traefik only), `config/acquis.yaml` third document |
 | Rules | `crowdsecurity/appsec-default` (virtual patches `vpatch-*` + `generic-*`, collections `appsec-virtual-patching`, `appsec-generic-rules`); 2 vpatch hits = `appsec-vpatch` ban on every route |
-| Geo filter | `config/appsec-configs/sso-geo.yaml` (`local/sso-geo`): `pre_eval` hook, `GeoIPEnrich` on the engine's GeoLite DB; host `sso.holy-grail.ch` from outside CH + EU/EEA (LI, IS, NO) or unknown → 403 (ban page), no ban decision |
+| Countries | none blocked (owner 2026-12-14: worldwide). The country allow-list `local/sso-geo` was removed; location changes are checked by Authentik after the password (Authentik README "Impossible travel") |
 | Failure | fails open (`crowdsecAppsecUnreachableBlock/FailureBlock: false`): CrowdSec down = login reachable, IP bans still apply |
 | Not checked | home IP (allowlist `home`, AppSec honours it), LAN/VPN (bouncer trusted ranges), `/static/` |
 
-Abroad: connect the VPN first (arrives from the LAN, never geo-checked).
-
 ```
-bash tests/test_appsec.sh                     # CH/DE 200, US 403, .env 403 (asks 10.24.11.2:7422 like the bouncer)
+bash tests/test_appsec.sh                     # every country 200, .env 403 (asks 10.24.11.2:7422 like the bouncer)
 docker exec crowdsec cscli metrics show appsec
 ```
 
