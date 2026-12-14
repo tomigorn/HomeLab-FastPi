@@ -14,6 +14,9 @@
 ??? question "A page says \"Access blocked\""
     The protection in front of all Holy Grail pages blocked your internet connection because it looked like an attack or a bot. Usually a mistake or a shared network (hotel, office). Try again in a few hours or on mobile data; still blocked, send the admin the address shown on the page.
 
+??? question "The login page says \"Access blocked\" abroad"
+    The Holy Grail login only opens from **Switzerland and the EU/EEA** (Norway, Iceland, Liechtenstein too). Travelling elsewhere: connect the Holy Grail VPN first if you have it, or ask the admin before you leave. Apps you are already logged in to keep working until the login runs out.
+
 ??? question "How do I log in to the Tracker?"
     Press the **Holy Grail** button on its login page. See [Tracker](apps/tracker.md).
 
