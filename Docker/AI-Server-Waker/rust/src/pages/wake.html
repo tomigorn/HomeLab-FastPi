@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI chat</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;
+       font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+  .card{text-align:center;max-width:28rem;padding:2rem}
+  h1{font-size:1.3rem;margin:.5rem 0}
+  p{color:#8b949e;margin:.25rem 0}
+  ol{list-style:none;padding:0;margin:1rem auto;max-width:18rem;text-align:left}
+  li{padding:.3rem 0;color:#8b949e}
+  li.done{color:#3fb950}
+  .btn{border:0;cursor:pointer;font:inherit;font-weight:600;font-size:1.2rem;padding:.9rem 2.2rem;margin:1.2rem 0 .4rem;border-radius:.7rem;background:#238636;color:#fff}
+  .btn:hover{background:#2ea043}
+  footer{margin-top:1.5rem;font-size:.8rem;color:#8b949e}
+  [hidden]{display:none}
+</style></head>
+<body><div class="card">
+  <h1 id="title">AI chat</h1>
+  <p id="state">Checking&hellip;</p>
+  <ol>
+    <li id="s-ssh">Server reachable</li>
+    <li id="s-webui">Chat app</li>
+    <li id="s-model">Model loaded</li>
+  </ol>
+  <p id="waited" hidden></p>
+  <button id="wake" class="btn" type="button" hidden>Start AI chat</button>
+  <p>__USUAL__</p>
+  <footer>v__VERSION__</footer>
+</div>
+<script>
+(function () {
+  const names = {idle: "", waking: "Starting...", power_cycle: "Restarting the power...", broken: "Did not start"};
+  function mark(id, ok) { const e = document.getElementById(id); e.className = ok ? "done" : ""; }
+  async function poll() {
+    try {
+      const s = await (await fetch("/status", {cache: "no-store"})).json();
+      mark("s-ssh", s.stage.ssh); mark("s-webui", s.stage.webui); mark("s-model", s.stage.model === "loaded" || s.stage.model === "unknown");
+      document.getElementById("state").textContent = s.up ? "Ready" : (names[s.phase] || "Asleep");
+      const w = document.getElementById("waited");
+      w.hidden = s.waited_seconds === null;
+      if (s.waited_seconds !== null) w.textContent = Math.floor(s.waited_seconds / 60) + ":" + String(s.waited_seconds % 60).padStart(2, "0");
+      document.getElementById("wake").hidden = s.up || s.phase === "waking" || s.phase === "power_cycle";
+    } catch (e) {}
+  }
+  document.getElementById("wake").onclick = async function () {
+    await fetch("/wake", {method: "POST", headers: {"X-Wake": "1"}});
+    poll();
+  };
+  poll();
+  setInterval(poll, 3000);
+})();
+</script></body></html>

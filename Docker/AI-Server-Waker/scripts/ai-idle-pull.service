@@ -1,0 +1,7 @@
+[Unit]
+Description=Copy ai-server's idle verdict to Prometheus (never wakes ai-server)
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/Docker/AI-Server-Waker/scripts/ai-idle-pull.sh
+TimeoutStartSec=30

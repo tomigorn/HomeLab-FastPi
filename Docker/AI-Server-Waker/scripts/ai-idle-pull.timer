@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy ai-server's idle verdict every 5 min, between the minutely idle checks
+
+[Timer]
+OnCalendar=*:00/5:30
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

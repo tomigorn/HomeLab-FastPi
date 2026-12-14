@@ -1,0 +1,64 @@
+# AI-Server-Waker
+
+Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) when a signed-in user opens `https://ai.holy-grail.ch`, so ai-server can power itself off after 30 min idle. Runs on fastpi, host network **`:9003`**. A copy of [Tower-Waker](../Tower-Waker/README.md) v2 (Rust, `scratch` image, uid 65070); read [Beefy-Waker](../Beefy-Waker/README.md) for the gate idea. Spec: [ai-server-waker](../../docs/specs/ai-server-waker.md).
+
+| Path | What |
+|---|---|
+| `rust/` | `src/main.rs` routes, stages, wake campaign, plug power-cycle; `alert.rs` Alertmanager POST + `ai_wake.prom`; `web.rs`, `wol.rs` identical copies of Tower-Waker's; `client.rs` copy of Beefy-Waker's |
+| `tests/blackbox/` | 27 black-box tests (fakes for ai-server ssh/Open WebUI/llama router, WoL, Alertmanager, Home Assistant; network-less `ctest.sh`): `tests/blackbox/run.sh` |
+| `scripts/ai-idle-pull.*` | user timer: ai-server's idle verdict into Prometheus; test `bash tests/test-idle-pull.sh` |
+| `secrets/llama-api-key` | copy of HomeLab-AI-Server `Docker/Llama-Cpp/secrets/api-keys`, owner 65070, mode 400 (gitignored) |
+| `../Traefik/traefik/dynamic/ai-wake.yml` | middleware `ai-wake` (forwardAuth `/gate`) |
+| `../Home-Assistant/config/packages/ai_wake.yaml` | plug power-cycle on a local-only webhook |
+
+## How ai-server sleeps and wakes
+
+| Part | What |
+|---|---|
+| Idle → power off | `ai-idle` timer on ai-server, every minute, **30 min** idle (HomeLab-AI-Server `scripts/idle-watcher/`) |
+| Busy signals | llama request in flight or tokens since the last check, Open WebUI requests (not health checks or an open tab's polling), interactive SSH, any container besides `llama-server` / `open-webui`, `/etc/ai-keep-awake`, a failed probe |
+| Pause auto-off | `sudo touch /etc/ai-keep-awake` on ai-server (survives reboots), release with `sudo rm` |
+| In Prometheus | `ai-idle-pull` → `ai_idle_busy{reason}`, `AiServerAwakeLong` (6 h up, daily digest) |
+| Wake | signed-in page load → WoL every 20 s until ssh answers |
+| No ssh after 180 s | plug power-cycle through Home Assistant (`switch.ai_socket` off 60 s, on; BIOS powers on after AC), at most once per 6 h |
+| Not ready after 480 s | "AI chat did not start" page + **Try again**, `AiServerWakeFailed` 🆘 (route `telegram-power`, once per 6 h); `AiServerWakeRecovered` ✅ when ready again |
+| `ssh ai-server` | wakes it (WoL in `~/.ssh/config`); `ssh ai-server-direct` never does |
+
+## Gate (`/gate`, forwardAuth after `authentik@file`)
+
+| Request | Answer |
+|---|---|
+| a wake is running | 503 wait page (refresh 5 s) |
+| Open WebUI `/health` = 200 (cached 5 s) | 200, pass through |
+| asleep, not signed in (`X-Authentik-Username` from Traefik `172.24.255.3`) or not a page load (`Sec-Fetch-Mode: navigate`, else `Accept: text/html`) | 503 "asleep", **no wake** (an open tab's polling never wakes it) |
+| asleep, last wake failed | "did not start" page; **Try again** (`/?ai-wake-retry=1`) starts a new wake |
+| asleep, signed-in page load | wake + 503 wait page |
+
+Wait page: count-up timer, "Usually ready after about 4 min" (`WAKE_COUNTDOWN`), stages **Power on** (during a plug cycle: "Restarting the power") → **Server reachable** (ssh) → **Chat app** (Open WebUI `/health`) → **Model loaded** (llama router `/v1/models`, any model `loaded`; without a key file only Open WebUI counts). Ready = Open WebUI healthy and a model loaded; the next refresh opens the chat.
+
+| Endpoint | What |
+|---|---|
+| `GET /` | LAN page: stages, Start button (polls `/status`) |
+| `GET /status` | `{"up", "phase": idle\|waking\|power_cycle\|broken, "stage": {"ssh", "webui", "model"}, "waited_seconds", "power_cycled"}` |
+| `POST /wake` | header `X-Wake: 1`, a browser `Origin` must be this host (CSRF guard) |
+| `GET /healthz` | `ok` |
+
+Metrics `/var/lib/node-exporter/textfile/ai_wake.prom`: `ai_wake_phase{phase}`, `ai_wake_campaigns_total`, `ai_wake_power_cycles_total`, `ai_wake_failures_total{reason=no_boot|service_down|model_not_loaded}`, `ai_wake_recoveries_total`, `ai_wake_last_event_timestamp_seconds{event}`.
+
+## Config (`.env`)
+
+Commented in `.env.example`. Secret: `HA_WEBHOOK_ID` (= `ai_wake_cycle_webhook` in Home Assistant `secrets.yaml`). Times from the measurements (WoL to ssh ~126 s, to healthy containers ~150 s, cold model load ~60–80 s): `PLUG_CYCLE_AFTER=180`, `WAKE_GIVEUP=480`, `WAKE_COUNTDOWN=240`.
+
+## Operations
+
+```sh
+# fastpi, ~/Projects/Docker/AI-Server-Waker:
+flock ~/.cache/claude-work/rust-build.lock ../_global/scripts/update-project.sh . build   # build (cargo test inside) + deploy
+tests/blackbox/run.sh                                                                     # black-box suite on the built image
+curl -s http://192.168.1.2:9003/status                                                    # never wakes ai-server
+docker logs ai-server-waker | grep -E 'sent WoL|stage:|power-cycle|wake failed'
+```
+
+- The llama key is never logged; after a key change: `sudo install -o 65070 -g 65070 -m 400 ~/HomeLab-AI-Server/Docker/Llama-Cpp/secrets/api-keys secrets/llama-api-key`.
+- Out-of-band wake: `wakeonlan -i 192.168.1.255 0c:c4:7a:97:a0:e3`; after a power cut only the plug helps (Home Assistant, `switch.ai_socket` off ≥ 60 s, on).
+- Traefik reaches the gate only once `9003` is in `TRAEFIK_BACKENDS` of `_global/scripts/host-input-guard.sh` (firewall change, owner's yes); then add `ai-wake` after `authentik@file` in `dynamic/ai.yml`.
