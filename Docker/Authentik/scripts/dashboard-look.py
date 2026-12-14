@@ -23,21 +23,22 @@ ICON_DIR = "/data/media/public"  # = Docker/Authentik/data/media/public on the h
 #   note for apps that wake a sleeping host, shown under the caption and in the menu.
 #   icon: None = apps/<slug>-*.svg from fetch-app-icons.sh (downloaded, or bundled in
 #   icons/), otherwise a literal meta_icon value (fa://, https://, /static/...).
-# Sections sort A to Z in authentik; the custom CSS below orders them Media, Downloads (Beefy, then FastPi), Account, Utilities, Homelab, Testing.
+# Sections sort A to Z in authentik; the custom CSS below orders them Media (TV, Audiobooks, Music, General), Downloads (Beefy, then FastPi), Utilities (Services, Documentation), Account, Homelab, Testing.
+# Subsections are written "Parent · Child" (authentik has no nesting); the section id is kebab-case of the name ("Media · TV" = media-tv).
 BEEFY = "\nwakes Beefy · ~55 s"
 TOWER = "\nwakes Tower · ~110 s"
 APPS = {
-    "jellyfin":          ("Media", "Film & series streaming" + BEEFY, None),
-    "requests":          ("Media", "Request films & series" + BEEFY, None),
-    "tracker":           ("Media", "Ratings & watchlists" + BEEFY, None),
-    "report":            ("Media", "Report a broken film" + BEEFY, None),
-    "audiobookshelf":    ("Media", "Audiobook streaming", None),
-    "music":             ("Media", "Music streaming", "fa://fa-music"),
+    "jellyfin":          ("Media · TV", "Film & series streaming" + BEEFY, None),
+    "requests":          ("Media · TV", "Request films & series" + BEEFY, None),
+    "tracker":           ("Media · General", "Ratings & watchlists" + BEEFY, None),
+    "report":            ("Media · TV", "Report a broken film" + BEEFY, None),
+    "audiobookshelf":    ("Media · Audiobooks", "Audiobook streaming", None),
+    "music":             ("Media · Music", "Music streaming", "fa://fa-music"),
     "jellyfin-beta":     ("Testing", "Beta channel of Jellyfin: try things before prod", None),
-    "books":             ("Media", "Request audiobooks", "fa://fa-headphones"),
-    "activity":          ("Media", "Who is watching & downloading", "fa://fa-signal"),
-    "tech-radar":        ("Utilities", "My tech stack", "fa://fa-layer-group"),
-    "nextcloud":         ("Utilities", "Files & calendar" + TOWER, None),
+    "books":             ("Media · Audiobooks", "Request audiobooks", "fa://fa-headphones"),
+    "activity":          ("Media · General", "Who is watching & downloading", "fa://fa-signal"),
+    "tech-radar":        ("Utilities · Documentation", "My tech stack", "fa://fa-layer-group"),
+    "nextcloud":         ("Utilities · Services", "Files & calendar" + TOWER, None),
     "radarr":            ("Downloads · Beefy", "Film downloads" + BEEFY, None),
     "sonarr":            ("Downloads · Beefy", "Series downloads" + BEEFY, None),
     "prowlarr":          ("Downloads · Beefy", "Indexer manager" + BEEFY, None),
@@ -57,11 +58,13 @@ APPS = {
     "home-assistant":    ("Homelab", "Smart home", None),
     "cup":               ("Homelab", "Container updates", None),
     "claude-mockups":    ("Testing", "UI mockups", "fa://fa-palette"),
-    "server-specs":      ("Homelab", "Our machines & hardware", "fa://fa-server"),
+    "server-specs":      ("Utilities · Documentation", "Our machines & hardware", "fa://fa-server"),
     "dt":                ("Homelab", "CVE overview" + BEEFY, None),
-    "notes":             ("Utilities", "Private research notes", "fa://fa-sticky-note"),
-    "ai":                ("Utilities", "AI chat, local model", "fa://fa-robot"),
-    "wg-chores":         ("Utilities", "Shared household chores", None),
+    "notes":             ("Utilities · Documentation", "Private research notes", "fa://fa-sticky-note"),
+    "ai":                ("Utilities · Services", "AI chat, local model", "fa://fa-robot"),
+    "wg-chores":         ("Utilities · Services", "Shared household chores", None),
+    "due-dates":         ("Media · General", "Renewal dates & MAM points", "fa://fa-calendar-alt"),
+    "navod":             ("Utilities · Documentation", "Step-by-step guides", "fa://fa-book-open"),
     "avatar-picker":     ("Account", "Your profile picture", None),
     "wiki":              ("Account", "How to use everything", "fa://fa-book"),
     "wiki-admin":        ("Account", "Admin guide", "fa://fa-user-shield"),
@@ -211,11 +214,17 @@ CUSTOM_CSS = """\
 }
 
 /* Section order, grid and list (sections otherwise sort A-Z):
-   Media, Downloads · Beefy, Downloads · FastPi, Account, Homelab (infrastructure admin tools), Testing (betas, mockups) last.
+   Media · TV/Audiobooks/Music/General, Downloads · Beefy, Downloads · FastPi, Utilities · Services/Documentation, Account, Homelab (infrastructure admin tools), Testing (betas, mockups) last.
    The list container is display:block in authentik, so make it a flex column for order. */
 [part="app-list"][data-view-mode="list"][data-anchor-strategy] { display: flex; flex-direction: column; }
-[part="app-list"] [data-group-id="media"] { order: -2; }
+[part="app-list"] [data-group-id="media-tv"] { order: -6; }
+[part="app-list"] [data-group-id="media-audiobooks"] { order: -5; }
+[part="app-list"] [data-group-id="media-music"] { order: -4; }
+[part="app-list"] [data-group-id="media-general"] { order: -3; }
 [part="app-list"] [data-group-id^="downloads"] { order: -1; }
+[part="app-list"] [data-group-id="utilities-services"] { order: 1; }
+[part="app-list"] [data-group-id="utilities-documentation"] { order: 2; }
+[part="app-list"] [data-group-id="account"] { order: 3; }
 [part="app-list"] [data-group-id="homelab"] { order: 99; }
 [part="app-list"] [data-group-id="testing"] { order: 100; }
 
