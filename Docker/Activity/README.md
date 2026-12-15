@@ -1,6 +1,6 @@
 # Activity
 
-Who is watching (Jellyfin, beefy), who is listening (Audiobookshelf, fastpi), what is downloading or waiting. Anonymous counts only: categories, no titles, no names.
+Who is watching (Jellyfin, beefy), who is listening (Audiobookshelf, fastpi), what is downloading or waiting. Categories and counts, no names. Titles only for `homelab-admins` (`X-authentik-groups`), live only: never stored, logged or in the metrics; users get no title field at all.
 
 - **URL:** https://activity.holy-grail.ch (Holy Grail SSO, groups `homelab-admins` and `homelab-users`; LAN/VPN now, internet after [Owner steps](#owner-steps))
 - **Polls only while someone looks:** nothing (no Waker, no gate, no ABS, no qBittorrent, no InfluxDB) while nobody has the page open; see [Polling](#polling).
@@ -45,6 +45,8 @@ The page fetches `/api/state` every 30 s only while its tab is visible (stops on
 | Headline | "2 watching (1 transcoding, 1 audio-only) · 1 paused · 2 listening · 4 downloading", or "All quiet": watching = playing Jellyfin streams that are not Music/Audiobook; transcoding = mode transcode, audio-only = transcode (audio); paused = paused Jellyfin streams; listening = Audiobookshelf sessions + playing Jellyfin Music/Audiobook (the same count as the Listening card); downloading = titles in state downloading + audiobook torrents downloading |
 | 📊 Resources card (top) | Task-Manager style, one row per figure: meter, value, sparkline of the watcher's last 15 min (beefy only). beefy: CPU (per-core bars, "busiest core 75 %"), RAM, Swap, GPU, Net "↓ 1.9 · ↑ 27 Mbit/s", then one row per pool disk "SSD 1 · 50 % (busy) · R 0.2 · W 1.5 MB/s" with its space "80 % used · 5.4 TB free to the 80 % limit" / "limit 80 % reached" (meter in the Seerr indexer bar's colours: green, yellow from the mover mark, orange, red at the limit; ticks at yellow and limit); a parked HDD: "💤 asleep". Each host in its own box with a bold header: "🖥️ beefy · last minute", "🍓 fastpi · last 10 s"; beefy asleep: header only, "🖥️ beefy · 💤 asleep — not woken for this". fastpi: CPU (per core), RAM, Swap, then one space row per disk (no limit set): "NVMe", "HDD red · downloads", "HDD black · library", each "53 % used · 225 GB free" |
 | Listening card | Audiobookshelf sessions plus the Jellyfin Music/Audiobook rows (these are not in Watching) |
+| Headroom (top of Watching) | "room for ~2+ more like the heaviest one now · direct plays: ↑ 12 of 48 Mbit/s", see [Headroom](#headroom); everyone sees it, only while beefy's streams are live |
+| Titles (admins) | bold before the category in Watching and Listening rows (`title`, `listening.titles`): film `Name`, series/anime `Series S01E03` (`Series` without numbers), music `Artist – Album`, Jellyfin audiobook `Album`, ABS `displayTitle`, other `Name`; rows of different titles are separate for admins and merged back into categories for users |
 | Watching / Downloads | one label per kind in both: Movie, Series (`Episode`), Anime, Audiobook, Music, Live TV, Other |
 | Watching rows | kind · quality, mode; transcodes add "configured encoder: QSV/software" (Jellyfin's HardwareAccelerationType is the server's encoder setting; a transcode that fell back to software still shows QSV), then four marks "4K ✅ HDR ❌ Subtitles ❌ Audio ✅": ❌ red = this part forces the transcode, ✅ = the part is there and plays as it is, "–" grey = the stream has no such part; hover or tap a mark: what it means and "… at once: up to N (measured 8 Nov)" ("at least N" when every step was fast enough, "Limit not measured yet" before the first measurement); next to them "limit N at once (HDR)" = the lowest measured limit among the red marks (none when nothing is red), then the reasons without a mark as words ("container, bitrate limit, video codec, other"). Direct plays get no marks. Limits: [Transcode limits](#transcode-limits) |
 | Under Watching | "≈ 143 Mbit/s · 4 LAN, 3 remote · 4 people on 7 streams" (`watching_summary`, over all Jellyfin streams incl. music/audiobooks; below 1 Mbit/s in kbit/s) |
@@ -69,13 +71,25 @@ The page fetches `/api/state` every 30 s only while its tab is visible (stops on
 | `activity-gate` | GET `/activity/gate/*` (the gate allow-lists the contract) | gate 192.168.1.102:8095 | beefy admits fastpi 192.168.1.2 (NAT source) |
 | `activity-qbit` | GET `/activity/qbit/api/v2/torrents/info?category=abr`: every `category` value exactly `abr`, the other torrents/info parameters (filter, tag, sort, reverse, limit, offset, hashes, private, includeTrackers, include_trackers, includeFiles) refused | qBittorrent 10.24.25.2:8080 | gluetun admits Traefik 10.24.25.3; qBittorrent skips its login for it |
 
-All three: `ipAllowList` 172.24.255.10 (activity, pinned) only; everyone else 403 (`activity.internal-only`); no access-log lines (`observability.accessLogs: false`, ~850 lines/h of disk log while the page is viewed). Traefik cannot match the raw query string, so `category=abr&category=abr` still passes (harmless); an unknown parameter is ignored by qBittorrent. Route test in a real Traefik: `bash tests/traefik/run.sh` (`activity.qbit-rule` checks the rule text).
+| `activity-prom` | GET `/activity/prom/api/v1/query` with exactly one `query` (`rust/src/usual.rs` `QUERY`: every other value refused by a generated "any other string" regex, `time`/`timeout`/`limit`/`stats`/`lookback_delta` refused) | Prometheus 192.168.128.3:9090 (`traefik_metrics`) | Prometheus has no login: only this query |
+
+All of them: `ipAllowList` 172.24.255.10 (activity, pinned) only; everyone else 403 (`activity.internal-only`); no access-log lines (`observability.accessLogs: false`, ~850 lines/h of disk log while the page is viewed). Traefik cannot match the raw query string, so `category=abr&category=abr` still passes (harmless); an unknown parameter is ignored by qBittorrent. Route test in a real Traefik: `bash tests/traefik/run.sh` (`activity.qbit-rule` checks the rule text).
 
 `activity-gate` has no `healthCheck` (Traefik would poll beefy regardless of the Waker) and `serversTransport` `activity-gate-no-idle` (`idleConnTimeout: 1s`, `responseHeaderTimeout: 5s`), so Traefik holds no idle connection to beefy even if the gate's `keepalive_timeout 0` went away, and gives up on an unanswered request after 5 s (`activity.gate-transport`). The service's own client closes its connection at its 3 s timeout.
 
 Audiobook downloads: the Audiobook-Requests importer has no download counts, so qBittorrent is read directly, through the route, limited to the one read. Audiobook requests: the importer's `GET /counts` (numbers only), through the `activity-abr` route, which allows only that path.
 
 Answers are parsed into typed fields and grouped at once; raw answers, titles and names are never stored, logged or served. Log lines name only the path and the error (`HTTP 503`, `timed out`).
+
+## Headroom
+
+| Part | Rule (`rust/src/state.rs` `headroom`) |
+|---|---|
+| N | each running (not paused) transcode with limit L takes 1/L of the GPU; N = floor((1 − Σ 1/L) × the lowest running L), never below 0; one HDR + one subtitles transcode (limits 4, 9) → 2 |
+| L of a transcode | its lowest red mark's measured limit ([Transcode limits](#transcode-limits)); no red mark: the 4K limit for a 4K picture, else the subtitles limit; audio only "24 or more" counts as 24 and N shows as "N+" |
+| nothing transcoding | N = the limit of the most common kind over the last 30 days in Prometheus (audio only left out): `rust/src/usual.rs`, asked at most hourly and only from a poll (someone viewing), through `activity-prom`; failed: the subtitles limit, no kind named |
+| X | bitrate of every remote stream not paused, transcodes included (`watching_summary.remote_kbps`, same bitrate rule as the summary); LAN and VPN streams do not count |
+| Y | fastpi's internet upload measured weekly (`UPLOAD_FILE` = `/speedtest/fastpi_upload.prom`, folder `/var/lib/fastpi-speedtest` mounted read-only); ⏸️ the speedtest timer is not built yet (Ookla CLI install not looked up), so the line says "upload not measured yet" |
 
 ## Staleness rule
 
