@@ -7,7 +7,7 @@ A film or episode won't play, has broken picture or sound, or is the wrong one? 
 ## Baby steps
 1. Open `https://report.holy-grail.ch`.
 2. Search the title, or pick it from the list below the search (**Films** | **Series**, sort A–Z, release year, recently added or **recently watched by you**).
-3. Series: pick the season and the episode.
+3. Series: pick the season, then tap **one or more episodes** (or **Select all**) — several wrong episodes go into one report.
 4. Pick **what is wrong**. Add a note if you like (needed for **Other**).
 5. Send. The status page updates by itself.
 
@@ -28,5 +28,5 @@ A film or episode won't play, has broken picture or sound, or is the wrong one? 
 - Nothing found? The report stays open and the admin has a look.
 
 ## Limits
-- **2 reports per day.**
-- **1 open report per film or episode.** Someone was faster? You see their report's status instead.
+- **5 reports per day.** A report with several episodes counts as one.
+- **1 open report per film or episode.** Someone was faster? You see their report's status instead; in a report with several episodes, those are skipped and the page says how many.

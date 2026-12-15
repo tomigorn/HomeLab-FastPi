@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 15 December 2026
+
+**Report several episodes at once, 5 reports a day.** On `report.holy-grail.ch`, tick every wrong episode of a season (or **Select all**) and send them as one report: it counts as one of your now **5 reports per day**. Episodes someone already reported are skipped. [Report a problem](apps/report.md)
+
+**Wrong episodes caught before they arrive.** The server now refuses downloads that are numbered for another season scheme (an episode that hasn't aired yet, a Blu-ray of a season that is still airing). Black Clover season 2 is being replaced with the right episodes. [Report a problem](apps/report.md)
+
 ## 14 December 2026
 
 **Login without Cloudflare, from every country.** The Holy Grail login (`sso.holy-grail.ch`) now connects straight to our home, with its own attack filter. It works worldwide; only a sign-in from too far away from your last one to be a real trip is blocked (then use the VPN or ask the admin). The AI chat uses the normal login again, one address for your password manager. [Help](help.md#account-and-login)
