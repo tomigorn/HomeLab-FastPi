@@ -263,23 +263,6 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter-wan:9115
 
-  - job_name: "blackbox-wan-lan-locked"
-    scrape_interval: 60s
-    scrape_timeout: 20s
-    metrics_path: /probe
-    params:
-      module: [http_forbidden_origin]
-    static_configs:
-      - targets:
-          - https://stonks.holy-grail.ch/
-    relabel_configs:
-      - source_labels: [__address__]
-        target_label: __param_target
-      - source_labels: [__param_target]
-        target_label: instance
-      - target_label: __address__
-        replacement: blackbox-exporter-wan:9115
-
   # ---------------------------------------------------------------------------
   # beefy power state: up = sshd answers.
   #

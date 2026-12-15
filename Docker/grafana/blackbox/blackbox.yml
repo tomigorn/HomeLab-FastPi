@@ -157,19 +157,6 @@ modules:
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
 
-  # Cloudflare path of LAN-locked routes: the 403 must be Traefik's ipAllowList answer (body exactly "Forbidden"), not a Cloudflare block page.
-  http_forbidden_origin:
-    prober: http
-    timeout: 15s
-    http:
-      method: GET
-      valid_status_codes: [403]
-      follow_redirects: false
-      fail_if_body_not_matches_regexp:
-        - '^Forbidden$'
-      preferred_ip_protocol: ip4
-      ip_protocol_fallback: false
-
   tcp_connect:
     prober: tcp
     timeout: 5s
