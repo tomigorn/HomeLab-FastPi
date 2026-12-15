@@ -4,7 +4,7 @@
 |---|---|
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
-| Activity: titles for admins + headroom line (transcodes left, upload left) ([spec](specs/activity-titles-headroom.md)) | 🔨 live 2026-12-15 (titles, headroom, X, Prometheus route); ⏸️ upload measurement (Y): Ookla CLI install not looked up yet |
+| Activity: titles for admins + headroom line (transcodes left, upload left) ([spec](specs/activity-titles-headroom.md)) | ✅ done 2026-12-15 (upload measured weekly, `Server/11-Speedtest/`) |
 | ai-server: Traefik route `ai.holy-grail.ch` for Open WebUI ([spec in HomeLab-AI-Server](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/specs/ai-stack.md)) | ✅ live 2026-12-14 (LAN guard rule for Traefik → ai-server :3000) |
 | Home-Assistant: ai-server plug in totals, uptime, dashboard (wall power per AI activity) | ✅ 2026-12-14 |
 | AI-Server-Waker on :9003: 30 min idle off, web wake, HA plug-cycle fallback (`switch.ai_socket`) ([spec](specs/ai-server-waker.md)) | 🔨 waker 1.0.0 live, idle watcher in dry-run, HA cycle + alerts ready (2026-12-14); next: gate on the route (needs the firewall yes, Open questions), real cold wake after the benchmarks |

@@ -89,7 +89,7 @@ Answers are parsed into typed fields and grouped at once; raw answers, titles an
 | L of a transcode | its lowest red mark's measured limit ([Transcode limits](#transcode-limits)); no red mark: the 4K limit for a 4K picture, else the subtitles limit; audio only "24 or more" counts as 24 and N shows as "N+" |
 | nothing transcoding | N = the limit of the most common kind over the last 30 days in Prometheus (audio only left out): `rust/src/usual.rs`, asked at most hourly and only from a poll (someone viewing), through `activity-prom`; failed: the subtitles limit, no kind named |
 | X | bitrate of every remote stream not paused, transcodes included (`watching_summary.remote_kbps`, same bitrate rule as the summary); LAN and VPN streams do not count |
-| Y | fastpi's internet upload measured weekly (`UPLOAD_FILE` = `/speedtest/fastpi_upload.prom`, folder `/var/lib/fastpi-speedtest` mounted read-only); ⏸️ the speedtest timer is not built yet (Ookla CLI install not looked up), so the line says "upload not measured yet" |
+| Y | fastpi's internet upload measured weekly (`UPLOAD_FILE` = `/speedtest/fastpi_upload.prom`, folder `/var/lib/fastpi-speedtest` mounted read-only), written by `../../Server/11-Speedtest/` (Ookla CLI, weekly while beefy sleeps); no result yet: "upload not measured yet" |
 
 ## Staleness rule
 
