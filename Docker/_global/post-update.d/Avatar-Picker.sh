@@ -10,7 +10,7 @@ if want avatar-picker; then
   check avatar.thumbs '^([1-9][0-9]*)/\1 thumbs, private immutable, gzip$' "$($AP check thumbs 2>&1 | tail -1)"
   check avatar.secret-required '^403$' "$($AP check secret-required 2>&1 | tail -1)"
   check avatar.queue '^ok$' "$($AP check queue 2>&1 | tail -1)"
-  check avatar.img-routes '^200 403 200$' "$(read -r pk un < <($AP check picked 2>&1); pub=$(dig +short sso.holy-grail.ch @1.1.1.1 | head -1); for t in "$pub $pk" "$pub $un" "192.168.1.2 $un"; do set -- $t; curl -s -m 10 -o /dev/null -w '%{http_code}\n' --resolve sso.holy-grail.ch:443:$1 "https://sso.holy-grail.ch/avatar-img/img/$2.png"; done | xargs)"
+  check avatar.img-routes '^200 403 200$' "$(read -r pk un < <($AP check picked 2>&1); pub=$(dig +short sso.holy-grail.ch @1.1.1.1 | tail -1); for t in "$pub $pk" "$pub $un" "192.168.1.2 $un"; do set -- $t; curl -s -m 10 -o /dev/null -w '%{http_code}\n' --resolve sso.holy-grail.ch:443:$1 "https://sso.holy-grail.ch/avatar-img/img/$2.png"; done | xargs)"
 fi
 check avatar.sync-units '^active enabled (success|)$' "$(echo "$(systemctl is-active avatar-sync.path) $(systemctl is-enabled avatar-sync.service) $(systemctl show avatar-sync.service -p Result --value)")"
 check avatar.retry-timer '^(in sync inactive|pending [0-9]+ active)$' "$(echo "$(python3 "$APD/scripts/avatar-sync.py" --status 2>&1 | tail -1) $(systemctl is-active avatar-sync.timer)")"
