@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prove the lockout actually engages: drive 5 failed-login reputation hits for a
 # TEST IP (203.0.113.66, a reserved documentation range — never a real client),
-# confirm that IP is then DENIED on every flow the policy is bound to (the normal login and the AI chat's ai-authentication + ai-authorization) while a different IP still PASSES,
+# confirm that IP is then DENIED on every flow the policy is bound to (the normal login and the AI chat's ai-authentication; not ai-authorization since 2026-12-16) while a different IP still PASSES,
 # then delete the test reputation rows. No real account is touched.
 set -euo pipefail
 cd /home/pi/Projects/Docker/Authentik
