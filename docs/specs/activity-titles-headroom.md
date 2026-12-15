@@ -1,6 +1,6 @@
 # Activity: titles for admins, headroom line
 
-Status: 🔨 live 2026-12-15 except item 8 (⏸️ the Ookla CLI install could not be looked up: the official page loads by script)
+Status: ✅ done 2026-12-15
 
 ## Goal
 Admins see what is playing (titles on Watching and Listening). Users keep the category labels. A line at the top of Watching shows how many more transcodes beefy can take and how much internet upload direct plays have left.
@@ -29,7 +29,7 @@ Admins see what is playing (titles on Watching and Listening). Users keep the ca
    - Tests cover every case, including mixed kinds (HDR + subtitles → 2).
 6. ✅ **Prometheus read:** the service asks Prometheus for that 30-day count at most once an hour, only while someone is viewing, through one new internal route that allows exactly one query path. If it fails, the subtitles limit is used and the line says nothing extra. Verify: the route test in a real Traefik (`tests/traefik/run.sh`) and `docker logs traefik` clean.
 7. ✅ **X:** the bitrate of all remote streams (transcodes included, with the same bitrate rule as `watching_summary`). LAN streams don't count. Verify: a test, and the real page during a remote test play.
-8. ⏸️ **Y measured:** Ookla's official `speedtest` CLI on fastpi, weekly at night, only while beefy is asleep (nobody can be watching then; it never wakes beefy). It is skipped and tried the next night otherwise. The result goes to a small file mounted read-only into the service, the same pattern as `/limits`. No result yet: "↑ X Mbit/s · upload not measured yet". Verify: one real run, the file's content, and the page showing Y.
+8. ✅ **Y measured:** Ookla's official `speedtest` CLI on fastpi, weekly at night, only while beefy is asleep (nobody can be watching then; it never wakes beefy). It is skipped and tried the next night otherwise. The result goes to a small file mounted read-only into the service, the same pattern as `/limits`. No result yet: "↑ X Mbit/s · upload not measured yet". Verify: one real run, the file's content, and the page showing Y.
 9. ✅ **Docs:** Activity README (line 3 rule: titles for admins, live only; the Page table; a new "Headroom" section; the speedtest timer), and the roadmap. Smoke test green.
 10. ✅ **Final check:** `verifier` with real test transcodes (`test-transcodes.py start` on beefy). Screenshots of Watching as admin (titles + headroom line) and as a user (no titles, headroom line), desktop and 390 px wide.
 
@@ -44,7 +44,7 @@ Admins see what is playing (titles on Watching and Listening). Users keep the ca
 - Real canary plays (HDR + subtitles, audio only): admin API shows "1917" and "Bob Trevino Likes It"; user and no header no `title` field; titles not in `docker logs` or `/metrics`.
 - Headroom live: "~2+" during the plays, "~9" (usual kind subtitles from Prometheus) without; X = 0 (canary plays are LAN; a remote play not tested).
 - Verifier as a normal user (canary in homelab-users): rows without titles, headroom line first, 390 px fits; screenshots `~/.cache/claude-work/activity-titles/shots/user-{1280,390}.png`.
-- Item 8 open: Ookla's official install page could not be read (script-loaded); the line says "upload not measured yet".
+- Item 8: Ookla CLI 1.3.0 (official arm64 download, read from the page in headless Chromium), `Server/11-Speedtest/` (12 tests), timer 04:55; one run by hand: 786 190 kbit/s, Activity shows it.
 
 ## Decisions
 - 2026-12-04 (owner, all ⭐): titles only for `homelab-admins`, live only, never stored or logged. Titles on Watching and Listening, not on Downloads. Headroom line at the top of Watching, using the lowest limit among the running transcodes, or the most common kind's limit when none is running, plus "direct plays: ↑ X of Y Mbit/s" with Y measured.
