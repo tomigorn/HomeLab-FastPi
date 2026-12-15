@@ -75,8 +75,9 @@ elif MODE == "apply":
     FlowStageBinding.objects.filter(target=authz).exclude(order=10).delete()
 
     lockout = ReputationPolicy.objects.get(name="homelab-brute-force-lockout")
-    for f in (authn, authz):
-        PolicyBinding.objects.update_or_create(policy=lockout, target=f, defaults={"negate": True, "enabled": True, "order": 10})
+    PolicyBinding.objects.update_or_create(policy=lockout, target=authn, defaults={"negate": True, "enabled": True, "order": 10})
+    # not on authz: the user is known there, so the score sums the username over all IPs and each code re-check costs a point with no login to give it back (README "Lockout note", 2026-12-16)
+    PolicyBinding.objects.filter(policy=lockout, target=authz).delete()
 
     proxy, oidc = providers()
     proxy.authentication_flow, proxy.authorization_flow, proxy.access_token_validity = authn, authz, TTL
