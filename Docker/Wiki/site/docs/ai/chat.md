@@ -79,7 +79,7 @@ At the top of every chat a small pill shows if the AI is free. Click it for deta
 | 🔄 switching model | the AI loads another model (some seconds) |
 | ⚪ status unavailable | only the status is missing: the chat works as usual |
 
-The details show a **rough** wait, which model is loaded, and how busy the machine is (graphics card, processor, memory). The memory bar has three parts: **programs**, **model data** (the AI models kept in RAM so they answer and switch fast; freed automatically if needed) and **free**. On a phone the pill is small (e.g. `🟢 free`, right below the top bar) and the details open as a sheet from the bottom: close it with the × or by tapping outside. Everyone sees the same: counts only, never who asks or what.
+The details show a **rough** wait, which model is loaded, and how busy the machine is (graphics card, processor, memory). The memory bar has three parts: **programs**, **model data** (the AI models kept in RAM so they answer and switch fast; freed automatically if needed) and **free**. The processor bar counts the physical cores (`CPU 20 cores`, 100 % = all of them busy; the AI uses one thread per core). A low graphics card load while its memory is full is normal: the card waits for model parts that live in RAM. On a phone the pill is small (e.g. `🟢 free`, inside the top bar next to the chat title) and the details open as a sheet from the bottom: close it with the × or by tapping outside. Everyone sees the same: counts only, never who asks or what.
 
 ## Speed line
 
