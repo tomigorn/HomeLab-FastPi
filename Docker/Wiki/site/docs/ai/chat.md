@@ -67,6 +67,20 @@ Files you attach to a chat are deleted together with the chat (within 2 minutes)
 
 Before answering, the model thinks. The thinking sits in a folded **Thought** block above the answer: open it to see how it got there. Short questions still think for a few seconds; that's normal.
 
+## Is the AI busy?
+
+At the top of every chat a small pill shows if the AI is free. Click it for details.
+
+| Pill | Means |
+|---|---|
+| 🟢 free | your message starts at once |
+| 🟡 busy: 1 running, 1 waiting | others are using it: your message waits its turn |
+| 🔴 benchmark running | a speed test runs: answers can take minutes |
+| 🔄 switching model | the AI loads another model (some seconds) |
+| ⚪ status unavailable | only the status is missing: the chat works as usual |
+
+The details show a **rough** wait, which model is loaded, and how busy the machine is (graphics card, processor, memory). Everyone sees the same: counts only, never who asks or what.
+
 ## Speed line
 
 Under each answer a small line shows how fast it was:
