@@ -11,6 +11,8 @@ mod influx;
 mod limits;
 mod local;
 mod state;
+mod upload;
+mod usual;
 mod waker;
 
 use std::collections::HashSet;
@@ -107,6 +109,15 @@ impl App {
         let last = streams.as_ref().map(|s| s.at).max(downloads.as_ref().map(|d| d.at));
         let age = last.map(|at| (t - at).max(0));
         (state::view(t, streams.as_ref(), downloads.as_ref(), waker, &local, polled), age, self.demand.active())
+    }
+
+    /// beefy's titles live only as long as the poll that brought them (README "Titles"); the ABS ones are replaced every poll.
+    fn forget_titles(&self) {
+        if let Ok(mut slot) = self.streams.lock() {
+            for w in slot.iter_mut().flat_map(|s| s.streams.iter_mut()) {
+                w.title = None;
+            }
+        }
     }
 
     fn poller_ok(&self) -> bool {
@@ -263,7 +274,10 @@ async fn poll_beefy_side(app: &App, waker: Option<&BaseUrl>, gate: Option<&BaseU
             _ => None,
         };
     }
-    let Some(gate) = gate.filter(|_| w == WakerState::Up) else { return (false, false) };
+    let Some(gate) = gate.filter(|_| w == WakerState::Up) else {
+        app.forget_titles();
+        return (false, false);
+    };
     // single-flight: the poll loop is the only user, so the cache is taken out and put back
     let mut cache = app.cache.lock().map(|mut c| std::mem::take(&mut *c)).unwrap_or_default();
     let p = poll_beefy(gate, &mut cache, &app.tunnel).await;
@@ -271,10 +285,13 @@ async fn poll_beefy_side(app: &App, waker: Option<&BaseUrl>, gate: Option<&BaseU
         *c = cache;
     }
     let failed = (p.streams.is_err(), p.downloads.is_err());
-    if let Ok(s) = p.streams {
-        if let Ok(mut slot) = app.streams.lock() {
-            *slot = Some(s);
+    match p.streams {
+        Ok(s) => {
+            if let Ok(mut slot) = app.streams.lock() {
+                *slot = Some(s);
+            }
         }
+        Err(()) => app.forget_titles(),
     }
     if let Ok(d) = p.downloads {
         app.store_downloads(d);
@@ -368,7 +385,9 @@ async fn serve(listener: TcpListener, app: Arc<App>) {
                             app.demand.wait(target, FIRST_VIEW_WAIT).await;
                         }
                     }
-                    let r = api::route_health(&method, &path, peer.ip(), &app.access, app.poller_ok(), || app.view());
+                    // set by Traefik's forward auth (it drops a client's own copy); only Traefik is in PAGE_ALLOW
+                    let role = api::role(req.headers().get("x-authentik-groups").and_then(|v| v.to_str().ok()));
+                    let r = api::route_health(&method, &path, peer.ip(), &app.access, app.poller_ok(), role, || app.view());
                     Ok::<_, Infallible>(respond(r, method == "HEAD"))
                 }
             });
@@ -460,7 +479,9 @@ fn main() {
         tunnel,
     });
     let limits = Some(env_or("LIMITS_FILE", "/limits/beefy_transcode_limits.prom")).filter(|p| p != "off").map(PathBuf::from);
-    let src = local::Sources::new(abs, qbit, requests, influx).with_limits(limits);
+    let prom = url("PROM_URL", "http://traefik:8080/activity/prom");
+    let upload = Some(env_or("UPLOAD_FILE", "/speedtest/fastpi_upload.prom")).filter(|p| p != "off").map(PathBuf::from);
+    let src = local::Sources::new(abs, qbit, requests, influx).with_limits(limits).with_prom(prom).with_upload(upload);
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap_or_else(|e| fail(&format!("runtime: {e}")));
     rt.block_on(async move {
         let listener = TcpListener::bind((bind.as_str(), port)).await.unwrap_or_else(|e| fail(&format!("bind {bind}:{port}: {e}")));

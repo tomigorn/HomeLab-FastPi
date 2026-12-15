@@ -225,6 +225,13 @@ pub struct Session {
 struct Item {
     #[serde(rename = "Type")]
     kind: Option<String>,
+    /// name, numbers, album and artists: only for the title (admins only, live only)
+    name: Option<String>,
+    parent_index_number: Option<u32>,
+    index_number: Option<u32>,
+    album: Option<String>,
+    album_artist: Option<String>,
+    artists: Option<Vec<String>>,
     series_name: Option<String>,
     path: Option<String>,
     media_streams: Option<Vec<MediaStream>>,
@@ -377,8 +384,10 @@ pub fn summary(sessions: &[Session], tunnel: &crate::api::Allow) -> WatchSummary
     let mut out = WatchSummary::default();
     let mut people: HashSet<&str> = HashSet::new();
     let mut bits: Option<u64> = None;
+    let mut remote_bits: Option<u64> = None;
     for (s, item) in sessions.iter().filter_map(|s| s.now_playing_item.as_ref().map(|i| (s, i))) {
-        match s.remote_end_point.as_deref().and_then(|a| location(a, tunnel)) {
+        let place = s.remote_end_point.as_deref().and_then(|a| location(a, tunnel));
+        match place {
             Some(true) => out.lan += 1,
             Some(false) => out.remote += 1,
             None => {}
@@ -389,10 +398,14 @@ pub fn summary(sessions: &[Session], tunnel: &crate::api::Allow) -> WatchSummary
         let paused = s.play_state.as_ref().and_then(|p| p.is_paused).unwrap_or(false);
         if let Some(b) = bitrate(s, item).filter(|_| !paused) {
             bits = Some(bits.unwrap_or(0) + b);
+            if place == Some(false) {
+                remote_bits = Some(remote_bits.unwrap_or(0) + b);
+            }
         }
     }
     out.people = people.len() as u32;
     out.bitrate_kbps = bits.map(|b| b / 1000);
+    out.remote_kbps = remote_bits.map(|b| b / 1000);
     out
 }
 
@@ -474,6 +487,28 @@ fn is_hdr(range: Option<&str>, range_type: Option<&str>) -> bool {
     t.starts_with("HDR") || t.starts_with("DOVI") || t == "HLG" || range.unwrap_or("").eq_ignore_ascii_case("HDR")
 }
 
+/// README "Titles": Movie and others `Name`, series `Series S01E03`, music `Artist – Album`, Jellyfin audiobooks `Album`.
+fn title(kind: Kind, item: &Item) -> Option<String> {
+    let text = |s: &Option<String>| s.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
+    let name = text(&item.name);
+    match kind {
+        Kind::Episode | Kind::Anime => match (text(&item.series_name), item.parent_index_number, item.index_number) {
+            (Some(series), Some(s), Some(e)) => Some(format!("{series} S{s:02}E{e:02}")),
+            (Some(series), _, _) => Some(series),
+            (None, _, _) => name,
+        },
+        Kind::Music => {
+            let artist = text(&item.album_artist).or_else(|| item.artists.iter().flatten().find_map(|a| text(&Some(a.clone()))));
+            match (artist, text(&item.album).or(name)) {
+                (Some(a), Some(b)) => Some(format!("{a} – {b}")),
+                (a, b) => b.or(a),
+            }
+        }
+        Kind::Audiobook => text(&item.album).or(name),
+        Kind::Movie | Kind::LiveTv | Kind::Other => name,
+    }
+}
+
 fn stream_of(s: &Session, anime: &SeriesIndex) -> Option<Stream> {
     let item = s.now_playing_item.as_ref()?;
     let video = item.media_streams.as_deref().unwrap_or_default().iter().find(|m| m.kind.as_deref() == Some("Video"));
@@ -507,17 +542,18 @@ fn stream_of(s: &Session, anime: &SeriesIndex) -> Option<Stream> {
         reasons: t.map(reasons).unwrap_or_default(),
         marks: t.map(|t| marks(s, item, t, quality)).unwrap_or_default(),
         limit: None,
+        title: title(kind, item),
     })
 }
 
-/// Playing sessions grouped by kind × quality × mode × paused; sessions without a playing item are not streams.
+/// Playing sessions grouped by kind × quality × mode × paused (and title: `View::for_user` merges the titles away again); sessions without a playing item are not streams.
 pub fn streams(sessions: &[Session], anime: &SeriesIndex) -> Vec<Stream> {
-    type G = (Kind, Option<Quality>, Mode, bool, Option<Accel>, Vec<Reason>, Vec<Mark>);
+    type G = (Kind, Option<Quality>, Mode, bool, Option<Accel>, Vec<Reason>, Vec<Mark>, Option<String>);
     let mut groups: BTreeMap<G, u32> = BTreeMap::new();
     for s in sessions.iter().filter_map(|s| stream_of(s, anime)) {
-        *groups.entry((s.kind, s.quality, s.mode, s.paused, s.accel, s.reasons, s.marks)).or_default() += 1;
+        *groups.entry((s.kind, s.quality, s.mode, s.paused, s.accel, s.reasons, s.marks, s.title)).or_default() += 1;
     }
-    groups.into_iter().map(|((kind, quality, mode, paused, accel, reasons, marks), n)| Stream { kind, quality, mode, paused, n, accel, reasons, marks, limit: None }).collect()
+    groups.into_iter().map(|((kind, quality, mode, paused, accel, reasons, marks, title), n)| Stream { kind, quality, mode, paused, n, accel, reasons, marks, limit: None, title }).collect()
 }
 
 /// One row per playing session: its category, its bitrate, and its ffmpeg's CPU/GPU when the watcher measured one for exactly this session's file.
@@ -903,11 +939,17 @@ mod tests {
         SeriesIndex::build(&series(), 1000, &Queue::default(), &RequestState::default())
     }
     fn one(json: &str) -> Vec<Stream> {
+        untitled(titled(json))
+    }
+    fn titled(json: &str) -> Vec<Stream> {
         let s: Session = serde_json::from_str(json).unwrap();
         streams(&[s], &index())
     }
     fn st(kind: Kind, quality: Option<Quality>, mode: Mode, paused: bool, n: u32) -> Stream {
-        Stream { kind, quality, mode, paused, n, accel: None, reasons: vec![], marks: vec![], limit: None }
+        Stream { kind, quality, mode, paused, n, accel: None, reasons: vec![], marks: vec![], limit: None, title: None }
+    }
+    fn untitled(v: Vec<Stream>) -> Vec<Stream> {
+        crate::state::View { watching: Some(v), ..crate::state::view(0, None, None, crate::state::WakerState::Down, &Default::default(), Default::default()) }.for_user().watching.unwrap()
     }
     fn tr(s: Stream, accel: Option<Accel>, reasons: &[Reason]) -> Stream {
         Stream { accel, reasons: reasons.to_vec(), ..s }
@@ -977,7 +1019,7 @@ mod tests {
 
     #[test]
     fn fixture_sessions_grouped() {
-        let got = streams(&sessions(), &index());
+        let got = untitled(streams(&sessions(), &index()));
         assert_eq!(
             got,
             vec![
@@ -991,6 +1033,32 @@ mod tests {
             ]
         );
         assert!(wants_series(&sessions()));
+    }
+
+    #[test]
+    fn titles_by_kind() {
+        let t = |item: &str| titled(&format!(r#"{{"NowPlayingItem":{item},"PlayState":{{"PlayMethod":"DirectPlay"}}}}"#))[0].title.clone();
+        assert_eq!(t(r#"{"Type":"Movie","Name":"Fixture Movie Alpha"}"#).as_deref(), Some("Fixture Movie Alpha"));
+        assert_eq!(t(r#"{"Type":"Episode","Name":"Pilot","SeriesName":"Fixture Show Beta","ParentIndexNumber":1,"IndexNumber":3}"#).as_deref(), Some("Fixture Show Beta S01E03"));
+        assert_eq!(t(r#"{"Type":"Episode","Name":"Ep","SeriesName":"Fixture Anime Gamma","ParentIndexNumber":12,"IndexNumber":104}"#).as_deref(), Some("Fixture Anime Gamma S12E104"), "anime: the same format");
+        assert_eq!(t(r#"{"Type":"Episode","Name":"Pilot","SeriesName":"Fixture Show Beta","IndexNumber":3}"#).as_deref(), Some("Fixture Show Beta"), "numbers missing: the series alone");
+        assert_eq!(t(r#"{"Type":"Episode","Name":"Pilot"}"#).as_deref(), Some("Pilot"), "no series name: the episode's name");
+        assert_eq!(t(r#"{"Type":"Audio","Name":"Fixture Song","Album":"Fixture Album","AlbumArtist":"Fixture Band","Artists":["Someone"]}"#).as_deref(), Some("Fixture Band – Fixture Album"));
+        assert_eq!(t(r#"{"Type":"Audio","Name":"Fixture Song","Album":"Fixture Album","Artists":["Fixture Singer","B"]}"#).as_deref(), Some("Fixture Singer – Fixture Album"), "no album artist: the first artist");
+        assert_eq!(t(r#"{"Type":"Audio","Name":"Fixture Song","Artists":["Fixture Singer"]}"#).as_deref(), Some("Fixture Singer – Fixture Song"), "no album: the song");
+        assert_eq!(t(r#"{"Type":"Audio","Name":"Fixture Song","Album":"Fixture Album"}"#).as_deref(), Some("Fixture Album"), "no artist: the album alone");
+        assert_eq!(t(r#"{"Type":"AudioBook","Name":"Chapter 1","Album":"Fixture Book"}"#).as_deref(), Some("Fixture Book"));
+        assert_eq!(t(r#"{"Type":"AudioBook","Name":"Chapter 1"}"#).as_deref(), Some("Chapter 1"), "no album: the name");
+        assert_eq!(t(r#"{"Type":"TvChannel","Name":"Fixture TV"}"#).as_deref(), Some("Fixture TV"));
+        assert_eq!(t(r#"{"Type":"MusicVideo","Name":"Fixture Clip"}"#).as_deref(), Some("Fixture Clip"));
+        assert_eq!(t(r#"{"Type":"Movie","Name":"  "}"#), None, "blank = no title");
+    }
+
+    #[test]
+    fn each_title_is_its_own_row() {
+        let got = streams(&sessions(), &index());
+        let movies: Vec<(Option<&str>, bool, u32)> = got.iter().filter(|s| s.kind == Kind::Movie && s.quality == Some(Quality::Uhd4kHdr)).map(|s| (s.title.as_deref(), s.paused, s.n)).collect();
+        assert_eq!(movies, vec![(Some("Fixture Movie Alpha"), false, 2), (Some("Fixture Movie Omega"), true, 1)], "the same title twice stays one row with n = 2");
     }
 
     #[test]
@@ -1064,8 +1132,10 @@ mod tests {
     #[test]
     fn bitrate_location_and_people_without_keeping_them() {
         let s = summary(&sessions(), &tunnel());
-        assert_eq!(s, WatchSummary { bitrate_kbps: Some(142_960), lan: 4, remote: 4, people: 5 }, "paused streams send nothing; direct = video + selected audio, transcode = its output bitrate; the tunnel peer is remote");
-        assert_eq!(summary(&[], &tunnel()), WatchSummary { bitrate_kbps: None, lan: 0, remote: 0, people: 0 });
+        assert_eq!(s, WatchSummary { bitrate_kbps: Some(142_960), lan: 4, remote: 4, people: 5, remote_kbps: Some(62_000) }, "paused streams send nothing; direct = video + selected audio, transcode = its output bitrate; the tunnel peer is remote");
+        assert_eq!(summary(&[], &tunnel()), WatchSummary { bitrate_kbps: None, lan: 0, remote: 0, people: 0, remote_kbps: None });
+        let home: Vec<Session> = serde_json::from_str(r#"[{"NowPlayingItem":{"Type":"Movie","MediaStreams":[{"Type":"Video","BitRate":9000000}]},"PlayState":{"PlayMethod":"DirectPlay"},"RemoteEndPoint":"192.168.1.50"}]"#).unwrap();
+        assert_eq!(summary(&home, &tunnel()).remote_kbps, None, "LAN streams do not count");
         let lan_only = summary(&sessions(), &crate::api::Allow::default());
         assert_eq!((lan_only.lan, lan_only.remote), (5, 3), "without TUNNEL_PEERS 172.24.0.1 is just a private address");
     }
@@ -1211,8 +1281,9 @@ mod tests {
     }
 
     #[test]
+    /// The users' rows and the stored downloads; admins' titles: api.rs `users_get_no_title_fields_admins_do`.
     fn snapshot_has_no_titles_or_users() {
-        let parts = (crate::state::StreamsPart { at: 1, streams: streams(&sessions(), &index()), series_unavailable: false, summary: Default::default(), resources: None, loads: vec![] }, crate::state::DownloadsPart { at: 1, list: all_downloads(), gaps: Default::default(), night_open: None });
+        let parts = (crate::state::StreamsPart { at: 1, streams: untitled(streams(&sessions(), &index())), series_unavailable: false, summary: Default::default(), resources: None, loads: vec![] }, crate::state::DownloadsPart { at: 1, list: all_downloads(), gaps: Default::default(), night_open: None });
         let out = (serde_json::to_string(&parts.0).unwrap() + &serde_json::to_string(&parts.1).unwrap()).to_lowercase();
         let out = out + &serde_json::to_string(&summary(&sessions(), &tunnel())).unwrap();
         for secret in ["fixture", "jane", "john", "max muster", "erika", "idle person", "pilot", "night1", "abc123", "phone", "5001", "9005", "/data", "u-", "tess", "tablet", "omega", "172.24", "203.0.113", "192.168", "10.8.0", "fe80", "ffff"] {

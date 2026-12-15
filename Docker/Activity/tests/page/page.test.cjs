@@ -531,3 +531,44 @@ test("a sleeping beefy has no live figures, fastpi still shows", async () => {
   assert.equal(await p.text("#resources [data-host=fastpi]"), "🍓 fastpi · ❔ figures unavailable");
   await p.ctx.close();
 });
+
+test("admins see the title in bold before the category; users see the rows unchanged", async () => {
+  const tc = { kind: "Episode", quality: "1080p SDR", mode: "transcode", paused: false, n: 1, accel: "QSV", reasons: ["subtitles"], marks: [{ part: "subtitles", state: "forces", limit: { n: 9, capped: false } }], limit: { n: 9, capped: false, part: "subtitles" } };
+  const admin = base({
+    watching: [{ ...tc, title: "Fixture Show S01E03" }, { kind: "Music", quality: null, mode: "direct play", paused: false, n: 1, title: "Fixture Band – Fixture Album" }],
+    listening: { sessions: 1, modes: ["direct play"], titles: ["Fixture Book"] },
+  });
+  let p = await open([admin]);
+  assert.equal(await p.page.locator("#watching td b.title").first().innerText(), "Fixture Show S01E03");
+  assert.match(await p.text("#watching tr"), /^▶️ Fixture Show S01E03 · Series · 1080p SDR transcode/);
+  assert.equal(await p.page.locator("#listening td b.title").innerText(), "Fixture Band – Fixture Album");
+  assert.match(await p.text("#listening"), /Listener 1 · Fixture Book · direct play/);
+  assert.equal(await p.page.locator("#listening ul.each b.title").first().innerText(), "Fixture Book");
+  await p.ctx.close();
+  p = await open([base({ watching: [tc], listening: { sessions: 1, modes: ["direct play"] } })]);
+  assert.equal(await p.page.locator("b.title").count(), 0);
+  assert.match(await p.text("#watching tr"), /^▶️ Series · 1080p SDR transcode/);
+  assert.match(await p.text("#listening"), /Listener 1 · direct play/);
+  await p.ctx.close();
+});
+
+test("the headroom line leads Watching: transcodes left and what remote plays send of the measured upload", async () => {
+  const tc = { kind: "Movie", quality: "4K HDR", mode: "transcode", paused: false, n: 1, accel: "QSV", reasons: ["HDR tone-mapping"], marks: [], limit: { n: 4, capped: false, part: "HDR" } };
+  const summary = { bitrate_kbps: 30000, lan: 1, remote: 1, people: 2, remote_kbps: 12400 };
+  let p = await open([base({ watching: [tc], watching_summary: summary, headroom: { n: 3, at_least: false, usual: null }, upload: { kbps: 48213, at: NOW - 86400 } })]);
+  assert.equal(await p.text("#watching > p.headroom"), "room for ~3 more like the heaviest one now · direct plays: ↑ 12 of 48 Mbit/s");
+  assert.equal(await p.page.locator("#watching > :first-child").getAttribute("class"), "note headroom", "at the top of the card");
+  await p.ctx.close();
+  p = await open([base({ watching: [{ ...tc, mode: "transcode (audio)", limit: { n: 24, capped: true, part: "audio" } }], watching_summary: { ...summary, remote_kbps: null }, headroom: { n: 23, at_least: true, usual: null } })]);
+  assert.equal(await p.text("#watching > p.headroom"), "room for ~23+ more like the heaviest one now · direct plays: ↑ 0 Mbit/s · upload not measured yet");
+  await p.ctx.close();
+  p = await open([base({ watching: [], watching_summary: { ...summary, remote_kbps: null }, headroom: { n: 9, at_least: false, usual: "subtitles" }, upload: { kbps: 48213, at: NOW } })]);
+  assert.equal(await p.text("#watching > p.headroom"), "room for ~9 transcodes like the usual ones (subtitles) · direct plays: ↑ 0 of 48 Mbit/s");
+  await p.ctx.close();
+  p = await open([base({ watching: [], watching_summary: { ...summary, remote_kbps: null }, headroom: { n: 9, at_least: false, usual: null }, upload: { kbps: 48213, at: NOW } })]);
+  assert.equal(await p.text("#watching > p.headroom"), "room for ~9 transcodes · direct plays: ↑ 0 of 48 Mbit/s", "Prometheus failed: nothing extra");
+  await p.ctx.close();
+  p = await open([base({ beefy: "asleep", beefy_data: "stale", watching: [], headroom: null, upload: { kbps: 48213, at: NOW } })]);
+  assert.equal(await p.page.locator("#watching > p.headroom").count(), 0, "asleep: no line");
+  await p.ctx.close();
+});

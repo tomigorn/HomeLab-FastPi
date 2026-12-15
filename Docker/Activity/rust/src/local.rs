@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use crate::client::{self, BaseUrl};
 use crate::influx::Influx;
-use crate::state::{Abr, FastpiLoad, ListenMode, Local, Requests};
+use crate::state::{Abr, FastpiLoad, ListenMode, Local, Part, Requests};
 
 pub const TIMEOUT: Duration = Duration::from_secs(3);
 /// An open ABS session counts as listening when its progress was synced within this window (ABS keeps stale sessions open for 36 h).
@@ -31,6 +31,8 @@ struct OpenSessions {
 struct AbsSession {
     updated_at: Option<i64>,
     play_method: Option<i64>,
+    /// admins only, live only (README "Titles")
+    display_title: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -44,21 +46,24 @@ struct Torrent {
 /// qBittorrent's ETA for "never" (100 days).
 const ETA_NEVER: i64 = 8_640_000;
 
-/// Audiobookshelf `GET /api/sessions/open`: the play method of each session (and share session) synced within ACTIVE_MS, sorted.
-pub fn count_abs(body: &[u8], now_ms: i64) -> Result<Vec<ListenMode>, String> {
+/// Audiobookshelf `GET /api/sessions/open`: the play method and display title of each session (and share session) synced within ACTIVE_MS, sorted.
+pub fn count_abs(body: &[u8], now_ms: i64) -> Result<Vec<(ListenMode, Option<String>)>, String> {
     let o: OpenSessions = serde_json::from_slice(body).map_err(|_| "unreadable answer".to_string())?;
-    let mut modes: Vec<ListenMode> = o
+    let mut modes: Vec<(ListenMode, Option<String>)> = o
         .sessions
         .iter()
         .flatten()
         .chain(o.share_sessions.iter().flatten())
         .filter(|s| s.updated_at.is_some_and(|t| now_ms - t < ACTIVE_MS))
-        .map(|s| match s.play_method {
-            Some(0) => ListenMode::DirectPlay,
-            Some(1) => ListenMode::DirectStream,
-            Some(2) => ListenMode::Transcode,
-            Some(3) => ListenMode::Local,
-            _ => ListenMode::Other,
+        .map(|s| {
+            let mode = match s.play_method {
+                Some(0) => ListenMode::DirectPlay,
+                Some(1) => ListenMode::DirectStream,
+                Some(2) => ListenMode::Transcode,
+                Some(3) => ListenMode::Local,
+                _ => ListenMode::Other,
+            };
+            (mode, s.display_title.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string))
         })
         .collect();
     modes.sort();
@@ -93,15 +98,46 @@ pub struct Sources {
     pub influx: Option<Influx>,
     /// beefy's transcode limits file (pulled by beefy-idle-pull); None = off
     pub limits: Option<PathBuf>,
+    /// Prometheus behind Traefik's internal route (the most common transcode kind); None = off
+    pub prom: Option<BaseUrl>,
+    /// the last answer and when it was asked (ms)
+    usual: std::sync::Mutex<Option<(i64, Result<Option<Part>, String>)>>,
+    /// fastpi's measured upload (the speedtest timer's file); None = off
+    pub upload: Option<PathBuf>,
 }
 
 impl Sources {
     pub fn new(abs: Option<(BaseUrl, PathBuf)>, qbit: Option<BaseUrl>, requests: Option<BaseUrl>, influx: Option<Influx>) -> Sources {
-        Sources { abs, qbit, requests, influx, limits: None }
+        Sources { abs, qbit, requests, influx, limits: None, prom: None, usual: std::sync::Mutex::new(None), upload: None }
     }
 
     pub fn with_limits(self, limits: Option<PathBuf>) -> Sources {
         Sources { limits, ..self }
+    }
+
+    pub fn with_prom(self, prom: Option<BaseUrl>) -> Sources {
+        Sources { prom, ..self }
+    }
+
+    pub fn with_upload(self, upload: Option<PathBuf>) -> Sources {
+        Sources { upload, ..self }
+    }
+
+    /// At most once per `usual::EVERY`; a failure is kept as long as an answer.
+    async fn usual(&self, now_ms: i64) -> Result<Option<Part>, String> {
+        let Some(base) = self.prom.as_ref() else { return Ok(None) };
+        let kept = self.usual.lock().ok().and_then(|u| u.clone()).filter(|(at, _)| (0..crate::usual::EVERY * 1000).contains(&(now_ms - at)));
+        if let Some((_, r)) = kept {
+            return r;
+        }
+        let r = match client::get(base, &crate::usual::path(), &[("accept", "application/json")], crate::usual::LIMIT, TIMEOUT).await {
+            Ok(body) => crate::usual::parse(&body),
+            Err(e) => Err(e),
+        };
+        if let Ok(mut u) = self.usual.lock() {
+            *u = Some((now_ms, r.clone()));
+        }
+        r
     }
 
     async fn requests(&self) -> Result<Requests, String> {
@@ -114,7 +150,7 @@ impl Sources {
         self.influx.as_ref().ok_or("not configured")?.load().await
     }
 
-    async fn abs(&self, now_ms: i64) -> Result<Vec<ListenMode>, String> {
+    async fn abs(&self, now_ms: i64) -> Result<Vec<(ListenMode, Option<String>)>, String> {
         let (base, key_file) = self.abs.as_ref().ok_or("not configured")?;
         let auth = format!("Bearer {}", read_secret(key_file)?);
         let body = client::get(base, "/api/sessions/open", &[("authorization", &auth), ("accept", "application/json")], LIMIT, TIMEOUT).await?;
@@ -130,7 +166,7 @@ impl Sources {
     /// One refresh of the sources side by side; a failing source is None (and its reason returned for a log line), the others still count.
     pub async fn refresh(&self, now_ms: i64) -> (Local, Vec<String>) {
         let mut errors = Vec::new();
-        let (abs, qbit, requests, load) = tokio::join!(self.abs(now_ms), self.qbit(), self.requests(), async {
+        let (abs, qbit, requests, usual, load) = tokio::join!(self.abs(now_ms), self.qbit(), self.requests(), self.usual(now_ms), async {
             match &self.influx {
                 Some(_) => Some(self.load().await),
                 None => None,
@@ -173,7 +209,26 @@ impl Sources {
             }
             None => None,
         };
-        (Local { listening, abr, requests, load, limits }, errors)
+        let (listening, listening_titles) = match listening {
+            Some(l) => {
+                let (modes, titles) = l.into_iter().unzip();
+                (Some(modes), titles)
+            }
+            None => (None, Vec::new()),
+        };
+        let usual = usual.unwrap_or_else(|e| {
+            errors.push(format!("prometheus: {e}"));
+            None
+        });
+        let upload = match self.upload.as_deref().map(crate::upload::read) {
+            Some(Ok(u)) => u,
+            Some(Err(e)) => {
+                errors.push(format!("upload measurement: {e}"));
+                None
+            }
+            None => None,
+        };
+        (Local { listening, listening_titles, abr, requests, load, limits, usual, upload }, errors)
     }
 }
 
@@ -195,7 +250,12 @@ mod tests {
 
     #[test]
     fn abs_sessions_counted() {
-        assert_eq!(count_abs(ABS.as_bytes(), 60_000), Ok(vec![ListenMode::DirectPlay, ListenMode::Transcode, ListenMode::Other]), "two sessions and one share session synced a minute ago (play methods 0, 2, unknown 7), one an hour ago");
+        let t = |s: &str| Some(s.to_string());
+        assert_eq!(
+            count_abs(ABS.as_bytes(), 60_000),
+            Ok(vec![(ListenMode::DirectPlay, t("Fixture Audiobook One")), (ListenMode::Transcode, t("Fixture Audiobook Two")), (ListenMode::Other, t("Fixture Shared Book"))]),
+            "two sessions and one share session synced a minute ago (play methods 0, 2, unknown 7), one an hour ago; each with its displayTitle"
+        );
         assert_eq!(count_abs(ABS.as_bytes(), 10 * 60_000), Ok(vec![]));
         assert_eq!(count_abs(br#"{"sessions":[],"shareSessions":null}"#, 0), Ok(vec![]));
         assert!(count_abs(b"Unauthorized", 0).is_err());
@@ -234,6 +294,68 @@ mod tests {
         port
     }
 
+    async fn fake_prom(hits: std::sync::Arc<std::sync::atomic::AtomicU32>, ok: bool) -> u16 {
+        let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = l.local_addr().unwrap().port();
+        let want = format!("GET /activity/prom{} ", crate::usual::path());
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut s, _)) = l.accept().await else { return };
+                let (hits, want) = (hits.clone(), want.clone());
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 8192];
+                    let n = s.read(&mut buf).await.unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]).to_string();
+                    hits.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let b = r#"{"status":"success","data":{"resultType":"vector","result":[{"metric":{"reason":"HDR tone-mapping"},"value":[1,"7"]}]}}"#;
+                    let resp = if ok && req.starts_with(&want) { format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()) } else { "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string() };
+                    let _ = s.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn the_usual_kind_is_asked_at_most_once_an_hour() {
+        use std::sync::{atomic::{AtomicU32, Ordering}, Arc};
+        let hits = Arc::new(AtomicU32::new(0));
+        let port = fake_prom(hits.clone(), true).await;
+        let src = Sources::new(None, None, None, None).with_prom(Some(BaseUrl::parse(&format!("http://127.0.0.1:{port}/activity/prom")).unwrap()));
+        let (l, _) = src.refresh(1_000_000).await;
+        assert_eq!((l.usual, hits.load(Ordering::SeqCst)), (Some(Part::Hdr), 1));
+        let (l, _) = src.refresh(1_000_000 + 3_599_000).await;
+        assert_eq!((l.usual, hits.load(Ordering::SeqCst)), (Some(Part::Hdr), 1), "within the hour: the kept answer");
+        let (l, _) = src.refresh(1_000_000 + 3_600_000).await;
+        assert_eq!((l.usual, hits.load(Ordering::SeqCst)), (Some(Part::Hdr), 2), "an hour later: asked again");
+
+        let hits = Arc::new(AtomicU32::new(0));
+        let port = fake_prom(hits.clone(), false).await;
+        let src = Sources::new(None, None, None, None).with_prom(Some(BaseUrl::parse(&format!("http://127.0.0.1:{port}/activity/prom")).unwrap()));
+        let (l, errors) = src.refresh(0).await;
+        assert_eq!(l.usual, None, "failed: the subtitles fallback, nothing extra");
+        assert!(errors.contains(&"prometheus: HTTP 502".to_string()), "{errors:?}");
+        let (_, errors) = src.refresh(60_000).await;
+        assert_eq!(hits.load(Ordering::SeqCst), 1, "a failure is not retried every poll");
+        assert!(errors.contains(&"prometheus: HTTP 502".to_string()), "the same error stays: logged once per change");
+        let (l, errors) = Sources::new(None, None, None, None).refresh(0).await;
+        assert_eq!(l.usual, None);
+        assert!(!errors.iter().any(|e| e.starts_with("prometheus")), "PROM_URL off: no error");
+    }
+
+    #[tokio::test]
+    async fn the_upload_file_is_read_on_every_poll() {
+        let dir = std::env::temp_dir().join(format!("activity-upload-src-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = Sources::new(None, None, None, None).with_upload(Some(dir.join("upload.prom")));
+        let (l, errors) = src.refresh(0).await;
+        assert_eq!(l.upload, None);
+        assert!(errors.iter().all(|e| !e.starts_with("upload")), "not measured yet is no error: {errors:?}");
+        std::fs::write(dir.join("upload.prom"), "fastpi_speedtest_upload_kbps 48213\nfastpi_speedtest_timestamp_seconds 1796500000\n").unwrap();
+        assert_eq!(src.refresh(0).await.0.upload, Some(crate::upload::Upload { kbps: 48_213, at: 1_796_500_000 }));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[tokio::test]
     async fn abs_unreachable_gives_none_rest_ok() {
         let dir = std::env::temp_dir().join(format!("activity-local-{}", std::process::id()));
@@ -248,7 +370,7 @@ mod tests {
         )
         .with_limits(Some(dir.join("limits.prom")));
         let (local, errors) = src.refresh(0).await;
-        assert_eq!(local, Local { listening: None, abr: Some(Abr { downloading: 5, queued: 1, paused: 2, problem: 2, eta: Some(600), left: 170_000_000 }), requests: Some(Requests { open: 3, failed: 1 }), load: None, limits: None }, "{errors:?}");
+        assert_eq!(local, Local { listening: None, abr: Some(Abr { downloading: 5, queued: 1, paused: 2, problem: 2, eta: Some(600), left: 170_000_000 }), requests: Some(Requests { open: 3, failed: 1 }), ..Local::default() }, "{errors:?}");
         assert_eq!(errors.len(), 1, "no limits file yet is no error");
         std::fs::write(dir.join("limits.prom"), include_str!("../fixtures/transcode-limits.prom")).unwrap();
         let (local, errors) = src.refresh(0).await;
