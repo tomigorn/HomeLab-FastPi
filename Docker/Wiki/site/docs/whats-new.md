@@ -4,6 +4,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 15 December 2026
 
+**Keep forever is your choice.** Old, rare and top-rated titles are now only *suggested* for **♾️ Keep forever**: when you request one, the box is not ticked yet and says why it is suggested. Tick it to keep the title (it uses none of your 5 weekly marks); otherwise it leaves after 3 months like any other title. Titles kept until now stay. [How long titles stay](apps/retention.md)
+
 **Report several episodes at once, 5 reports a day.** On `report.holy-grail.ch`, tick every wrong episode of a season (or **Select all**) and send them as one report: it counts as one of your now **5 reports per day**. Episodes someone already reported are skipped. [Report a problem](apps/report.md)
 
 **Wrong episodes caught before they arrive.** The server now refuses downloads that are numbered for another season scheme (an episode that hasn't aired yet, a Blu-ray of a season that is still airing). Black Clover season 2 is being replaced with the right episodes. [Report a problem](apps/report.md)
