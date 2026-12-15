@@ -221,7 +221,7 @@ class Sut:
             "INFLUX_URL": "http://127.0.0.6:8086", "INFLUX_TOKEN_FILE": str(TMP / "influx"),
             "DATA_DIR": str(TMP / "data"), "POLL_SECONDS": "1", "VIEWER_SECONDS": "10",
             "PAGE_ALLOW": "127.0.0.1/32", "METRICS_ALLOW": "127.0.0.1/32", "PATH": "/usr/bin:/bin",
-            "LIMITS_FILE": str(FIX / "transcode-limits.prom"),
+            "LIMITS_FILE": str(FIX / "transcode-limits.prom"), "PROM_URL": "off", "UPLOAD_FILE": "off",
         }
         self.env.update(env)
         self.lines = []
@@ -264,9 +264,9 @@ class Sut:
         wait_for(lambda: not self._listening(), 3)
 
 
-def get(path, source="127.0.0.1"):
+def get(path, source="127.0.0.1", headers=None):
     c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=10, source_address=(source, 0))
-    c.request("GET", path)
+    c.request("GET", path, headers=headers or {})
     r = c.getresponse()
     data = r.read()
     c.close()
@@ -345,7 +345,7 @@ class Awake(Base):
         self.assertEqual(s["downloads_gaps"], {"series_unavailable": False, "night_unavailable": False, "truncated": False})
         self.assertIn({"state": "waiting for night", "kind": "Episode", "quality": None, "items": 1, "seasons": 2, "episodes": 18, "eta": None, "left": None}, s["downloads"])
         self.assertIn({"state": "downloading", "kind": "Anime", "quality": "1080p SDR", "items": 1, "seasons": 2, "episodes": 4, "eta": 93784, "left": 4000000000}, s["downloads"])
-        self.assertEqual(s["watching_summary"], {"bitrate_kbps": 142960, "lan": 4, "remote": 4, "people": 5})
+        self.assertEqual(s["watching_summary"], {"bitrate_kbps": 142960, "lan": 4, "remote": 4, "people": 5, "remote_kbps": 62000})
         r = s["beefy_resources"]
         self.assertAlmostEqual(r.pop("updated"), time.time() - 20, delta=10)
         self.assertEqual(r, {"cpu_pct": 23.1, "jellyfin_cpu_pct": 18.0, "gpu_pct": 41.0, "mem_used_bytes": 9878000000,
@@ -486,6 +486,21 @@ class Awake(Base):
         self.assertIn('activity_streams{kind="Movie",quality="4K HDR",mode="direct play"} 3', metrics.decode())
         self.assertIn('activity_watching_location{location="remote"} 4', metrics.decode(), "the tunnel peer counts as remote")
         self.assertIn(b"<html", page)
+
+    def test_admins_see_titles_that_go_nowhere_else(self):
+        self.wait_state(lambda s: s["beefy_data"] == "live" and s["listening"] is not None)
+        _, _, body = get("/api/state", headers={"X-authentik-groups": "homelab-users|homelab-admins"})
+        admin = json.loads(body)
+        titles = [w.get("title") for w in admin["watching"]]
+        for t in ("Fixture Movie Alpha", "Fixture Show Beta", "fixture anime gamma", "Fixture Song"):
+            self.assertIn(t, titles)
+        self.assertIn("Fixture Audiobook One", admin["listening"]["titles"])
+        for groups in ("homelab-users", "homelab-admins-old", ""):
+            _, _, body = get("/api/state", headers={"X-authentik-groups": groups})
+            self.assertNotIn(b'"title', body, groups)
+        _, _, metrics = get("/metrics")
+        blob = "\n".join([metrics.decode(), self.sut.log(), (TMP / "data" / "last.json").read_text()]).lower()
+        self.assertNotIn("fixture", blob)
 
     def test_access_rules_and_headers(self):
         s, h, page = get("/")

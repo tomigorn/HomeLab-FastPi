@@ -219,6 +219,9 @@ pub struct Stream {
     /// the lowest measured limit among the marks that force the transcode (filled from the limits file in the view)
     #[serde(default)]
     pub limit: Option<StreamLimit>,
+    /// what is playing, for admins only (README "Titles"); never stored, logged or in the metrics
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 /// The four parts of a stream that can force a transcode, each with its own measured limit.
@@ -302,6 +305,8 @@ pub struct WatchSummary {
     pub remote: u32,
     /// distinct users
     pub people: u32,
+    /// bitrate sum of the remote streams not paused, transcodes included: what goes out through the internet upload (None = none known)
+    pub remote_kbps: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -603,11 +608,17 @@ pub struct Abr {
 pub struct Local {
     /// play method per listening ABS session
     pub listening: Option<Vec<ListenMode>>,
+    /// the ABS display title of each of those sessions, same order (admins only)
+    pub listening_titles: Vec<Option<String>>,
     pub abr: Option<Abr>,
     pub requests: Option<Requests>,
     pub load: Option<FastpiLoad>,
     /// beefy's measured transcode limits (None = no limits file yet)
     pub limits: Option<Limits>,
+    /// the most common transcode kind over 30 days from Prometheus, audio only left out (None = unknown)
+    pub usual: Option<Part>,
+    /// fastpi's internet upload, measured weekly (None = not measured yet)
+    pub upload: Option<crate::upload::Upload>,
 }
 
 /// Audiobook requests per book from the importer's `/counts`: requested without a download yet, and failed.
@@ -622,6 +633,9 @@ pub struct Requests {
 pub struct Listening {
     pub sessions: u32,
     pub modes: Vec<ListenMode>,
+    /// per session, same order as `modes` (admins only)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub titles: Option<Vec<Option<String>>>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -663,6 +677,47 @@ pub struct View {
     pub beefy_starting: bool,
     /// when beefy's transcode limits were last measured (None = never)
     pub limits_measured: Option<i64>,
+    /// with the live streams only
+    pub headroom: Option<Headroom>,
+    /// fastpi's measured internet upload (None = not measured yet)
+    pub upload: Option<crate::upload::Upload>,
+}
+
+/// How many more transcodes beefy takes now (README "Headroom"); shown to everyone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Headroom {
+    pub n: u32,
+    /// a capped limit is involved (audio only: "24 or more"): N is at least this
+    pub at_least: bool,
+    /// nothing transcodes: the kind N is for, when Prometheus named the most common one (None = the subtitles fallback, or transcodes running)
+    pub usual: Option<Part>,
+}
+
+/// Each running transcode with limit L takes 1/L of the GPU; N = floor((1 − Σ 1/L) × the lowest running L), never below 0.
+/// A transcode's L: its lowest red mark, else the 4K limit (4K picture) or the subtitles limit. Nothing running: the limit of `usual`, else subtitles.
+/// None while a limit it needs is not measured.
+pub fn headroom(watching: &[Stream], limits: Option<&Limits>, usual: Option<Part>) -> Option<Headroom> {
+    let limits = limits?;
+    let mut running: Vec<Limit> = Vec::new();
+    for w in watching.iter().filter(|w| !w.paused && matches!(w.mode, Mode::Transcode | Mode::TranscodeAudio)) {
+        let l = match w.limit {
+            Some(l) => Limit { n: l.n, capped: l.capped },
+            None if matches!(w.quality, Some(Quality::Uhd4kHdr | Quality::Uhd4kSdr)) => limits.get(Part::Uhd)?,
+            None => limits.get(Part::Subtitles)?,
+        };
+        running.extend(std::iter::repeat_n(l, w.n as usize));
+    }
+    let Some(lowest) = running.iter().map(|l| l.n).min() else {
+        let l = limits.get(usual.unwrap_or(Part::Subtitles))?;
+        return Some(Headroom { n: l.n, at_least: l.capped, usual });
+    };
+    let at_least = running.iter().any(|l| l.capped);
+    if lowest == 0 {
+        return Some(Headroom { n: 0, at_least, usual: None });
+    }
+    let used: f64 = running.iter().map(|l| 1.0 / f64::from(l.n)).sum();
+    let n = (f64::from(lowest) * (1.0 - used) + 1e-9).floor().max(0.0) as u32;
+    Some(Headroom { n, at_least, usual: None })
 }
 
 /// The marks' limits from the limits file, and the stream's limit: the lowest among the parts that force the transcode.
@@ -674,6 +729,24 @@ pub fn with_limits(s: &Stream, limits: Option<&Limits>) -> Stream {
         .filter_map(|m| m.limit.map(|l| StreamLimit { n: l.n, capped: l.capped, part: m.part }))
         .min_by_key(|l| (l.n, l.capped));
     Stream { marks, limit, ..s.clone() }
+}
+
+impl View {
+    /// The view for users: no title field anywhere, and the Watching rows merged back into their categories.
+    pub fn for_user(self) -> View {
+        let watching = self.watching.map(|ws| {
+            let mut out: Vec<Stream> = Vec::new();
+            for w in ws.into_iter().map(|w| Stream { title: None, ..w }) {
+                match out.iter_mut().find(|o| Stream { n: w.n, ..(*o).clone() } == w) {
+                    Some(o) => o.n += w.n,
+                    None => out.push(w),
+                }
+            }
+            out
+        });
+        let listening = self.listening.map(|l| Listening { titles: None, ..l });
+        View { watching, listening, ..self }
+    }
 }
 
 /// What the last poll left behind besides the data.
@@ -701,6 +774,7 @@ pub fn view(now: i64, streams: Option<&StreamsPart>, downloads: Option<&Download
         (false, WakerState::Down | WakerState::Waking) => Some(Vec::new()),
         _ => None,
     };
+    let room = watching.as_deref().filter(|_| live).and_then(|ws| headroom(ws, local.limits.as_ref(), local.usual));
     View {
         now,
         beefy: match waker {
@@ -720,7 +794,7 @@ pub fn view(now: i64, streams: Option<&StreamsPart>, downloads: Option<&Download
         downloads_gaps: downloads.map(|d| d.gaps),
         night_open: downloads.and_then(|d| d.night_open),
         streams_series_unavailable: live && streams.is_some_and(|s| s.series_unavailable),
-        listening: local.listening.as_ref().map(|m| Listening { sessions: m.len() as u32, modes: m.clone() }),
+        listening: local.listening.as_ref().map(|m| Listening { sessions: m.len() as u32, modes: m.clone(), titles: Some((0..m.len()).map(|i| local.listening_titles.get(i).cloned().flatten()).collect()) }),
         audiobook_downloads: local.abr,
         audiobook_requests: local.requests,
         fastpi_load: local.load.clone(),
@@ -729,6 +803,8 @@ pub fn view(now: i64, streams: Option<&StreamsPart>, downloads: Option<&Download
         downloads_failed: up && !warming && polled.downloads_failed,
         beefy_starting: warming && !live,
         limits_measured: local.limits.as_ref().and_then(|l| l.measured),
+        headroom: room,
+        upload: local.upload,
     }
 }
 
@@ -758,10 +834,10 @@ pub mod tests {
         StreamsPart {
             at,
             series_unavailable: false,
-            summary: WatchSummary { bitrate_kbps: Some(8000), lan: 1, remote: 0, people: 1 },
+            summary: WatchSummary { bitrate_kbps: Some(8000), lan: 1, remote: 0, people: 1, remote_kbps: None },
             resources: None,
             loads: vec![],
-            streams: vec![Stream { kind: Kind::Episode, quality: Some(Quality::Fhd1080Sdr), mode: Mode::DirectPlay, paused: false, n: 1, accel: None, reasons: vec![], marks: vec![], limit: None }],
+            streams: vec![Stream { kind: Kind::Episode, quality: Some(Quality::Fhd1080Sdr), mode: Mode::DirectPlay, paused: false, n: 1, accel: None, reasons: vec![], marks: vec![], limit: None, title: None }],
         }
     }
     pub fn downloads_part(at: i64) -> DownloadsPart {
@@ -857,13 +933,13 @@ pub mod tests {
     fn view_local_figures_or_unavailable() {
         let abr = Abr { downloading: 1, queued: 3, paused: 1, problem: 0, eta: Some(60), left: 5 };
         let load = FastpiLoad { audiobookshelf: Some(Load { cpu_pct: Some(0.4), mem_bytes: Some(45), up_kbps: Some(96), down_kbps: None }), downloads: None, host: None };
-        let l = Local { listening: Some(vec![ListenMode::DirectPlay, ListenMode::Transcode]), abr: Some(abr), requests: Some(Requests { open: 2, failed: 1 }), load: Some(load.clone()), limits: None };
+        let l = Local { listening: Some(vec![ListenMode::DirectPlay, ListenMode::Transcode]), abr: Some(abr), requests: Some(Requests { open: 2, failed: 1 }), load: Some(load.clone()), ..Local::default() };
         let x = view(NOW, None, None, WakerState::Down, &l, Polled::default());
-        assert_eq!(x.listening, Some(Listening { sessions: 2, modes: vec![ListenMode::DirectPlay, ListenMode::Transcode] }));
+        assert_eq!(x.listening, Some(Listening { sessions: 2, modes: vec![ListenMode::DirectPlay, ListenMode::Transcode], titles: Some(vec![None, None]) }));
         assert_eq!(x.audiobook_downloads, Some(abr));
         assert_eq!(x.audiobook_requests, Some(Requests { open: 2, failed: 1 }));
         assert_eq!(x.fastpi_load, Some(load), "fastpi figures do not depend on beefy");
-        let j = serde_json::to_string(&x).unwrap();
+        let j = serde_json::to_string(&x.for_user()).unwrap();
         assert!(j.contains(r#""listening":{"sessions":2,"modes":["direct play","transcode"]}"#), "{j}");
         assert!(j.contains(r#""fastpi_load":{"audiobookshelf":{"cpu_pct":0.4,"mem_bytes":45,"up_kbps":96,"down_kbps":null},"downloads":null,"host":null}"#), "{j}");
         let x = view(NOW, None, None, WakerState::Down, &Local::default(), Polled::default());
@@ -926,7 +1002,7 @@ pub mod tests {
     #[test]
     fn the_watch_summary_comes_only_with_live_streams() {
         let x = v(Some(NOW - 5), None, WakerState::Up, Polled::default());
-        assert_eq!(x.watching_summary, Some(WatchSummary { bitrate_kbps: Some(8000), lan: 1, remote: 0, people: 1 }));
+        assert_eq!(x.watching_summary, Some(WatchSummary { bitrate_kbps: Some(8000), lan: 1, remote: 0, people: 1, remote_kbps: None }));
         assert_eq!(v(Some(NOW - 5), None, WakerState::Down, Polled::default()).watching_summary, None);
         let j = serde_json::to_string(&streams_part(1)).unwrap();
         assert!(j.contains(r#""accel":null,"reasons":[]"#), "{j}");
@@ -969,7 +1045,7 @@ pub mod tests {
     fn tc(marks: &[(Part, MarkState)]) -> Stream {
         Stream {
             kind: Kind::Movie, quality: Some(Quality::Uhd4kHdr), mode: Mode::Transcode, paused: false, n: 1, accel: Some(Accel::Qsv), reasons: vec![Reason::Subtitles, Reason::HdrToneMap],
-            marks: marks.iter().map(|&(part, state)| Mark { part, state, limit: None }).collect(), limit: None,
+            marks: marks.iter().map(|&(part, state)| Mark { part, state, limit: None }).collect(), limit: None, title: None,
         }
     }
     fn lim(n: u32) -> Limit {
@@ -1010,6 +1086,68 @@ pub mod tests {
         assert_eq!(live_view(vec![tc(&HDR_SUBS)], Some(only_subs)).watching.unwrap()[0].limit, Some(StreamLimit { n: 4, capped: false, part: Part::Subtitles }), "HDR not measured yet: the lowest measured one");
         let direct = streams_part(0).streams;
         assert_eq!(live_view(direct.clone(), Some(measured())).watching.unwrap(), direct, "direct plays get no marks and no limit");
+    }
+
+    fn hr(streams: &[Stream], usual: Option<Part>) -> Option<(u32, bool, Option<Part>)> {
+        let l = beefy_limits();
+        let ws: Vec<Stream> = streams.iter().map(|s| with_limits(s, Some(&l))).collect();
+        headroom(&ws, Some(&l), usual).map(|h| (h.n, h.at_least, h.usual))
+    }
+    /// the measured limits of 2026-12-04: 4K 5, HDR 4, subtitles 9, audio 24 or more
+    fn beefy_limits() -> Limits {
+        Limits { parts: vec![(Part::Uhd, lim(5)), (Part::Hdr, lim(4)), (Part::Subtitles, lim(9)), (Part::Audio, Limit { n: 24, capped: true })], measured: Some(NOW) }
+    }
+    fn red(quality: Quality, mode: Mode, forces: &[Part]) -> Stream {
+        let marks = Part::ALL.iter().map(|&part| Mark { part, state: if forces.contains(&part) { MarkState::Forces } else { MarkState::NotApplicable }, limit: None }).collect();
+        Stream { kind: Kind::Movie, quality: Some(quality), mode, paused: false, n: 1, accel: None, reasons: vec![], marks, limit: None, title: None }
+    }
+
+    #[test]
+    fn headroom_by_gpu_share() {
+        let subs = red(Quality::Fhd1080Sdr, Mode::Transcode, &[Part::Subtitles]);
+        let hdr = red(Quality::Uhd4kHdr, Mode::Transcode, &[Part::Hdr]);
+        let audio = red(Quality::Fhd1080Sdr, Mode::TranscodeAudio, &[Part::Audio]);
+        assert_eq!(hr(&[subs.clone()], None), Some((8, false, None)), "one of 9 subtitle burn-ins");
+        assert_eq!(hr(&[hdr.clone(), subs.clone()], None), Some((2, false, None)), "mixed: 1 − 1/4 − 1/9 of the GPU left, in HDR-sized steps");
+        assert_eq!(hr(&[red(Quality::Uhd4kHdr, Mode::Transcode, &[Part::Hdr, Part::Subtitles])], None), Some((3, false, None)), "one stream, two red marks: the lower limit (HDR 4)");
+        assert_eq!(hr(&[Stream { n: 2, ..subs.clone() }], None), Some((7, false, None)), "a row of two counts twice");
+        assert_eq!(hr(&[Stream { paused: true, ..hdr.clone() }, subs.clone()], None), Some((8, false, None)), "a paused transcode is not running");
+        assert_eq!(hr(&[Stream { n: 4, ..hdr.clone() }], None), Some((0, false, None)), "full");
+        assert_eq!(hr(&[Stream { n: 5, ..hdr.clone() }], None), Some((0, false, None)), "over the limit: never below 0");
+        assert_eq!(hr(&[audio.clone()], None), Some((23, true, None)), "audio only: 24 or more counts as 24, N shown as N+");
+        assert_eq!(hr(&[hdr.clone(), audio], None), Some((2, true, None)));
+    }
+
+    #[test]
+    fn a_transcode_without_a_red_mark_counts_as_4k_or_subtitles() {
+        assert_eq!(hr(&[red(Quality::Uhd4kSdr, Mode::Transcode, &[])], None), Some((4, false, None)), "4K picture: the 4K limit (5)");
+        assert_eq!(hr(&[red(Quality::Fhd1080Sdr, Mode::Transcode, &[])], None), Some((8, false, None)), "otherwise the subtitles limit (9)");
+        let mut no_quality = red(Quality::Sd, Mode::TranscodeAudio, &[]);
+        no_quality.quality = None;
+        assert_eq!(hr(&[no_quality], None), Some((8, false, None)));
+    }
+
+    #[test]
+    fn nothing_transcoding_uses_the_most_common_kind() {
+        let direct = streams_part(0).streams;
+        assert_eq!(hr(&direct, None), Some((9, false, None)), "no answer from Prometheus: the subtitles limit, nothing extra");
+        assert_eq!(hr(&[], Some(Part::Subtitles)), Some((9, false, Some(Part::Subtitles))));
+        assert_eq!(hr(&[], Some(Part::Hdr)), Some((4, false, Some(Part::Hdr))));
+        assert_eq!(hr(&direct, Some(Part::Uhd)), Some((5, false, Some(Part::Uhd))));
+    }
+
+    #[test]
+    fn no_headroom_without_measured_limits() {
+        let subs = red(Quality::Fhd1080Sdr, Mode::Transcode, &[Part::Subtitles]);
+        assert_eq!(headroom(&[subs.clone()], None, None), None, "no limits file yet");
+        let only_hdr = Limits { parts: vec![(Part::Hdr, lim(4))], measured: Some(NOW) };
+        assert_eq!(headroom(&[with_limits(&subs, Some(&only_hdr))], Some(&only_hdr), None), None, "a running kind not measured yet");
+        assert_eq!(headroom(&[], Some(&only_hdr), None), None, "the subtitles fallback not measured yet");
+        let x = live_view(vec![subs], Some(beefy_limits()));
+        assert_eq!(x.headroom, Some(Headroom { n: 8, at_least: false, usual: None }), "in the view while live");
+        let j = serde_json::to_string(&x).unwrap();
+        assert!(j.contains(r#""headroom":{"n":8,"at_least":false,"usual":null}"#), "{j}");
+        assert_eq!(v(Some(NOW - 5), None, WakerState::Down, Polled::default()).headroom, None, "asleep: no line");
     }
 
     #[test]

@@ -178,7 +178,7 @@ function streamRow(w, measured) {
   const sub = w.mode + (w.accel ? " · " + (ACCEL[w.accel] || w.accel) : "") + (!tc && w.reasons && w.reasons.length ? " · " + w.reasons.join(", ") : "") + (w.paused ? " · paused" : "");
   return el("tr", {},
     el("td", { class: "e" }, w.paused ? "⏸" : "▶️"),
-    el("td", {}, label(w.kind, w.quality), el("div", { class: "sub" }, sub), ...(tc ? [marks(w, measured)] : [])),
+    el("td", {}, ...(w.title ? [el("b", { class: "title" }, w.title), " · "] : []), label(w.kind, w.quality), el("div", { class: "sub" }, sub), ...(tc ? [marks(w, measured)] : [])),
     el("td", { class: "n" }, String(w.n)));
 }
 const video = (s) => (s.watching || []).filter((w) => !AUDIO.includes(w.kind));
@@ -226,11 +226,26 @@ function headline(s) {
   return parts.length ? parts.join(" · ") : "All quiet";
 }
 
+// transcodes beefy still takes (measured limits, GPU share) and what remote plays send of fastpi's measured upload
+function headroom(s) {
+  const h = s.headroom;
+  if (!h) return null;
+  const n = "~" + h.n + (h.at_least ? "+" : "");
+  const room = h.usual === null && (s.watching || []).some((w) => !w.paused && w.mode.startsWith("transcode"))
+    ? "room for " + n + " more like the heaviest one now"
+    : "room for " + n + " transcodes" + (h.usual ? " like the usual ones (" + h.usual + ")" : "");
+  const x = Math.round(((s.watching_summary && s.watching_summary.remote_kbps) || 0) / 1000);
+  const up = s.upload ? "↑ " + x + " of " + Math.round(s.upload.kbps / 1000) + " Mbit/s" : "↑ " + x + " Mbit/s · upload not measured yet";
+  return el("p", { class: "note headroom", title: "Transcodes: each running one takes its measured share of beefy's GPU. Upload: remote streams' bitrate (transcodes included) of fastpi's measured internet upload" + (s.upload ? " (measured " + day(s.upload.at) + ")" : "") }, room + " · direct plays: " + up);
+}
+
 function watching(s) {
   const box = document.getElementById("watching");
   const n = document.getElementById("watching-n");
   box.replaceChildren();
   n.textContent = "";
+  const hr = headroom(s);
+  if (hr) box.append(hr);
   if (s.watching === null) {
     const why = { unknown: "❔ beefy state unknown — watching unavailable", broken: "⚠️ beefy did not wake — watching unknown" }[s.beefy]
       || (s.beefy_starting ? "⏳ beefy just woke, its services are starting" : "❔ beefy is awake, its data is unavailable right now");
@@ -365,7 +380,9 @@ function listening(s) {
     if (parts.length > 1) box.append(loadLine(parts, "fastpi, Telegraf's last 30 s: the Audiobookshelf container; ↑ = everything it sends"));
   }
   const modes = (s.listening && s.listening.modes) || [];
-  const each = eachList(modes.map((m) => ({ mode: m })), "Listener", (x) => [x.mode]);
+  // titles come only for admins (same order as the modes)
+  const titles = (s.listening && s.listening.titles) || [];
+  const each = eachList(modes.map((m, i) => ({ mode: m, title: titles[i] })), "Listener", (x) => [...(x.title ? [el("b", { class: "title" }, x.title)] : []), x.mode]);
   if (each) box.append(each);
   const jl = eachList((s.stream_loads || []).filter((x) => AUDIO.includes(x.kind)), "Listener", (x) => [KIND[x.kind] || x.kind, x.mode], modes.length);
   if (jl) box.append(jl);
