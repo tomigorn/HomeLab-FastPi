@@ -1,12 +1,13 @@
-# Internal-only routes for the activity service (Docker/Activity): the Beefy-Waker status, the activity-gate on beefy, the abr torrents of the mouse qBittorrent and the audiobook request counts.
+# Internal-only routes for the activity service (Docker/Activity): the Beefy-Waker status, the activity-gate on beefy, the abr torrents of the mouse qBittorrent, the audiobook request counts and one Prometheus query.
 #
 # Entry point `internal` (:8080) is not published on the host and not in the tunnel; the name `traefik` resolves only inside the docker networks.
-# activity calls http://traefik:8080/activity/{waker,gate,qbit,abr}/... and Traefik forwards from addresses the firewalls and backends already admit:
+# activity calls http://traefik:8080/activity/{waker,gate,qbit,abr,prom}/... and Traefik forwards from addresses the firewalls and backends already admit:
 #   - Waker 192.168.1.2:9001: HOST-GUARD admits 172.24.255.3
 #   - activity-gate 192.168.1.102:8095: DOCKER-USER admits 172.24.255.3 to beefy, the gate admits 192.168.1.2 (the NAT source); read-only GET allow-list on the gate
 #   - qBittorrent 10.24.25.2:8080: gluetun admits 10.24.25.3, qBittorrent skips its login for it, so this route allows only the one read (GET torrents/info?category=abr):
 #     Traefik cannot match the raw query, so every `category` value must be exactly abr (a second value would widen the list) and every other torrents/info parameter is refused.
 #   - audiobook-importer 10.24.25.5:8000: answers GET /counts (anonymous numbers) only to Traefik's 10.24.25.3 (TRAEFIK_IP); this route allows only that one path
+#   - Prometheus 192.168.128.3:9090 (traefik_metrics): the 30-day transcode count for the headroom line, at most hourly while the page is viewed; this route allows only that one query
 # The activity service polls these every 30 s while its page is viewed: no access-log lines for them (observability.accessLogs).
 # Tested in a real Traefik: ../../../Activity/tests/traefik/run.sh
 # No Authentik here: only the activity container's pinned 172.24.255.10 gets through (activity-internal-only).
@@ -58,6 +59,22 @@ http:
         - activity-internal-only
         - activity-internal-strip
 
+    # Exactly one query (rust/src/usual.rs QUERY): every `query` value must be exactly it (the regex is "any other string", so a second value cannot ride along; Prometheus reads the first),
+    # and the parameters that change a query's time or limits are refused. Generated: every shorter or longer string, or one differing at some position.
+    activity-prom:
+      rule: >-
+        Host(`traefik`) && Method(`GET`) && Path(`/activity/prom/api/v1/query`)
+        && Query(`query`, `sum by (reason, quality, mode) (sum_over_time({__name__=~"activity_transcode_reasons|activity_streams"}[30d]))`)
+        && !QueryRegexp(`query`, `(?s)^(?:.{0,109}|.{111,}|[^s].*|.{1}[^u].*|.{2}[^m].*|.{3}[^ ].*|.{4}[^b].*|.{5}[^y].*|.{6}[^ ].*|.{7}[^\(].*|.{8}[^r].*|.{9}[^e].*|.{10}[^a].*|.{11}[^s].*|.{12}[^o].*|.{13}[^n].*|.{14}[^\,].*|.{15}[^ ].*|.{16}[^q].*|.{17}[^u].*|.{18}[^a].*|.{19}[^l].*|.{20}[^i].*|.{21}[^t].*|.{22}[^y].*|.{23}[^\,].*|.{24}[^ ].*|.{25}[^m].*|.{26}[^o].*|.{27}[^d].*|.{28}[^e].*|.{29}[^\)].*|.{30}[^ ].*|.{31}[^\(].*|.{32}[^s].*|.{33}[^u].*|.{34}[^m].*|.{35}[^\_].*|.{36}[^o].*|.{37}[^v].*|.{38}[^e].*|.{39}[^r].*|.{40}[^\_].*|.{41}[^t].*|.{42}[^i].*|.{43}[^m].*|.{44}[^e].*|.{45}[^\(].*|.{46}[^\{].*|.{47}[^\_].*|.{48}[^\_].*|.{49}[^n].*|.{50}[^a].*|.{51}[^m].*|.{52}[^e].*|.{53}[^\_].*|.{54}[^\_].*|.{55}[^\=].*|.{56}[^\~].*|.{57}[^\"].*|.{58}[^a].*|.{59}[^c].*|.{60}[^t].*|.{61}[^i].*|.{62}[^v].*|.{63}[^i].*|.{64}[^t].*|.{65}[^y].*|.{66}[^\_].*|.{67}[^t].*|.{68}[^r].*|.{69}[^a].*|.{70}[^n].*|.{71}[^s].*|.{72}[^c].*|.{73}[^o].*|.{74}[^d].*|.{75}[^e].*|.{76}[^\_].*|.{77}[^r].*|.{78}[^e].*|.{79}[^a].*|.{80}[^s].*|.{81}[^o].*|.{82}[^n].*|.{83}[^s].*|.{84}[^\|].*|.{85}[^a].*|.{86}[^c].*|.{87}[^t].*|.{88}[^i].*|.{89}[^v].*|.{90}[^i].*|.{91}[^t].*|.{92}[^y].*|.{93}[^\_].*|.{94}[^s].*|.{95}[^t].*|.{96}[^r].*|.{97}[^e].*|.{98}[^a].*|.{99}[^m].*|.{100}[^s].*|.{101}[^\"].*|.{102}[^\}].*|.{103}[^\[].*|.{104}[^3].*|.{105}[^0].*|.{106}[^d].*|.{107}[^\]].*|.{108}[^\)].*|.{109}[^\)].*)$`)
+        && !QueryRegexp(`time`, `.*`) && !QueryRegexp(`timeout`, `.*`) && !QueryRegexp(`limit`, `.*`) && !QueryRegexp(`stats`, `.*`) && !QueryRegexp(`lookback_delta`, `.*`)
+      entryPoints: ["internal"]
+      observability:
+        accessLogs: false
+      service: activity-prom
+      middlewares:
+        - activity-internal-only
+        - activity-internal-strip
+
   middlewares:
     activity-internal-only:
       ipAllowList:
@@ -70,6 +87,7 @@ http:
           - "/activity/gate"
           - "/activity/qbit"
           - "/activity/abr"
+          - "/activity/prom"
     # As beefy-wol.yml: the Waker trusts these headers as "signed in".
     activity-waker-strip-authentik:
       headers:
@@ -99,6 +117,12 @@ http:
         passHostHeader: false
         servers:
           - url: "http://10.24.25.5:8000"
+    # Prometheus on traefik_metrics (Traefik and Prometheus only, internal): no login of its own, so only this route's one query
+    activity-prom:
+      loadBalancer:
+        passHostHeader: false
+        servers:
+          - url: "http://192.168.128.3:9090"
 
   # fastpi's side of "no idle connection to beefy": an idle connection is dropped after 1 s (the gate also answers Connection: close).
   # No answer within 5 s (beefy powered off mid-request): Traefik gives up instead of waiting for TCP keepalive; the service's own timeout is 3 s.

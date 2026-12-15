@@ -33,6 +33,23 @@ probe 502 GET  '/activity/abr/counts'
 probe 404 GET  '/activity/abr/all-requests'
 probe 404 GET  '/activity/abr/counts/x'
 probe 404 POST '/activity/abr/counts'
+q='sum%20by%20%28reason%2C%20quality%2C%20mode%29%20%28sum_over_time%28%7B__name__%3D~%22activity_transcode_reasons%7Cactivity_streams%22%7D%5B30d%5D%29%29'
+probe 502 GET  "/activity/prom/api/v1/query?query=$q"
+probe 404 GET  '/activity/prom/api/v1/query'
+probe 404 GET  '/activity/prom/api/v1/query?query=up'
+probe 404 GET  "/activity/prom/api/v1/query?query=$q&query=up"
+probe 404 GET  "/activity/prom/api/v1/query?query=up&query=$q"
+probe 404 GET  "/activity/prom/api/v1/query?query=$q&query="
+probe 404 GET  '/activity/prom/api/v1/query?query=sum%20by%20%28reason%2C%20quality%2C%20mode%29%20%28sum_over_time%28%7B__name__%3D~%22activity_transcode_reasons%7Cactivity_streams%22%7D%5B99d%5D%29%29'
+probe 404 GET  '/activity/prom/api/v1/query?query=sum%20by%20%28reason%2C%20quality%2C%20mode%29%20%28sum_over_time%28%7B__name__%3D~%22activity_transcode_reasons%7Cactivity_streams%22%7D%5B30d%5D%29'
+probe 404 GET  "/activity/prom/api/v1/query?query=${q}x"
+for p in time timeout limit stats lookback_delta; do
+  probe 404 GET "/activity/prom/api/v1/query?query=$q&$p=1"
+done
+probe 404 GET  "/activity/prom/api/v1/query_range?query=$q"
+probe 404 GET  "/activity/prom/api/v1/query/x?query=$q"
+probe 404 GET  '/activity/prom/api/v1/labels'
+probe 404 POST "/activity/prom/api/v1/query?query=$q"
 if grep -qi 'error' /tmp/traefik.log; then echo "FAIL traefik log:"; cat /tmp/traefik.log; fail=1; fi
 [ $fail = 0 ] && echo "all routes as expected"
 exit $fail
