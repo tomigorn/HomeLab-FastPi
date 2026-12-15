@@ -12,7 +12,7 @@ Before health data goes into the AI chat (`ai.holy-grail.ch`, apps `ai` + `ai-lo
 | Forward auth `ai-proxy` | 12 h (was 24 h) |
 | OIDC `ai-login` | refresh 12 h (was 30 days) |
 | Open WebUI | `JWT_EXPIRES_IN` 12 h (was 4 weeks), cookies Secure + SameSite=Lax |
-| Lockout | reputation policy `homelab-brute-force-lockout` also on both AI flows; one score per IP + username, same on `sso` and `auth`; CrowdSec bans an IP after 6 failures in ~2 min (Authentik log) |
+| Lockout | reputation policy `homelab-brute-force-lockout` also on `ai-authentication` (removed from `ai-authorization` 2026-12-16, see Decisions); one score per IP + username, same on `sso` and `auth`; CrowdSec bans an IP after 6 failures in ~2 min (Authentik log) |
 | Other apps | unchanged (default login, 1 day / 30 days) |
 
 Scripts: `Docker/Authentik/scripts/ai-mfa.sh status|apply|rollback`, `ai-mfa-browser-test.cjs`, `canary-totp.sh`; HomeLab-AI-Server `Docker/Open-WebUI/session_ttl.py`.
@@ -34,3 +34,4 @@ Scripts: `Docker/Authentik/scripts/ai-mfa.sh status|apply|rollback`, `ai-mfa-bro
 - 2026-12-14: app-specific flows on the two AI providers, not a change to the default login: nobody else's login changes.
 - 2026-12-14: CrowdSec reads Authentik's log too (owner yes): docker datasource through a GET-only socket proxy, not docker.sock in CrowdSec.
 - 2026-12-14: Authentik lockout stays "IP or username": per-IP counting stops spraying; at home Authentik sees LAN addresses (AdGuard), only a hairpin login shares the WAN IP; CrowdSec never bans the home IP (allowlist).
+- 2026-12-16 (owner yes): Fix 2026-12-16: removed from `ai-authorization` (owner yes): there the user is known, so the score also summed the username over every IP, and each AI code re-check while signed in elsewhere costs 1 point that no login stage gives back; after ~5 re-checks in 24 h every fresh AI login (private tab, new device) ended in "Permission denied". The lockout stays on `ai-authentication` and the normal login (IP check); a re-check needs an existing session plus a TOTP code, and CrowdSec bans after 6 refused codes. Repro: seeded -5 on the username from another IP → fresh AI login denied before, passes after.
