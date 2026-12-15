@@ -22,9 +22,22 @@ http:
       tls:
         certResolver: cloudflare
 
-    # Our custom.css (banner X, Keep/Release buttons) changes with deploys: never cached by Cloudflare or browsers.
+    # Our custom.css (banner X, Keep/Release buttons) and loader.js (usage pill) change with deploys: never cached by Cloudflare or browsers.
     ai-custom-css:
-      rule: "Host(`ai.holy-grail.ch`) && Path(`/static/custom.css`)"
+      rule: "Host(`ai.holy-grail.ch`) && (Path(`/static/custom.css`) || Path(`/static/loader.js`))"
+      entryPoints: ["websecure"]
+      priority: 5
+      service: ai
+      middlewares:
+        - authentik@file
+        - ai-secure-headers
+        - ai-no-cache
+      tls:
+        certResolver: cloudflare
+
+    # Usage pill data (HomeLab-AI-Server Docker/AI-Status): same login as the chat; no ai-wake (an open tab polls every 5 s and must never wake ai-server); never cached.
+    ai-status:
+      rule: "Host(`ai.holy-grail.ch`) && Path(`/ai-status`)"
       entryPoints: ["websecure"]
       priority: 5
       service: ai

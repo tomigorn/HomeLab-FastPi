@@ -32,11 +32,26 @@ http:
         options: direct-modern
 
     ai-direct-custom-css:
-      rule: "Host(`ai.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && Path(`/static/custom.css`)"
+      rule: "Host(`ai.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && (Path(`/static/custom.css`) || Path(`/static/loader.js`))"
       entryPoints: ["langtool"]
       priority: 5
       service: ai@file
       middlewares:
+        - ai-direct-headers
+        - ai-no-cache@file
+        - authentik@file
+      tls:
+        certResolver: cloudflare
+        options: direct-modern
+
+    # Usage pill data (ai.yml ai-status): no ai-wake, never cached; one request per 5 s per open tab.
+    ai-direct-status:
+      rule: "Host(`ai.holy-grail.ch`) && !ClientIP(`172.24.0.0/16`) && Path(`/ai-status`)"
+      entryPoints: ["langtool"]
+      priority: 5
+      service: ai@file
+      middlewares:
+        - ai-direct-rate-limit
         - ai-direct-headers
         - ai-no-cache@file
         - authentik@file
