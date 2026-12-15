@@ -111,6 +111,7 @@ check "ai direct: crowdsec on entrypoint" '^real-ip@file crowdsec@file$' "$(awk 
 check "ai direct: docker gateway refused" '^404$' "$(curl -s -m 10 -o /dev/null -w '%{http_code}' --resolve ai.holy-grail.ch:8443:127.0.0.1 -H 'Cf-Connecting-Ip: 203.0.113.7' https://ai.holy-grail.ch:8443/)"
 check "sso direct: issuer"          '"issuer":"https://sso\.holy-grail\.ch/application/o/ai-login/"' "$(direct sso.holy-grail.ch /application/o/ai-login/.well-known/openid-configuration | tr -d ' ')"
 check "sso direct: admin LAN only"  '^403$' "$(direct sso.holy-grail.ch /if/admin/ -o /dev/null -w '%{http_code}')"
+check "sso direct: avatar images"   '^403 text/plain' "$(direct sso.holy-grail.ch /avatar-img/img/smoke-none.png -o /dev/null -w '%{http_code} %{content_type}')"
 check "sso direct: HSTS, no cf-ray"  '^sts $' "$(direct sso.holy-grail.ch /if/flow/default-authentication-flow/ -o /dev/null -D - | tr -d '\r' | awk -F': ' 'tolower($1)=="strict-transport-security"{a="sts "} tolower($1)=="cf-ray"{c="CF-RAY"} END{print a c}')"
 check "sso DNS not Cloudflare"      '^lang-tool\.ddns\.net\.$' "$(dig +short sso.holy-grail.ch @1.1.1.1 | head -1)"
 check "sso AppSec WAF, worldwide"     '^0 failed$' "$(bash /home/pi/Projects/Docker/CrowdSec/tests/test_appsec.sh 2>&1 | tail -1)"
