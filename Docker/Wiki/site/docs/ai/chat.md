@@ -40,13 +40,18 @@ groups: [ai-users]
 
 ### Web search
 
-!!! info "Live since 2026-12-14"
-    Results come from Yahoo and Mwmbl plus our own small index; Google, Startpage and DuckDuckGo block our VPN for now. No safe-search filter.
+!!! info "Since 2026-12-14: the AI searches by itself"
+    When a question needs current or exact facts (prices, versions, news, documentation), the AI searches the web on its own, **only through a VPN**: search engines never see it comes from our home, and without the VPN nothing goes out at all. Explaining, writing code or chatting sends nothing out.
 
-Every model can search the web (the default one too). Turn **Web Search** on for the chat in the message box; your message then goes to search engines **through a VPN**: they never see it comes from our home, and without the VPN nothing goes out at all.
+| You see | Means |
+|---|---|
+| `🔎 searched (standard): "rtx 5090 price switzerland"` above the answer | it searched, with exactly these words. `standard`: Yahoo, Mwmbl, Mojeek and our own index; for everything, no safe-search filter |
+| `🔎 searched (dmca): "…"` | it looked for something Western engines remove for copyright (films, music, books, software): Yandex plus our own index. Never used for politics, LGBT, Russia, Ukraine, war or human rights |
+| `🔎 search failed …` | the VPN was down: it says so instead of guessing |
+| sources under the answer | the pages it read; check them |
 
-- **Your message is the search query**, word for word: keep it short and leave private details out ("Bern weather tomorrow", not your life story).
-- It reads the top 3 pages and answers from them; check the links it names.
+- It writes a **short query of its own** (at most 3 searches per answer) and leaves private details out: names, e-mail addresses, phone numbers, health details, keys. Mail addresses, phone numbers, IP addresses and keys are also cut out automatically before anything leaves.
+- Want a search for sure: turn **Web Search** on in the message box; it then searches at least once.
 
 ## Files and images
 
@@ -92,7 +97,6 @@ The line is for you only: the AI never sees it. More detail: the **ⓘ** button 
 
 | Feature | Why |
 |---|---|
-| Web search | off by default per chat, for every model: only when you turn **Web Search** on, your message goes out, only through a VPN ([Web search](#web-search)) |
 | Share links | off: your chats can't be shared by link |
 | Notes, channels, rating answers (👍/👎), status | off: privacy, nobody else can see any of it |
 | Memory, calendar, automations, code runner | off: they slow every answer down, and nothing about you is stored |
