@@ -1,0 +1,9 @@
+[Unit]
+Description=fastpi upload measurement: tried every night at 04:55, measures at most every 6 days
+
+[Timer]
+OnCalendar=*-*-* 04:55:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target

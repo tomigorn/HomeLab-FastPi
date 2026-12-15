@@ -13,6 +13,7 @@ All recurring jobs run 22:00-06:00 (low tariff), nothing 02:00-03:00 (DST), time
 | `security-av` | 04:20, 05:40, 06:40 | 04:20, 05:40, 05:50 |
 | `clamav-hostscan` (whole-host ClamAV, `Docker/antivirus/README.md`) | Sun 01:30, ran ~12 h into the day | timer 22:30 nightly, scans only 22:00-06:00 and all day Sunday, idle priority, resumes where it stopped (one pass a week, ~289 000 files; stops at 06:00 without waiting for 02:00-03:00, DST-safe) |
 | `fastpi-restore-test` | new | every Tuesday 04:33, inside beefy's 03:58-04:45 window, never wakes beefy (`Server/5-Backup/README.md` "Weekly restore test") |
+| `fastpi-speedtest` | new | 04:55 nightly, measures at most every 6 days and only while beefy sleeps (`Server/11-Speedtest/README.md`) |
 | `beefy-repo-maint` | new | 05:07 daily: retention of beefy's backup repo on fastpi (local, beefy not needed), prune Sunday, check Wednesday (`Server/5-Backup/README.md` "beefy → fastpi") |
 | `beefy-backup` (beefy) | new | 04:26 on beefy: backup to fastpi's append-only server, inside the window (`HomeLab-BeefyServer`, `Server/10-Backup.md`) |
 | `beefy-chapters-wake` | new | 01:50, wakes beefy for its chapters run 01:55-03:55 only when chapters files wait (unknown or stale count: wakes); when the run ends early beefy may sleep and the 03:55 wake wakes it again (`Docker/Beefy-Waker/README.md` "Night jobs wake") |

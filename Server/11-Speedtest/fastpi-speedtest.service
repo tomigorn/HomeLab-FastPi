@@ -1,0 +1,9 @@
+[Unit]
+Description=fastpi internet upload (Ookla speedtest) for the Activity headroom line, only while beefy sleeps
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/home/pi/Projects/Server/11-Speedtest/fastpi-speedtest.sh
+TimeoutStartSec=300
