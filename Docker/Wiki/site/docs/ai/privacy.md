@@ -20,6 +20,7 @@ The AI runs at home. **No AI company** (OpenAI, Google, Alibaba, …) ever sees 
 | Cloudflare | **no**: the AI chat and the Holy Grail login connect straight to our home, encrypted end to end to our server. Cloudflare only tells your device our home address (like a phone book) and sees nothing you type |
 | Login logs | that you logged in, when and from which IP address, **not** what you wrote: kept **1 year** |
 | Voice | **off**: no microphone or read-aloud button. Browsers send speech to Google or Apple, so it stays off |
+| Busy pill | **everyone** sees the same: whether the AI is busy, how many requests run or wait, the model, machine load. **Never** who asks or what |
 | Power meter | the AI machine's smart plug reports its power use to the plug maker's cloud (Tuya): it shows **when** the AI is busy, never who or what |
 
 ## Uncensored model: 7 days
