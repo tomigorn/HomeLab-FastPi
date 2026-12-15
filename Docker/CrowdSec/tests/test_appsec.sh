@@ -3,9 +3,9 @@
 # Usage: test_appsec.sh   (fastpi; afterwards removes any decision it caused for its test IPs)
 set -uo pipefail
 KEY=/home/pi/Projects/Docker/Traefik/traefik/secrets/crowdsec_lapi_key
-HDR=/home/pi/.cache/claude-work/sso-direct/appsec-hdr
-mkdir -p /home/pi/.cache/claude-work/sso-direct
-( umask 077; printf 'X-Crowdsec-Appsec-Api-Key: %s\n' "$(cat "$KEY")" > /home/pi/.cache/claude-work/sso-direct/appsec-hdr )
+HDR=$(mktemp /home/pi/.cache/appsec-hdr.XXXXXX)
+printf 'X-Crowdsec-Appsec-Api-Key: %s\n' "$(cat "$KEY")" > "$HDR"
+[[ -s $HDR ]] || { echo "no API key header"; exit 1; }
 fails=0
 ask() { # ask IP HOST URI
   docker run --rm --user 1000 --network traefik_crowdsec -v "$HDR:/hdr:ro" curlimages/curl:latest -s -m 10 -o /dev/null -w '%{http_code}' \
