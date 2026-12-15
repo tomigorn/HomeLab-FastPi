@@ -1,12 +1,12 @@
 # How long titles stay
 
-New films and series don't stay forever: the disks would fill up. Old, rare and top-rated titles stay.
+New films and series don't stay forever: the disks would fill up. You choose what stays: old, rare and top-rated titles are suggested.
 
 ## The rule
 | Title | Stays |
 |---|---|
 | most titles | **3 months** after the download or the **last play by anyone**. Watching it starts the 3 months again |
-| **♾️ Keep forever** | always. By default: released 12 or more years ago, rare (few votes, Swiss German), or top-rated (IMDb 8.0 or more, with 25 000 votes or more) |
+| **♾️ Keep forever** | always. Suggested for titles released 12 or more years ago, rare (few votes, Swiss German), or top-rated (IMDb 8.0 or more, with 25 000 votes or more): you tick it or not |
 
 - Before it goes, a title shows **Leaving soon** for **7 days**.
 - Nothing is removed that someone is in the middle of (Continue Watching, Next Up) or played in the last 14 days.
@@ -44,7 +44,8 @@ Every title in the library shows **On the server** on its page, and the same pil
 
 - Anyone who may request can mark any title. Use it for titles worth keeping, not for everything.
 - **5 marks per person per week.** Removing a mark does not give the slot back.
-- Titles kept by default (old, rare, top-rated) are locked: nobody can remove that, and they cannot be deleted early.
+- **Suggested titles** (old, rare, top-rated) show **💡 Suggested to keep forever** and the reason. Ticking one does **not** use one of your 5 marks. Nobody ticks it: it leaves after 3 months like any title.
+- Titles kept automatically before 15 December 2026 stay locked: nobody can remove that, and they cannot be deleted early.
 
 ## My library
 In the Requests menu: **My library**. Every title on the server, with its state and the buttons for it.
