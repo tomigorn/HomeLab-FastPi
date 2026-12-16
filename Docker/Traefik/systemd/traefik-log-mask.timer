@@ -1,0 +1,11 @@
+[Unit]
+Description=Traefik access log masking every 5 minutes (AI routers)
+Documentation=file:///home/pi/Projects/Docker/Traefik/README.md
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

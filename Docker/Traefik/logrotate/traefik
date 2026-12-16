@@ -1,7 +1,7 @@
 /home/pi/Projects/Docker/Traefik/traefik/logs/access.log {
     daily
     maxsize 100M
-    rotate 14
+    rotate 7
     dateext
     compress
     delaycompress

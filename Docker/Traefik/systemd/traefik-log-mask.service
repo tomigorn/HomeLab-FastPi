@@ -1,0 +1,33 @@
+[Unit]
+Description=Traefik access log: mask ids and search text of the AI routers in place, after CrowdSec has read them
+Documentation=file:///home/pi/Projects/Docker/Traefik/README.md
+
+[Service]
+Type=oneshot
+# Root with one capability: the logs belong to Traefik's uid 65026, which has no host user (systemd's User= needs one).
+CapabilityBoundingSet=CAP_DAC_OVERRIDE
+StateDirectory=traefik-log-mask
+ExecStart=/usr/local/bin/traefik-log-mask run
+ReadWritePaths=/home/pi/Projects/Docker/Traefik/traefik/logs
+TimeoutStartSec=120
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
