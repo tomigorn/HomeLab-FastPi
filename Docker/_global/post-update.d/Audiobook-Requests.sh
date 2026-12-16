@@ -13,7 +13,7 @@ if want abr; then
   check abr.prowlarr-passthrough '^http://audiobook-importer:8000/prowlarr \[3030\]$' "$(abr_get /api/settings/prowlarr '" ".join(map(str, (d["base_url"], d["selected_categories"])))')"
   check abr.auto-download '^True$' "$(abr_get /api/settings/download 'd["auto_download"]')"
   check abr.webhook '^True http://audiobook-importer:8000/abr onSuccessfulDownload$' "$(abr_get /api/settings/notifications '" ".join(str(n.get(k)) for n in (d if isinstance(d, list) else d.get("notifications", [])) if n.get("name") == "audiobook-importer" for k in ("enabled", "url", "event"))')"
-  check abr.abs-via-importer '^http://audiobook-importer:8000/abs True$' "$(abr_get /api/settings/audiobookshelf '" ".join(map(str, (d["abs_base_url"], d["abs_check_downloaded"])))')"
+  check abr.abs-via-importer '^http://audiobook-importer:8000/abs False$' "$(abr_get /api/settings/audiobookshelf '" ".join(map(str, (d["abs_base_url"], d["abs_check_downloaded"])))')"
   check abr.oidc '^oidc abr_groups https None$' "$(abr_get /api/settings/security '" ".join(map(str, (d["login_type"], d["oidc_group_claim"], d["oidc_redirect_scheme"], d["force_login_type"])))')"
   check abr.oidc-redirect '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(bp -o /dev/null -w '%{redirect_url}' $BP/auth/login | cut -c1-55)"
   check abr.forwarded-ips '^forwarded-allow-ips=10\.24\.25\.6$' "$(docker inspect -f '{{json .Config.Entrypoint}} {{json .Config.Cmd}}' audiobookrequest | grep -o 'forwarded-allow-ips=[0-9.]*' | head -1)"
@@ -21,7 +21,9 @@ fi
 if want books-proxy; then
   check books.links-inject '^_hg/links\.js 1$' "$(echo "$(bp "$BP/auth/login?backup=1" | grep -o '_hg/links.js' | head -1) $(bp $BP/_hg/links.js | grep -c 'requests.holy-grail.ch')")"
   check books.all-requests '^200 401$' "$(echo "$(bp -o /dev/null -w '%{http_code}' $BP/_hg/requests/) $(bp -o /dev/null -w '%{http_code}' $BP/_hg/requests/data.json)")"
-  check books.quota '^204 2$' "$(echo "$(docker exec books-proxy wget -q -S -O /dev/null --header 'X-Original-Method: GET' http://audiobook-importer:8000/quota 2>&1 | grep -o 'HTTP/1.[01] [0-9]*' | awk '{print $2}') $(docker exec books-proxy grep -c 'auth_request /_quota' /etc/nginx/nginx.conf)")"
+  check books.quota '^204 2 2$' "$(echo "$(docker exec books-proxy wget -q -S -O /dev/null --header 'X-Original-Method: GET' http://audiobook-importer:8000/gate 2>&1 | grep -o 'HTTP/1.[01] [0-9]*' | awk '{print $2}') $(docker exec books-proxy grep -c 'auth_request /_gate;' /etc/nginx/nginx.conf) $(docker exec books-proxy grep -c 'js_content gate.manual;' /etc/nginx/nginx.conf)")"
+  check books.owned '^_hg/owned\.js 200 401$' "$(echo $(bp "$BP/auth/login?backup=1" | grep -o '_hg/owned\.js' | head -1) $(bp -o /dev/null -w '%{http_code}' $BP/_hg/owned.js) $(bp -o /dev/null -w '%{http_code}' "$BP/_hg/owned.json?asin=B07HHH7L77"))"
+  check books.owned-block '^\{"detail":"Already in the library: The Hunger Games \(EN\)[^}]*\} 409$' "$(bp -w ' %{http_code}' -X POST -H 'X-authentik-username: post-update-nobody' $BP/api/requests/B07HHH7L77)"
   check books.bar-inject '^_hg/bar/bar-early\.js _hg/bar/bar\.css _hg/bar/tip\.js _hg/bar/bar\.js 200 200 200$' "$(echo $(bp "$BP/auth/login?backup=1" | grep -o '_hg/bar/[a-z-]*\.\(js\|css\)"' | tr -d '"' | uniq) $(bp -o /dev/null -w '%{http_code}' $BP/_hg/bar/bar.js) $(bp -o /dev/null -w '%{http_code}' $BP/_hg/bar/tip.js) $(bp -o /dev/null -w '%{http_code}' $BP/_hg/bar/bar-early.js))"
   check books.bar-data '^fresh ok active$' "$(python3 -c 'import datetime as d,json,sys
 j = json.load(sys.stdin); age = d.datetime.now(d.timezone.utc) - d.datetime.fromisoformat(j["generated"].replace("Z", "+00:00"))
@@ -46,9 +48,10 @@ if want importer; then
   check importer.health '^ok$' "$(curl -s -m 5 http://10.24.25.5:8000/health)"
   check importer.library '^True 0 dict$' "$(echo $(docker exec books-proxy wget -q -O - --header 'X-authentik-username: post-update-nobody' http://audiobook-importer:8000/library | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["noAbsUser"], d["count"])' 2>&1 | tail -1) $(docker exec books-proxy wget -q -O - --header 'X-authentik-username: post-update-nobody' http://audiobook-importer:8000/sizes | python3 -c 'import json,sys; print(type(json.load(sys.stdin)).__name__)' 2>&1 | tail -1))"
   check importer.abs-readonly-gate '^404$' "$(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST http://10.24.25.5:8000/abs/api/libraries/x/scan)"
-  check importer.callers '^403 403 403 403 403 403 403$' "$(for p in /quota /all-requests /prowlarr/torrent /library /library-cover/x /sizes /counts; do curl -s -m 5 -o /dev/null -w '%{http_code}\n' "http://10.24.25.5:8000$p"; done | xargs)"
-  check importer.post-callers '^403 403$' "$(for p in /abr /prowlarr/api/v1/search; do curl -s -m 5 -o /dev/null -w '%{http_code}\n' -X POST -d '{}' "http://10.24.25.5:8000$p"; done | xargs)"
+  check importer.callers '^403 403 403 403 403 403 403 403 403$' "$(for p in /quota /gate /owned /all-requests /prowlarr/torrent /library /library-cover/x /sizes /counts; do curl -s -m 5 -o /dev/null -w '%{http_code}\n' "http://10.24.25.5:8000$p"; done | xargs)"
+  check importer.post-callers '^403 403 403$' "$(for p in /abr /prowlarr/api/v1/search /gate; do curl -s -m 5 -o /dev/null -w '%{http_code}\n' -X POST -d '{}' "http://10.24.25.5:8000$p"; done | xargs)"
   check importer.my-quota '^403 400$' "$(echo $(curl -s -m 5 -o /dev/null -w '%{http_code}' http://10.24.25.5:8000/my-quota) $(docker exec books-proxy wget -q -S -O /dev/null http://audiobook-importer:8000/my-quota 2>&1 | grep -o 'HTTP/1.[01] [0-9]*' | awk 'NR==1{print $2}'))"
+  check importer.owned '^False dict$' "$(docker exec books-proxy wget -q -O - --header 'X-authentik-username: post-update-nobody' 'http://audiobook-importer:8000/owned?asin=B07HHH7L77' | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["admin"], type(d["books"]).__name__)' 2>&1 | tail -1)"
   check importer.counts '^\{"open":[0-9]+,"failed":[0-9]+\}$' "$(docker exec traefik wget -qO- -T 8 http://10.24.25.5:8000/counts 2>&1)"
   check importer.image '^audiobook-importer:local ok$' "$(echo $(docker inspect -f '{{.Config.Image}}' audiobook-importer) $(docker exec audiobook-importer /audiobook-importer --health >/dev/null 2>&1 && echo ok))"
 fi
