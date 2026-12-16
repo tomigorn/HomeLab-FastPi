@@ -65,4 +65,17 @@ Containers sharing gluetun's netns (`network_mode: service:gluetun`) keep the ol
 | Drill 2026-11-15 | `docker restart gluetun_mouse`: healthy after 9 s, all five restarted from +11 s, back with VPN egress at +28 s |
 | Tests | `python3 -m unittest discover -s Docker/mouse/scripts` |
 
+## MAM watch (indexer down for more than 6 h)
+Prowlarr pauses an indexer that keeps failing (`IndexerStatus` disabled-till, escalation), so a rejected MAM session went unnoticed from 2026-12-06 to 12-16. `mouse-mam-watch.timer` tells you.
+
+| What | Value |
+|---|---|
+| How | every 10 min `scripts/mam-watch.py`: MyAnonamouse is down when the indexer is missing or off, paused (disabled till), at failure level > 0 or has an initial failure; down since = Prowlarr's initial failure, else the first pass that saw it |
+| Alert | one Telegram (`_global/scripts/notify.sh action`) once down for more than 6 h, naming the fix: the "New MAM session" row above (renew the session, clear Prowlarr's cache); no repeat until it recovered, then one "is back" note; Prowlarr unreachable = unknown, nothing changes |
+| Units | `systemd/mouse-mam-watch.{service,timer}`, user pi + docker group, no capabilities (API key read through `docker exec prowlarr_mouse`), state `/var/lib/mouse-mam-watch/state.json` |
+| Install | `sudo install -m 0644 systemd/mouse-mam-watch.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now mouse-mam-watch.timer` |
+| Look | `python3 scripts/mam-watch.py --check` (live, sends nothing), `journalctl -u mouse-mam-watch -n 20` |
+| Try the alert | `python3 scripts/mam-watch.py --fixture <json> --state <tmp file> --now <epoch>`: prints the message, sends nothing |
+| Tests | `python3 -m unittest discover -s Docker/mouse/scripts` |
+
 Why gluetun restarted on 2026-11-07 19:11: Proton's NAT-PMP answered "connection refused" (it does every few days); gluetun then removed its port rule, parsed INPUT, hit the jump to the custom chain `MOUSE-TRAEFIK` and crashed (crashes until 2026-11-09 00:51). Fixed by the plain INPUT rules in `gluetun/post-rules.txt` (2026-11-09); the eth0/eth1 swap after that restart is why the rules go by address (2026-11-07). The Traefik recreate 14 s earlier was most likely a coincidence: the same NAT-PMP error came on 11-11 and 11-15 without any Traefik change.
