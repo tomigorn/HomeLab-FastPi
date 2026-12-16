@@ -87,6 +87,8 @@
     s.addEventListener("change", function () { sort = s.value; try { localStorage.setItem(KEY, sort); } catch (e) {} render(); });
     l.addEventListener("change", render);
     $("q").addEventListener("input", render);
+    var asked = new URLSearchParams(location.search).get("q");
+    if (asked) $("q").value = asked;
     if (data.noAbsUser) { $("state").textContent = "No Audiobookshelf account yet: open Audiobookshelf once (Login with Holy Grail), then reload this page."; return; }
     render();
   }
