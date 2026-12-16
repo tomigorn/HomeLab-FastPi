@@ -9,6 +9,8 @@ RUN cp -r node_modules/aoe_technology_radar .techradar \
  && cp builder-lock.json .techradar/package-lock.json \
  && (cd .techradar && npm ci) \
  && printf '%s' "$(sha256sum package.json | cut -d' ' -f1)" > .techradar/hash
+# dots are 12 px (blipSize); the package wants 20 px apart and gives up after 150 tries in a crowded ring, so 14 px keeps them apart without giving up
+RUN sed -i 's/minDistance: number = 20/minDistance: number = 14/' .techradar/scripts/positioner.ts && grep -q 'minDistance: number = 14' .techradar/scripts/positioner.ts
 COPY config.json about.md custom.css ./
 COPY public ./public
 COPY radar ./radar

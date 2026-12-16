@@ -31,7 +31,7 @@ python3 -m unittest discover -s Docker/Tech-Radar/tests          # content lint
 TECH_RADAR_BUILD_DIR=<extracted /srv> python3 -m unittest discover -s Docker/Tech-Radar/tests   # build checks
 ```
 
-Build checks include: no two dots closer than the blip size (owner 2026-11-15: dots must never overlap; positions are baked into `_app-*.js` at build time). Content lint: 40 to 100 items; each entry has one summary line, up to 6 `- **Label:** fact` bullets and a `**Links:**` line last (Machines anchor, wiki page, related entries) where a link fits; no dates, paths, notes links or run-on lines (`test_readable_shape`, spec `docs/specs/archive/tech-radar-readable.md`).
+Build checks include: no two dots closer than the blip size (the Dockerfile sets the package's dot spacing 20 → 14 px so crowded rings do not give up and overlap; owner 2026-11-15: dots must never overlap; positions are baked into `_app-*.js` at build time). Content lint: 40 to 100 items; each entry has one summary line, up to 6 `- **Label:** fact` bullets and a `**Links:**` line last (Machines anchor, wiki page, related entries) where a link fits; no dates, paths, notes links or run-on lines (`test_readable_shape`, spec `docs/specs/archive/tech-radar-readable.md`).
 
 ## Notes
 - Pinned: `package.json`/`package-lock.json` pin the package (exact `4.6.1`, 0 vulnerabilities). The package ships no lockfile and would run an unlocked `npm install` of its own tree (~1400 packages) while building, so `builder-lock.json` (its lockfile, generated from the 4.6.1 tarball) is copied into the build dir and installed with `npm ci` in the Dockerfile.
