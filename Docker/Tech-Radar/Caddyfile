@@ -1,6 +1,9 @@
 # Static server for the built radar. Login, TLS, rate limit and headers are handled by Traefik.
 :80 {
 	root * /srv
+	# upstream links logo and favicon relative to the page, so item pages ask for /<quadrant>/<id>/logo.svg
+	@shared path_regexp ^/.+/(logo\.svg|favicon\.ico)$
+	rewrite @shared /{re.1}
 	try_files {path} {path}/index.html {path}.html
 	file_server
 	encode gzip
