@@ -234,7 +234,7 @@ Throwaway containers on their own network (no host ports, removed afterwards): t
 
 ## Access log rotation
 
-`logrotate/traefik` rotates `traefik/logs/access.log` (daily or at 100 MB, 14 kept, compressed with `delaycompress` so CrowdSec can finish the old file). `postrotate` sends `USR1` to Traefik, which reopens and recreates the file (no restart); CrowdSec's file tail follows the new file.
+`logrotate/traefik` rotates `traefik/logs/access.log` (daily or at 100 MB, 7 kept since 2026-12-16, compressed with `delaycompress` so CrowdSec can finish the old file). `postrotate` sends `USR1` to Traefik, which reopens and recreates the file (no restart); CrowdSec's file tail follows the new file.
 
 | Task | Command |
 |---|---|
@@ -243,6 +243,32 @@ Throwaway containers on their own network (no host ports, removed afterwards): t
 | Force one rotation | `sudo logrotate -f /etc/logrotate.d/traefik` |
 
 Runs from the system `logrotate.timer`. The file is not created by logrotate (`nocreate`) because uid 65026 has no host user name; Traefik creates it itself.
+
+## Access log masking (AI routers)
+
+Privacy (review 2026-12-14 #9): lines of routers `ai@file` and `ai-*@file` lose their identifiers once CrowdSec has read them.
+
+| Masked | Becomes |
+|---|---|
+| UUIDs anywhere in the line (chat, file, folder, user) | `[id]` |
+| `q=` values (search text) | `[removed]` (`q=` alone when `[removed]` is longer than the value) |
+| `id=` of `/api/v1/models/model/profile/image` | `[model]` |
+
+| Part | Value |
+|---|---|
+| Tool | `log-mask/` (Rust) → `/usr/local/bin/traefik-log-mask` |
+| Timer | `systemd/traefik-log-mask.{service,timer}`, every 5 min, root with only `CAP_DAC_OVERRIDE` (logs belong to uid 65026, no host user), no network |
+| Live `access.log` | only lines that existed at the previous run (≥ 4 min ago; state `/var/lib/traefik-log-mask/state` = inode + size) |
+| Rotated plain files | whole file once older than 4 min; `.gz`: `zcat f \| traefik-log-mask filter \| gzip` |
+
+Why in place and same length: Traefik appends (`O_APPEND`) and CrowdSec tails by offset; a shorter file reads as truncated and CrowdSec would read it again from the start (old lines → bans). A masked line is padded with spaces to its old length, so the size never changes; no Traefik restart, no fifo.
+
+```bash
+docker build --target bin --output type=local,dest=log-mask/bin log-mask && sudo install -m 0755 log-mask/bin/traefik-log-mask /usr/local/bin/   # cargo test gates the build
+sudo install -m 0644 systemd/traefik-log-mask.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now traefik-log-mask.timer
+ln -s "$PWD/completions/traefik-log-mask.fish" ~/.config/fish/completions/   # tab completion
+journalctl -u traefik-log-mask -n 5   # "masked N lines"
+```
 
 ## Authentik SSO integration
 
