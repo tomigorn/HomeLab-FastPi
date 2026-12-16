@@ -4,7 +4,7 @@
 |---|---|
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
-| Audiobooks: complete metadata, author photos, matching series covers ([spec](specs/audiobook-metadata.md)) | 📋 spec OK 2026-12-16, not built |
+| Audiobooks: complete metadata, author photos, matching series covers ([spec](specs/audiobook-metadata.md)) | 🔨 building 2026-12-17 |
 | Activity: titles for admins + headroom line (transcodes left, upload left) ([spec](specs/activity-titles-headroom.md)) | ✅ done 2026-12-15 (upload measured weekly, `Server/11-Speedtest/`) |
 | ai-server: Traefik route `ai.holy-grail.ch` for Open WebUI ([spec in HomeLab-AI-Server](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/specs/ai-stack.md)) | ✅ live 2026-12-14 (LAN guard rule for Traefik → ai-server :3000) |
 | Home-Assistant: ai-server plug in totals, uptime, dashboard (wall power per AI activity) | ✅ 2026-12-14 |

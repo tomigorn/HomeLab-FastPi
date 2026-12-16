@@ -1,6 +1,6 @@
 # Audiobooks: complete metadata, author photos, matching series covers
 
-Status: 📋 spec OK 2026-12-16 (owner: "as recommended", all ⭐), not built.
+Status: 🔨 building since 2026-12-17 (spec OK 2026-12-16, owner: "as recommended", all ⭐).
 
 ## Why
 The importer (`Docker/Audiobook-Requests`, README "Metadata (ABS)") already matches every new book (Audible by ASIN: details, cover, narrators, series, genres) and its authors (description + picture). Gaps measured 2026-12-16:
