@@ -20,8 +20,8 @@ importer: torrent complete ──► COPY to library LANG/Author/[Series]/NN - T
 | Container | uid | Network | Job |
 |---|---|---|---|
 | `audiobookrequest` | 65055 | `egress`, `traefik_mouse` 10.24.25.4 | request UI (markbeep/audiobookrequest, digest-pinned) |
-| `audiobook-importer` | 65056 (+1100) | `egress`, `traefik_mouse` 10.24.25.5 | `importer/rust/` (Rust, static binary in a `scratch` image `audiobook-importer:local`, see "Rust importer"); callers checked by peer IP (`CALLERS`/`POST_CALLERS`, else 403): `/quota`, `/my-quota`, `/all-requests`, `/library*`, `/sizes` only from books-proxy; `/counts` (`{"open":n,"failed":n}` per requested book, for the Activity page) only from Traefik 10.24.25.3 (`TRAEFIK_IP`); `GET /prowlarr/torrent`, `POST /abr`, `POST /prowlarr/*` only from ABR; POST bodies over 1 MB → 413 |
-| `books-proxy` | 65058 | `traefik_mouse` 10.24.25.6 | `books-proxy/` (nginx-unprivileged, digest-pinned): injects `www/links.js`, the requests bar (`www/bar/`, `www/mam.js`), `www/sizes.js` and `www/nav.js` before `</head>` ("Movies / Series" next to Wishlist, else a small fixed bar; survives ABR updates), `auth_request` to `/quota` on request endpoints; admits only Traefik (10.24.25.3) and itself (127.0.0.1), every other peer 403, so the `X-authentik-*` headers it trusts always come from Traefik's forward auth |
+| `audiobook-importer` | 65056 (+1100) | `egress`, `traefik_mouse` 10.24.25.5 | `importer/rust/` (Rust, static binary in a `scratch` image `audiobook-importer:local`, see "Rust importer"); callers checked by peer IP (`CALLERS`/`POST_CALLERS`, else 403): `/quota`, `/gate` (GET and POST), `/owned`, `/my-quota`, `/all-requests`, `/library*`, `/sizes` only from books-proxy; `/counts` (`{"open":n,"failed":n}` per requested book, for the Activity page) only from Traefik 10.24.25.3 (`TRAEFIK_IP`); `GET /prowlarr/torrent`, `POST /abr`, `POST /prowlarr/*` only from ABR; POST bodies over 1 MB → 413 |
+| `books-proxy` | 65058 | `traefik_mouse` 10.24.25.6 | `books-proxy/` (nginx-unprivileged, digest-pinned): injects `www/links.js`, the requests bar (`www/bar/`, `www/mam.js`), `www/sizes.js`, `www/nav.js` and `www/owned.js` before `</head>` ("Movies / Series" next to Wishlist, else a small fixed bar; survives ABR updates), every request endpoint asks the importer's `/gate` first (library check + limit, see "Library check"); admits only Traefik (10.24.25.3) and itself (127.0.0.1), every other peer 403, so the `X-authentik-*` headers it trusts always come from Traefik's forward auth |
 
 ## Release policy (`importer/rust/src/ranking.rs`, owner's order 2026-10-26, author + narrator 2026-11-02)
 
@@ -62,6 +62,31 @@ Placement: a books-proxy page under `/_hg/` like All requests, not inside ABR: A
 | ABS access | importer's key `audiobook-importer` (ABS admin, GET only here): `/api/libraries`, `/api/libraries/<id>/items?minified=1`, `/api/users` (permissions; tokens and mails never leave the importer); cached 5 min (users 1 min). Keys never reach the browser |
 | no ABS account yet | the page says to open Audiobookshelf once (Holy Grail login creates it) |
 | page | `books-proxy/www/library/` (`index.html`, `library.js`) |
+
+## Library check
+
+Before a request: is the same book already in Audiobookshelf **in the same language**? Then the book card shows **✓ In library** with a link instead of the request button, and the request itself is refused (owner 2026-12-16, [spec](../../docs/specs/audiobook-library-check.md)). One function for both: `importer/rust/src/owned.rs`.
+
+| | Rule |
+|---|---|
+| same book | same ASIN, or same ISBN (10 = 13), or same title + at least one author (case, accents, punctuation ignored; an author's " - Übersetzer" role dropped) |
+| title | the subtitle, "(Unabridged)", "(Ungekürzt)", "(Gekürzt)", a trailing "(…)" and a series prefix ("Mistborn: …", "Die Tribute von Panem 1. …", "… , Book 1 - …") are ignored; "Mistborn: A" never matches "Mistborn: B" |
+| language | always the same: the item's language field, else its library folder EN / DE / Other (else "[EN]"/"[DE]" in the name); the request's language = its Audible edition; manual requests count as English (release policy default) |
+| narrator, year, edition | ignored: another narrator is the same book; the hint names the narrator of our copy |
+| abridged | only an abridged copy here: an unabridged request passes; every other mix is blocked |
+| unknown | Audible has no product for the ASIN, or ABS is down: not checked, only the limit applies (log `owned check: … not checked`) |
+
+| Part | Where |
+|---|---|
+| page | `books-proxy/www/owned.js` (injected last): every `.book-card` (search, home, recommendations) with `hx-post="/request/hx-add/<ASIN>"`; asks `/_hg/owned.json?asin=…` (≤ 60 per call, again after htmx swaps); owned = button hidden, badge + "Already in the library (EN), read by …" with **Open**; EN/DE by browser language |
+| link | the book in Audiobookshelf (new tab) when the viewer's ABS account may open it (same rules as the Library page), else `/_hg/library/?q=<title>` (the Library page fills its search from `?q=`) |
+| data | importer `GET /owned?asin=` (viewer = `X-authentik-username`) → `{"admin": bool, "books": {asin: {owned, id, title, narrator, language, library, link, abs, text}}}`; Audible products cached 24 h (a miss 10 min), ABS listing 5 min (a book imported a moment ago may pass for up to 5 min) |
+| block | books-proxy before ABR: `POST /request/hx-add/<ASIN>`, `POST /api/requests/<ASIN>` → `auth_request /_gate` (importer `GET /gate`, `X-Original-URI`); `POST /api/requests/manual`, `POST /search/manual/hx-add` (book in the body) → `njs/gate.js` (`js_content`) posts the body to the importer `POST /gate`, then `internalRedirect @abr`; an edit of a manual request (`?id=`) is not checked |
+| answers | `/gate`: 204 pass, 401 + `X-Owned-Json` (ASCII JSON string) = owned, 403 = limit. books-proxy: API → **409** `{"detail":"Already in the library: <title> (<LANG>), read by <narrator>."}`, htmx → ABR's error toast with the same text; ABR never sees the request |
+| admins | Holy Grail group `streaming-admins` (`X-authentik-groups` from Traefik's forward auth, the same signal as the admin-only download buttons): the card has **Request anyway** → browser confirmation → `POST /request/hx-add/<ASIN>?confirm_owned=1`; the importer lets that one through (log `(admin) requests anyway`); the flag does nothing for anyone else |
+| deploy | importer: "Rust importer" deploy line; books-proxy: `docker compose up -d books-proxy` (mounts `books-proxy/njs` at `/etc/nginx/njs`, `load_module` njs from the stock image); config test first: `bash /usr/local/libexec/fastpi/ctest.sh -v $PWD/books-proxy/nginx.conf:/etc/nginx/nginx.conf -v $PWD/books-proxy/njs:/etc/nginx/njs -v $PWD/books-proxy/www:/srv/www --entrypoint nginx <books-proxy image> -t` |
+| ABR's own check | off (`abr-setup.py`: `check-downloaded false`): it matched title + author without language and disabled the button for good in ABR's DB |
+| tests | Rust unit `owned.rs` (every rule row) + `http.rs`; black-box `LibraryCheck*` in `importer/tests/blackbox/test_http.py`; `books-proxy/tests/owned.test.mjs`, `gate.test.mjs` (njs handler + nginx wiring), `library.test.mjs` (`?q=`) |
 
 ## Navigation bar (phone bottom bar, desktop sidebar)
 
@@ -117,7 +142,7 @@ Install: `sudo install -m 0644 systemd/abr-bar-usage.* /etc/systemd/system/ && s
 
 After the copy (and the merge) the importer scans the language library, then `POST /api/items/<id>/match` (Audible of the request's region, by ASIN: details, cover, narrators, series, genres) and matches every author (description + picture; when the first Audible author ASIN has no picture it tries the other ASINs of the same name). Once per job (`matched` in `data/jobs.json`).
 
-ABR's own "already in library" badge (search results show it, the request button is disabled): ABR's Audiobookshelf URL is `http://audiobook-importer:8000/abs`, which passes only GETs with ABR's read-only key and asks **every** language library (ABR itself knows one). ABR's scan-after-grab POST ends there (404), the importer scans. ABS unreachable or slow → 502. Checked: this key gets 403 on item PATCH, item match and library scan.
+ABR's Audiobookshelf URL is `http://audiobook-importer:8000/abs`, which passes only GETs with ABR's read-only key and asks **every** language library (ABR itself knows one). ABR's own "already in library" check is off; the badge comes from the library check above. ABR's scan-after-grab POST ends there (404), the importer scans. ABS unreachable or slow → 502. Checked: this key gets 403 on item PATCH, item match and library scan.
 
 Caveat: the match uses the requested Audible edition; the MAM upload can be another edition (other narrator/year).
 
@@ -130,7 +155,7 @@ Caveat: the match uses the requested Audible edition; the MAM upload can be anot
 | ABR settings | `sudo python3 scripts/abr-setup.py` (Prowlarr via policy pass-through, flags, auto-download, webhook, ABS, OIDC) |
 | Login check | `bash scripts/verify-login.sh` (canary real login + MFA, ABR OIDC, Seerr link, search; canary disabled afterwards); `PUBLIC=1` = through the Cloudflare tunnel; `QUOTA_ASINS="6 ASINs"` also checks the limit (switch auto-download off first, delete the canary's requests after) |
 | Requests bar | `systemd/abr-bar-usage.timer`, see "Requests bar" |
-| Tests | importer: see "Rust importer"; `python3 -m unittest discover -s Docker/Audiobook-Requests/scripts`; bar, MAM chip, sizes, library, all requests, links, icons: `cd books-proxy/tests && npm ci && npm test`, live icons `bash books-proxy/tests/icons-live.sh`; sync: `bash scripts/test_sync_bar.sh` |
+| Tests | importer: see "Rust importer"; `python3 -m unittest discover -s Docker/Audiobook-Requests/scripts`; bar, MAM chip, sizes, library, library check (`owned.js`, `njs/gate.js`), all requests, links, icons: `cd books-proxy/tests && npm ci && npm test`, live icons `bash books-proxy/tests/icons-live.sh`; sync: `bash scripts/test_sync_bar.sh` |
 
 ## Rust importer
 
