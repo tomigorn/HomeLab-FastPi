@@ -74,12 +74,24 @@ At the top of every chat a small pill shows if the AI is free. Click it for deta
 | Pill | Means |
 |---|---|
 | 🟢 free | your message starts at once |
+| ⏳ you're #2, ~1 min | your message waits: one request goes before yours, about a minute (rough) |
 | 🟡 busy: 1 running, 1 waiting | others are using it: your message waits its turn |
 | 🔴 benchmark running | a speed test runs: answers can take minutes |
 | 🔄 switching model | the AI loads another model (some seconds) |
 | ⚪ status unavailable | only the status is missing: the chat works as usual |
 
-The details show a **rough** wait, which model is loaded, and how busy the machine is (graphics card, processor, memory). The memory bar has three parts: **programs**, **model data** (the AI models kept in RAM so they answer and switch fast; freed automatically if needed) and **free**. The processor bar counts the physical cores (`CPU 20 cores`, 100 % = all of them busy; the AI uses one thread per core). A low graphics card load while its memory is full is normal: the card waits for model parts that live in RAM. On a phone the pill is small (e.g. `🟢 free`, inside the top bar next to the chat title) and the details open as a sheet from the bottom: close it with the × or by tapping outside. Everyone sees the same: counts only, never who asks or what.
+The details show a **rough** wait, which model is loaded, and how busy the machine is (graphics card, processor, memory). The memory bar has three parts: **programs**, **model data** (the AI models kept in RAM so they answer and switch fast; freed automatically if needed) and **free**. The processor bar counts the physical cores (`CPU 20 cores`, 100 % = all of them busy; the AI uses one thread per core). A low graphics card load while its memory is full is normal: the card waits for model parts that live in RAM. On a phone the pill is small (e.g. `🟢 free`, inside the top bar next to the chat title) and the details open as a sheet from the bottom: close it with the × or by tapping outside. Counts only, never who asks or what; **Your requests** in the details (your place in line) is shown only to you.
+
+### Why you wait
+
+The AI answers up to 3 requests at once and holds one model at a time. When more come in, a queue decides who goes next:
+
+| Rule | What it means for you |
+|---|---|
+| Turns rotate | while others wait, nobody gets more than 2 of the 3 places; people take turns |
+| Chats first | your chat goes before background work (speed tests, overnight jobs, the 🎯 precise planner) |
+| Model switch | if you pick the other model (e.g. Uncensored) while the main one is busy, you wait at most about 5 minutes plus the answers already running; then the AI switches |
+| Nothing is cut | a running answer always finishes; stopping your own answer frees your place at once |
 
 ## Speed line
 
