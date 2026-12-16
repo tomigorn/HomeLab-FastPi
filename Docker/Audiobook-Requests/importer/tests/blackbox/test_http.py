@@ -645,3 +645,116 @@ class TorrentFile(ServiceTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def owned_item(i, lib, title, author, narrator="", language="English", asin=None, abridged=False):
+    it = abs_item(i, lib=lib, asin=asin, title=title)
+    it["media"]["metadata"].update({"subtitle": None, "authorName": author, "narratorName": narrator, "seriesName": "", "language": language, "abridged": abridged})
+    return it
+
+
+HUNGER, PANEM = "B07HHH7L77", "B007JFJ24O"
+
+
+@unittest.skipIf(harness.LEGACY, "Rust only: the Python has no library check")
+class LibraryCheck(ServiceTest):
+    @classmethod
+    def prepare(cls, svc):
+        svc.abs.users = [abs_user("jane"), abs_user("kim", libs=["de"], all_libs=False)]
+        svc.abs.items = {"en": [owned_item("li_hg", "en", "The Hunger Games", "Suzanne Collins", "Carolyn McCormick", language=None)],
+                         "de": [owned_item("li_de", "de", "Gefährliche Liebe", "Suzanne Collins", language="German")]}
+        svc.audible.products = {
+            HUNGER: {"asin": HUNGER, "title": "The Hunger Games", "subtitle": "Hunger Games, Book One", "language": "english", "format_type": "unabridged",
+                     "authors": [{"name": "Suzanne Collins"}], "narrators": [{"name": "Tatiana Maslany"}], "series": [{"title": "The Hunger Games"}]},
+            PANEM: {"asin": PANEM, "title": "Tödliche Spiele", "subtitle": "Die Tribute von Panem 1", "language": "german", "format_type": "unabridged",
+                    "authors": [{"name": "Suzanne Collins"}], "series": [{"title": "Die Tribute von Panem"}]},
+        }
+
+    def setUp(self):
+        super().setUp()
+        self.svc.abr.wishlist, self.svc.abr.manual, self.svc.abr.fail = [], [], False
+        self.svc.write_ledger({})
+
+    TEXT = "Already in the library: The Hunger Games (EN), read by Carolyn McCormick."
+
+    def owned(self, user, asins, groups=""):
+        return self.svc.json("GET", "/owned?asin=" + ",".join(asins), peer="proxy", headers={"X-authentik-username": user, "X-authentik-groups": groups})
+
+    def gate(self, uri, user="jane", groups="streaming-requesters", method="POST", body=None, ctype=None, verb="GET"):
+        headers = {"X-Original-Method": method, "X-Original-URI": uri, "X-authentik-username": user, "X-authentik-groups": groups}
+        if ctype:
+            headers["Content-Type"] = ctype
+        status, h, _ = self.svc.request(verb, "/gate", peer="proxy", headers=headers, body=body)
+        return status, h
+
+    def test_page_data_says_owned_in_the_same_language_only(self):
+        status, headers, out = self.owned("jane", [HUNGER, PANEM, "bad"])
+        self.assertEqual((status, headers.get("cache-control")), (200, "no-store"))
+        self.assertEqual(out["admin"], False)
+        self.assertEqual(out["books"][PANEM], {"owned": False}, "German edition: we only have another German book")
+        self.assertEqual(out["books"][HUNGER], {"owned": True, "id": "li_hg", "title": "The Hunger Games", "narrator": "Carolyn McCormick", "language": "EN",
+                                                "library": "[EN] Audiobooks", "link": "https://audiobookshelf.holy-grail.ch/item/li_hg", "abs": True, "text": self.TEXT})
+        self.assertNotIn("bad", out["books"])
+
+    def test_link_is_the_library_page_without_abs_access(self):
+        for user in ("kim", "nobody"):
+            book = self.owned(user, [HUNGER])[2]["books"][HUNGER]
+            self.assertEqual((book["link"], book["abs"]), ("/_hg/library/?q=The%20Hunger%20Games", False), user)
+
+    def test_admin_flag(self):
+        self.assertEqual(self.owned("jane", [HUNGER], groups="streaming-requesters|streaming-admins")[2]["admin"], True)
+
+    def test_audible_is_asked_once_per_asin(self):
+        self.owned("jane", [HUNGER])
+        self.owned("jane", [HUNGER])
+        self.assertLessEqual(len([c for c in self.svc.audible.calls if c.route.endswith(HUNGER)]), 1)
+
+    def test_owned_book_is_refused_before_abr_is_asked(self):
+        for uri in (f"/api/requests/{HUNGER}", f"/request/hx-add/{HUNGER}", f"/api/requests/{HUNGER}?region=us"):
+            status, headers = self.gate(uri)
+            self.assertEqual(status, 401, uri)
+            self.assertEqual(json.loads(headers["x-owned-json"]), self.TEXT)
+        self.assertEqual(self.svc.abr.named("GET", "/api/requests"), [], "the quota is not even asked")
+
+    def test_not_owned_goes_on_to_the_quota(self):
+        self.assertEqual(self.gate(f"/api/requests/{PANEM}")[0], 204)
+        self.svc.abr.wishlist = [wish(f"B{i}", f"T{i}", "jane", time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())) for i in range(5)]
+        self.assertEqual(self.gate(f"/api/requests/{PANEM}")[0], 403)
+
+    def test_admins_need_the_confirmation(self):
+        admin = "streaming-requesters|streaming-admins"
+        self.assertEqual(self.gate(f"/request/hx-add/{HUNGER}", groups=admin)[0], 401)
+        self.assertEqual(self.gate(f"/request/hx-add/{HUNGER}?confirm_owned=1", groups=admin)[0], 204)
+        self.assertEqual(self.gate(f"/request/hx-add/{HUNGER}?confirm_owned=1")[0], 401, "the flag alone does nothing for a normal user")
+        self.assertIn("(admin) requests anyway", self.svc.log_text())
+
+    def test_manual_requests_by_body(self):
+        json_body = {"title": "The Hunger Games", "author": "Suzanne Collins"}
+        status, headers = self.gate("/api/requests/manual", verb="POST", body=json_body, ctype="application/json")
+        self.assertEqual((status, json.loads(headers["x-owned-json"])), (401, self.TEXT))
+        form = urllib.parse.urlencode({"title": "The Hunger Games (Unabridged)", "author": "Suzanne Collins"}).encode()
+        self.assertEqual(self.gate("/search/manual/hx-add", verb="POST", body=form, ctype="application/x-www-form-urlencoded")[0], 401)
+        other = urllib.parse.urlencode({"title": "Some Other Book", "author": "Suzanne Collins"}).encode()
+        self.assertEqual(self.gate("/search/manual/hx-add", verb="POST", body=other, ctype="application/x-www-form-urlencoded")[0], 204)
+        self.assertEqual(self.gate("/search/manual/hx-add?id=5", verb="POST", body=form, ctype="application/x-www-form-urlencoded")[0], 204, "editing a manual request")
+
+    def test_reads_and_deletes_pass(self):
+        self.assertEqual(self.gate(f"/api/requests/{HUNGER}", method="DELETE")[0], 204)
+        self.assertEqual(self.gate(f"/api/requests/{HUNGER}", method="GET")[0], 204)
+
+    def test_only_books_proxy_may_ask(self):
+        self.assertEqual(self.svc.request("GET", f"/owned?asin={HUNGER}", peer="other")[0], 403)
+        self.assertEqual(self.svc.request("GET", "/gate", peer="other")[0], 403)
+        self.assertEqual(self.svc.request("POST", "/gate", peer="abr", body={"title": "x"})[0], 403)
+
+
+@unittest.skipIf(harness.LEGACY, "Rust only: the Python has no library check")
+class LibraryCheckAbsDown(ServiceTest):
+    ENV = {"ABS_URL": "http://127.0.0.1:1"}
+
+    def test_page_data_502_and_requests_fall_through_to_the_quota(self):
+        self.svc.abr.wishlist = []
+        status, _, out = self.svc.json("GET", f"/owned?asin={HUNGER}", peer="proxy", headers={"X-authentik-username": "jane"})
+        self.assertEqual((status, out), (502, {"admin": False, "books": {}}))
+        headers = {"X-Original-Method": "POST", "X-Original-URI": f"/api/requests/{HUNGER}", "X-authentik-username": "jane"}
+        self.assertEqual(self.svc.request("GET", "/gate", peer="proxy", headers=headers)[0], 204)

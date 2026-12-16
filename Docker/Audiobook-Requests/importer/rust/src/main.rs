@@ -5,6 +5,7 @@ mod config;
 mod http;
 mod library;
 mod naming;
+mod owned;
 mod pipeline;
 mod quota;
 mod ranking;

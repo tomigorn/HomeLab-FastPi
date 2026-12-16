@@ -23,6 +23,7 @@ pub struct App {
     grabs: Mutex<HashMap<String, (String, Instant)>>,
     prefs_cache: Mutex<HashMap<String, (Instant, Prefs)>>,
     abs_cache: Mutex<AbsCache>,
+    products: Mutex<HashMap<String, (Instant, Option<Value>)>>,
 }
 
 /// ABS libraries, book items and users for the library page and sizes, fetched with the importer's ABS key (GET only), kept a few minutes.
@@ -38,6 +39,9 @@ const ABS_TTL: Duration = Duration::from_secs(300);
 const USERS_TTL: Duration = Duration::from_secs(60);
 const PREFS_TTL: Duration = Duration::from_secs(600);
 const GRAB_TTL: Duration = Duration::from_secs(3600);
+const PRODUCT_TTL: Duration = Duration::from_secs(86400);
+const PRODUCT_MISS_TTL: Duration = Duration::from_secs(600);
+const PRODUCT_CACHE_MAX: usize = 5000;
 
 impl App {
     pub fn new(cfg: Arc<Config>, qbit_password: String, abr_key: String) -> App {
@@ -54,6 +58,7 @@ impl App {
             grabs: Mutex::new(HashMap::new()),
             prefs_cache: Mutex::new(HashMap::new()),
             abs_cache: Mutex::new(AbsCache::default()),
+            products: Mutex::new(HashMap::new()),
         }
     }
 
@@ -91,6 +96,48 @@ impl App {
             cache.users_at = Some(Instant::now());
         }
         Ok(cache.users.clone())
+    }
+
+    /// Audible products by ASIN for the library check, cached a day (a miss 10 minutes); the missing ones are fetched in parallel.
+    pub async fn products(&self, asins: &[String]) -> HashMap<String, Value> {
+        let mut out = HashMap::new();
+        let mut missing = vec![];
+        {
+            let cache = self.products.lock().await;
+            for a in asins {
+                match cache.get(a) {
+                    Some((at, p)) if at.elapsed() < if p.is_some() { PRODUCT_TTL } else { PRODUCT_MISS_TTL } => {
+                        if let Some(p) = p {
+                            out.insert(a.clone(), p.clone());
+                        }
+                    }
+                    _ => missing.push(a.clone()),
+                }
+            }
+        }
+        let mut tasks = tokio::task::JoinSet::new();
+        for a in missing {
+            let (cfg, http) = (self.cfg.clone(), self.http.clone());
+            tasks.spawn(async move {
+                let product = audible(&cfg, &http, Some(&a)).await.0;
+                (a, product)
+            });
+        }
+        let mut found = vec![];
+        while let Some(Ok(r)) = tasks.join_next().await {
+            found.push(r);
+        }
+        let mut cache = self.products.lock().await;
+        if cache.len() > PRODUCT_CACHE_MAX {
+            cache.clear();
+        }
+        for (a, p) in found {
+            if let Some(p) = &p {
+                out.insert(a.clone(), p.clone());
+            }
+            cache.insert(a, (Instant::now(), p));
+        }
+        out
     }
 
     /// Preferences of the book behind a Prowlarr search: language + abridged from its Audible edition, authors + narrators from ABR's request.
