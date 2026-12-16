@@ -1,6 +1,6 @@
 # Audiobook requests: check the library first
 
-Status: 📋 spec for the owner's OK (2026-12-16), not built.
+Status: 🔨 spec OK 2026-12-16, building.
 
 ## Goal
 Before anyone requests an audiobook, it is checked against our Audiobookshelf libraries. The same book in the same language already there: the request page says "already in the library" with a link instead of a request button, and the request itself is refused.
@@ -33,4 +33,5 @@ ABR 1.11.0 `abs_book_exists`: ABS search by ASIN, else by title; "exists" = exac
 - ABR itself (no patch inside the container), Audiobookshelf.
 
 ## Decisions
+- 2026-12-16 owner: spec OK, start now.
 - 2026-12-16 owner, all ⭐: match by ASIN / ISBN / normalised title + author, same language required; other narrators and editions count as the same book; unabridged allowed when only abridged exists; blocked on the page and server side; link to Audiobookshelf or our library page; admins may override after confirming.
