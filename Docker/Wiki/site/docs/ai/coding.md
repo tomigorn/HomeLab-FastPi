@@ -5,6 +5,27 @@ groups: [ai-users]
 
 The AI also works inside your code editor or terminal: VS Code (Cline, Continue), OpenCode and Aider. They talk to the AI directly, not through the chat page.
 
+## What changed (16 Dec 2026)
+
+Nothing changes for you unless you copy the new files below. In our first 45-minute test the new setup did not yet beat the old one (one run each, both hurt by long thinking); we keep measuring.
+
+- **Check after every edit** (OpenCode): a small plugin runs your project's check and shows the AI its errors right away.
+- **Formatter on** (OpenCode): code is formatted after each edit.
+- **`scout` helper** (OpenCode, optional): searches the whole repo in its own memory and hands back only the facts.
+- **Shorter `AGENTS.md`** (all tools): 10 rules plus your project's build/test/lint commands.
+- **`finish` checklist** (all tools): format, lint, tests, done-list before "done".
+- **🎯 precise mode** (new, opt-in): a second model writes the plan. See [Two modes](#two-modes).
+- The default stays the same model (Qwen4), with thinking capped at 1,000 tokens while coding.
+
+## Two modes
+
+| Mode | When | How |
+|---|---|---|
+| ⚡ everyday | always, the default | Qwen4 does everything |
+| 🎯 precise | a bigger feature, **only when nobody else needs the AI** | Flash-Next writes the plan (`/plan-precise`), Qwen4 codes (`/build-next`) |
+
+🎯 switches the model on the server: while Flash-Next plans, Qwen4 is off for **everyone** (chat and coding), and each switch waits up to 10 minutes for running answers. Check the status pill in the chat first: 🟢 free = OK.
+
 ## What you need
 
 | | |
@@ -40,6 +61,9 @@ export LLAMA_API_KEY='<key from the admin>'
 
 Cline counts tokens per task in the task header and in the history; it shows no speed (tok/s).
 
+- Put `AGENTS.md` ([below](#work-like-this)) into your project root; Cline reads it. Cline runs no check after edits by itself: the rules tell the AI to build after every file.
+- 🎯 precise mode: set **Model** to `qwen3.8-flash-next` for the plan step only, then back to `qwen4-35b-a3b`.
+
 ## VS Code: Continue
 
 1. Install **Continue** from the Extensions view.
@@ -70,17 +94,29 @@ models:
 
 This file holds your key: keep it on your machine, never in a repo. Chat plans, Edit/Apply uses the fast one.
 
+- `AGENTS.md` ([below](#work-like-this)) goes to `.continue/rules/agents.md` in your project. Continue runs no check after edits by itself: the rules tell the AI to build after every file.
+- 🎯 precise mode: add a third model with `model: qwen3.8-flash-next`, `roles: [chat]` and pick it only for the plan step.
+
 Continue shows no token counts or speed per answer. Speed: about 40 tok/s writing, ~800 tok/s reading, like in the web chat's speed line.
 
 ## OpenCode
 
-`opencode.json` in your project (or `~/.config/opencode/opencode.json` for all projects). It sets up the three steps of [Work like this](#work-like-this): agents `clarify`, `plan`, `build` and the commands `/clarify`, `/plan`, `/build-next`.
+Three parts, all in `~/.config/opencode/` (for all projects) or `.opencode/` in one project:
+
+1. `opencode.json`: models, agents, commands, settings (below).
+2. `plugins/check/index.ts`: runs your project's check after every edit and shows the AI its errors (below).
+3. `skills/finish/SKILL.md`: the checklist before "done" (below).
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "holygrail/qwen4-35b-a3b",
+  "default_agent": "build",
   "update": "disable",
+  "share": "disabled",
+  "formatter": true,
+  "compaction": { "auto": true, "background": false, "keep": { "tokens": 8000 }, "buffer": "20%" },
+  "tool_output": { "max_lines": 400, "max_bytes": 20000 },
   "providers": {
     "holygrail": {
       "name": "Holy Grail AI",
@@ -98,15 +134,36 @@ Continue shows no token counts or speed per answer. Speed: about 40 tok/s writin
             { "id": "think1k", "body": { "reasoning_budget_tokens": 1024 } },
             { "id": "nothink", "body": { "chat_template_kwargs": { "enable_thinking": false } } }
           ]
+        },
+        "qwen3.8-flash-next": {
+          "name": "Flash-Next (planner, switches the model)",
+          "limit": { "context": 65536, "output": 16384 }
         }
       }
     }
   },
   "agents": {
+    "build": {
+      "description": "Everyday coding: small checked steps; follows docs/working/plan.md when it has open steps",
+      "model": "holygrail/qwen4-35b-a3b#think1k",
+      "system": "Follow AGENTS.md. Code only through the write and edit tools, never drafted in thinking. Fix the check errors shown after each edit before the next file. Read only the files the step needs; a search across the whole repo may go to the scout subagent, then wait for its answer. Before saying done: load the finish skill and do it."
+    },
+    "scout": {
+      "description": "Read-only search in its own context; returns only the facts (path:line, exact names)",
+      "mode": "subagent",
+      "model": "holygrail/qwen4-35b-a3b#nothink",
+      "system": "Find facts in the repository for another agent. Change nothing. Answer in at most 15 lines, each fact with path:line and exact names. Not found: say where you looked.",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" }
+      ]
+    },
     "clarify": {
       "description": "Asks up to 5 questions, then writes docs/working/spec.md",
       "model": "holygrail/qwen4-35b-a3b#think8k",
-      "system": "You are the clarify step. Follow the Always and Clarify sections of AGENTS.md. No code.",
+      "system": "You are the clarify step. Follow AGENTS.md. Ask at most 5 questions (why it matters, options, one marked as recommended), then write docs/working/spec.md with Goal, Scope, Decisions, Done-list, Untouched. No code.",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "edit", "resource": "docs/working/*", "effect": "allow" }
@@ -115,28 +172,111 @@ Continue shows no token counts or speed per answer. Speed: about 40 tok/s writin
     "plan": {
       "description": "Writes docs/working/plan.md: small steps, each with a verify command",
       "model": "holygrail/qwen4-35b-a3b#think8k",
-      "system": "You are the plan step. Follow the Always and Plan sections of AGENTS.md. No code.",
+      "system": "You are the plan step. Follow AGENTS.md. Write docs/working/plan.md, one line per step: '- [ ] N. what | files | verify: command -> result | covers: done-list items'. Last step: full check. No code.",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "edit", "resource": "docs/working/*", "effect": "allow" }
       ]
     },
-    "build": {
-      "description": "Does the next step of docs/working/plan.md and checks it",
-      "model": "holygrail/qwen4-35b-a3b#think1k",
-      "system": "You are the build step. Follow the Always and Build sections of AGENTS.md. Code only through the write and edit tools."
+    "plan-precise": {
+      "description": "Precise plan with Flash-Next: switches the model on the server, blocks everyone else meanwhile",
+      "model": "holygrail/qwen3.8-flash-next",
+      "system": "You are the plan step. Follow AGENTS.md. Write docs/working/plan.md, one line per step: '- [ ] N. what | files | verify: command -> result | covers: done-list items'. Last step: full check. No code.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "docs/working/*", "effect": "allow" }
+      ]
     }
   },
   "commands": {
     "clarify": { "agent": "clarify", "description": "Questions, then spec", "template": "Clarify step for this task:\n\n$ARGUMENTS" },
     "plan": { "agent": "plan", "description": "Plan from the spec", "template": "Plan step: read docs/working/spec.md, write docs/working/plan.md." },
+    "plan-precise": { "agent": "plan-precise", "description": "Plan with Flash-Next (blocks others)", "template": "Plan step: read docs/working/spec.md, write docs/working/plan.md." },
     "build-next": { "agent": "build", "description": "Next plan step", "template": "Build step: do the next unchecked step of docs/working/plan.md only, verify it, check it off, update docs/working/progress.md, then stop." }
-  },
-  "share": "disabled"
+  }
 }
 ```
 
-`think8k` / `think1k` cap the thinking per answer (8,000 / 1,000 tokens), `nothink` turns it off. Pick an agent in the agent list. Don't use `/share`: it uploads the session to OpenCode's servers.
+`think8k` / `think1k` cap the thinking per answer (8,000 / 1,000 tokens), `nothink` turns it off. Don't use `/share`: it uploads the session to OpenCode's servers.
+
+??? note "plugins/check/index.ts (check after every edit)"
+
+    Runs after each edit of a code file. Command: the environment variable `OPENCODE_CHECK`, else the first line of `.opencode/check` in your project, else it guesses from the nearest `Cargo.toml`, `go.mod` or `tsconfig.json` above the file (`cargo check`, `go vet`, `tsc --noEmit`), or compiles a Python file. Only errors reach the AI (last 40 lines).
+
+    ```ts
+    // After each edit or write of a code file: run the project's check and append failures to the tool result the model sees.
+    // Command: env OPENCODE_CHECK, else the first line of .opencode/check in the project, else detected from the nearest Cargo.toml, go.mod or tsconfig.json above the file, else py_compile for *.py.
+    import { Plugin } from "@opencode/plugin"
+    import { spawnSync } from "node:child_process"
+    import { existsSync, readFileSync } from "node:fs"
+    import { dirname, isAbsolute, join, relative, resolve } from "node:path"
+
+    const CODE = /\.(rs|go|ts|tsx|js|jsx|mjs|py|c|h|cc|cpp|hpp|java|kt|cs|toml)$/
+    const MAX_LINES = 40
+
+    const MARKERS: [string, string][] = [
+      ["Cargo.toml", "cargo check --all-targets --quiet --message-format short"],
+      ["go.mod", "go vet ./..."],
+      ["tsconfig.json", "npx --no-install tsc --noEmit --pretty false"],
+    ]
+
+    // returns [command, directory to run it in]
+    function command(root: string, file: string): [string, string] | undefined {
+      if (process.env.OPENCODE_CHECK) return [process.env.OPENCODE_CHECK, root]
+      const own = join(root, ".opencode", "check")
+      if (existsSync(own)) {
+        const c = readFileSync(own, "utf8").split("\n")[0].trim()
+        return c ? [c, root] : undefined
+      }
+      const abs = isAbsolute(file) ? file : resolve(root, file)
+      for (let d = dirname(abs); !relative(root, d).startsWith(".."); d = dirname(d)) {
+        for (const [marker, cmd] of MARKERS) if (existsSync(join(d, marker))) return [cmd, d]
+        if (d === root || d === dirname(d)) break
+      }
+      if (file.endsWith(".py")) return [`python3 -m py_compile '${abs.replace(/'/g, "'\\''")}'`, root]
+      return undefined
+    }
+
+    export default Plugin.define({
+      id: "check-after-edit",
+      async setup(ctx) {
+        await ctx.tool.hook("execute.after", async (e) => {
+          if (e.status !== "completed" || !["edit", "write", "patch"].includes(e.tool)) return
+          const input = (e.input ?? {}) as Record<string, unknown>
+          const file = String(input.path ?? input.filePath ?? input.file ?? "")
+          if (e.tool !== "patch" && !CODE.test(file)) return
+          const root = ctx.location?.directory ?? process.cwd()
+          const found = command(root, file)
+          if (!found) return
+          const [cmd, dir] = found
+          const r = spawnSync("sh", ["-c", cmd], { cwd: dir, encoding: "utf8", timeout: 180_000, maxBuffer: 8 << 20 })
+          if (r.status === 0) return
+          const out = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n")
+          const tail = out.slice(-MAX_LINES).join("\n")
+          const note = `\n\n[check failed: ${cmd} in ${relative(root, dir) || "."}]${out.length > MAX_LINES ? ` (last ${MAX_LINES} of ${out.length} lines)` : ""}\n${tail}\nFix this before the next file.`
+          const c = e.result?.content
+          const parts = typeof c === "string" ? [{ type: "text", text: c }] : [...(c ?? [])]
+          e.result = { ...e.result, content: [...parts, { type: "text", text: note }] }
+        })
+      },
+    })
+    ```
+
+??? note "skills/finish/SKILL.md (before done)"
+
+    ```markdown
+    ---
+    name: finish
+    description: Final gate before saying a task or step is done - Format, Lint, Test, done-list check, progress.md, commit
+    ---
+    Do these in order; fix and repeat until all pass.
+    1. Format: the Format command from AGENTS.md (Rust: `cargo fmt`), then check it is clean (`cargo fmt --check`).
+    2. Lint: the Lint command (Rust: `cargo clippy --all-targets -- -D warnings`). Fix the warnings, do not silence them.
+    3. Test: the Test command; all pass.
+    4. Done-list: go through `docs/working/spec.md` (or the task) item by item; each one met, checked by a command or by looking.
+    5. Update `docs/working/progress.md` (Done, Next, Open) and commit: `git add -A && git commit -m "<what>"`. Never push.
+    6. Report in a few lines: what is done, the check results, what is open.
+    ```
 
 ## Aider (terminal)
 
@@ -167,60 +307,45 @@ The local model gets lost in long tasks: it plans whole files in its head, then 
 | Step | OpenCode | Cline / Continue | Result |
 |---|---|---|---|
 | 1. Clarify | `/clarify <task>` | Plan mode: "Do the Clarify step for: …" | up to 5 questions, then `docs/working/spec.md` with a done-list |
-| 2. Plan | `/plan` | Act / Agent mode: "Do the Plan step" | `docs/working/plan.md`: small steps, each with a check command |
+| 2. Plan | `/plan` (🎯 `/plan-precise`) | Act / Agent mode: "Do the Plan step" | `docs/working/plan.md`: small steps, each with a check command |
 | 3. Build | `/build-next`, again for every step | new task per step: "Do the next Build step" | code + tests, `docs/working/progress.md` |
 
 - Start a **new session** for every build step: the notes in `docs/working/` carry over, the old chat doesn't need to.
 - Check yourself after each step: run the tests, read the diff.
 - Put the rules below into your project as `AGENTS.md` (OpenCode and Cline read it; Continue: `.continue/rules/agents.md`).
 
-??? note "AGENTS.md (copy into your project)"
+??? note "AGENTS.md (copy into your project, fill in Project)"
 
     ```markdown
-    # Working rules
+    # AGENTS.md
+    <!-- Template: fill in Project, delete what does not apply, keep it under 40 lines. -->
 
-    Work in three steps, each in its own session. Everything worth keeping goes into a file under `docs/working/`; the conversation is lost after a context reset.
-
-    | Step | Command | Writes |
-    |---|---|---|
-    | Clarify | `/clarify <task>` | `docs/working/questions.md`, then `docs/working/spec.md` |
-    | Plan | `/plan` | `docs/working/plan.md` |
-    | Build | `/build-next` (repeat) | code, tests, `docs/working/progress.md` |
+    ## Project
+    - What: <one line>
+    - Build: `cargo build` · Test: `cargo test` · Lint: `cargo clippy --all-targets -- -D warnings` · Format: `cargo fmt`
+    - Layout: `src/` code, `tests/` tests, `docs/` docs
+    - Never touch: <paths, e.g. secrets/, generated files>
 
     ## Always
-    1. Code goes into files with the write or edit tool. Never draft code in your thinking: think in a few short lines, then call the tool.
-    2. One file per write, at most ~150 lines per write; split bigger files into several edits.
-    3. After every code file run the check (Rust: `cargo check`, then `cargo test`). Let the compiler answer API questions. Read library sources only when an error stays unclear, once, narrowly.
-    4. Read each file once. Copy the facts you need (names, exact strings, numbers) into the Notes of `docs/working/progress.md`; after a context reset read `progress.md` instead of the files.
-    5. Never trust a summary (yours, a compaction's, `progress.md`) that says something exists or passes: check with `ls`, `git status` and the test command.
-    6. Do not ask what the repo answers: read the README, docs and existing code first.
-    7. Stay inside the task and the spec: no extra features, no unrelated changes.
-    8. Same error twice: stop that approach, note it in `progress.md`, try a different one.
+    1. Code goes into files with the write or edit tool. Think in a few short lines; never draft code in your thinking.
+    2. One file per write, at most ~150 lines; split bigger files into several edits.
+    3. After each edit the check runs by itself and its errors are appended to the tool result: fix them before the next file. No check shown: run Build yourself after every file.
+    4. A step is done only when Test, Lint and Format pass. Run Format before you say done.
+    5. Read only the files the step needs. A search across the whole repo may go to the `scout` subagent (OpenCode); wait for its answer.
+    6. Read each file once. Copy facts you need (names, exact strings, numbers) into Notes of `docs/working/progress.md`.
+    7. After a context reset: read `docs/working/progress.md`, then check with `git status` and Test. Trust no summary.
+    8. Do not ask what the repo answers. Stay inside the task: no extra features, no unrelated changes.
+    9. Same error twice: stop that approach, note it in `progress.md`, try another one.
+    10. Commit after each passing step: `git add -A && git commit -m "<step>"`. Never push.
 
-    ## Clarify
-    1. Read the task, the README and the files the task names. Nothing else yet.
-    2. Find what is unclear and cannot be decided from the repo or from best practice. Ask at most 5 questions, only those that change the result. Each question: why it matters, 2–3 options with their consequences, one marked ⭐ (recommended).
-    3. Write them to `docs/working/questions.md` (`## Q1 …`) and stop. Asked in a chat: ask them there too, then wait.
-    4. With the answers: write `docs/working/spec.md`: Goal, Scope (in / out), Decisions (each answer, one line), Done-list (numbered, each item checkable by a command or by looking), Untouched. No code.
+    ## Bigger tasks: clarify → plan → build
+    | Step | OpenCode | Writes |
+    |---|---|---|
+    | Clarify | `/clarify <task>` | `docs/working/questions.md`, then `spec.md` |
+    | Plan | `/plan` (🎯 precise: `/plan-precise`) | `docs/working/plan.md` |
+    | Build | `/build-next`, repeat in a new session | code, tests, `docs/working/progress.md` |
 
-    ## Plan
-    1. Read `docs/working/spec.md` (and `progress.md` if it exists). Look at the code only where a step needs a file name.
-    2. Write `docs/working/plan.md`: numbered steps in build order, one line each:
-       `- [ ] 3. <what> | files: <paths> | verify: <exact command> → <expected result> | covers: done-list 2, 5`
-    3. Small steps: one file or one function plus its test, about 30 min. First step makes the project build; tests before the code they test; risky parts early.
-    4. Last step: full check (build, all tests, lint, format) against every done-list item.
-    5. No code in this step.
-
-    ## Build
-    One step at a time; never start a step before the previous one passes its verify command.
-    1. Read `docs/working/progress.md` and `docs/working/plan.md`. Check the real state: `git status`, `ls`, the last done step's verify command.
-    2. Take the first `- [ ]` step. Too big? Split it in `plan.md` first.
-    3. Test first where the step has one: write the test, run it, see it fail.
-    4. Write the code with the edit tool; run the verify command; fix until it passes.
-    5. Mark the step `- [x]` in `plan.md`. Update `progress.md` (Done, Next, Notes, Decisions, Open). Commit: `git add -A && git commit -m "<step>"`.
-    6. Asked for one step (`/build-next`): stop here. Otherwise go on with the next step.
-
-    `progress.md` layout: `## Done` (step, files, verify result) · `## Next` · `## Notes` (facts copied from files) · `## Decisions` · `## Open`.
+    `progress.md`: `## Done` · `## Next` · `## Notes` · `## Decisions` · `## Open`
     ```
 
 ## Which mode when
