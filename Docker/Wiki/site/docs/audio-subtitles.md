@@ -29,6 +29,21 @@ Jellyfin starts with the **original language** (the track is labelled **(Origina
 !!! tip "Set your subtitle language once"
     Jellyfin web or phone app: profile → **Settings** → **Subtitles** → **Preferred subtitle language**. Without it, subtitles only appear for forced parts.
 
+### Only the languages we use
+Streaming downloads carry every language, sometimes 20–50 tracks. The server now keeps only these:
+
+| | Kept |
+|---|---|
+| Audio | the original language, German, English, and a language requested for the title |
+| Subtitles | English, German, the original language, and requested subtitle languages; their **Forced** and **SDH** tracks too |
+
+- Tracks have plain names: *English*, *German (forced)*, *English (SDH)*, *Japanese (Original)*.
+- No subtitle switches itself on; your settings decide (below).
+- Every kept subtitle is checked: is it really the language in its name, and does it match the voices? Off by more than half a second → fixed.
+- New downloads are tidied right after they arrive; older titles follow later.
+
+Missing a language that used to be there? Ask the admin: removed tracks are kept 30 days and can be put back.
+
 ## Subtitles
 
 ### Subtitles automatically when the audio isn't your language
@@ -53,6 +68,7 @@ Set this once and Jellyfin turns on subtitles by itself whenever the film plays 
 | **English**, **German**, … | everything spoken |
 | … **Hearing Impaired** / SDH | everything spoken + sound cues ([music]) and speaker names |
 | … **Forced** | only what is *not* spoken in that language (foreign dialogue, signs); exists only when the audio is in that language |
+| … **(signs & songs)** | only signs and song lyrics (anime), no dialogue |
 
 Want full subtitles? Never pick **Forced**. With subtitle mode **Smart** (above) Jellyfin picks the right one by itself.
 
