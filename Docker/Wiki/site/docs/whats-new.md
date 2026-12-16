@@ -2,6 +2,10 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 16 December 2026
+
+**Shorter audio and subtitle menus.** Files keep only the languages we use: the original, German, English and any language requested for the title. Track names are plain (*English*, *German (forced)*), and every subtitle is checked for the right language and timing. New downloads first, older titles later. [Audio & subtitles](audio-subtitles.md#only-the-languages-we-use)
+
 ## 15 December 2026
 
 **Keep forever is your choice.** Old, rare and top-rated titles are now only *suggested* for **♾️ Keep forever**: when you request one, the box is not ticked yet and says why it is suggested. Tick it to keep the title (it uses none of your 5 weekly marks); otherwise it leaves after 3 months like any other title. Titles kept until now stay. [How long titles stay](apps/retention.md)
