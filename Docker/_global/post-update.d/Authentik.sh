@@ -151,7 +151,7 @@ PY
   check authentik.wg-easy-email '^attached=True$' "$(akv wg-email)"
   check authentik.abs-oidc '^profile=True bound=True$' "$(akv abs)"
   check authentik.session-ttl '^days=1 days=29$' "$(akv session)"
-  check authentik.proxy-ttl '^([0-9]+)/\1 at 24h music=hours=1 ai=hours=12 $' "$(akv proxy-ttl)"
+  check authentik.proxy-ttl '^([0-9]+)/\1 at 24h music=hours=1 ai=days=7 $' "$(akv proxy-ttl)"
   check authentik.enroll-group '^streaming-users$' "$(akv enroll)"
   check authentik.notify-new-user '^True$' "$(akv notify)"
   check authentik.invite-warning '^order=1$' "$(akv invite)"

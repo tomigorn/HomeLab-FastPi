@@ -1,6 +1,6 @@
 # AI chat (apps ai + ai-login) gets its own login and a second-factor check, other apps keep theirs (spec docs/specs/ai-mfa-sessions.md).
-# Flow ai-authentication: same identification + password stages, second factor by stage ai-mfa-validation, login stage ai-authentication-login (12 h, no "stay signed in").
-# Flow ai-authorization: stage ai-mfa-validation again; it is skipped for 12 h after a code in that browser (signed cookie), so a login from another app costs one code on the first AI visit and again every 12 h.
+# Flow ai-authentication: same identification + password stages, second factor by stage ai-mfa-validation, login stage ai-authentication-login (7 days, no "stay signed in").
+# Flow ai-authorization: stage ai-mfa-validation again; it is skipped for 7 days after a code in that browser (signed cookie), so a login from another app costs one code on the first AI visit and again every 7 days (owner 2026-12-16; was 12 h).
 # Enrolment for users without a device: authenticator app only (kept from the auth.holy-grail.ch time; AI logins are on sso.holy-grail.ch since 2026-12-14).
 #   cd Docker/Authentik && docker compose exec -T -e MODE=status server ak shell < scripts/ai-mfa.py
 #   MODE=backup prints one "BACKUP {json}" line (provider values before apply); MODE=apply; MODE=rollback needs -e BACKUP='<json>' (wrapper: scripts/ai-mfa.sh).
@@ -20,7 +20,7 @@ from authentik.stages.user_login.models import UserLoginStage
 
 MODE = os.environ.get("MODE", "status")
 AUTHN, AUTHZ, MFA, LOGIN = "ai-authentication", "ai-authorization", "ai-mfa-validation", "ai-authentication-login"
-TTL = "hours=12"
+TTL = "days=7"
 WANT_MFA = {"device_classes": ["static", "totp", "webauthn"], "not_configured_action": "configure",
             "last_auth_threshold": TTL}
 WANT_LOGIN = {"session_duration": TTL, "remember_me_offset": "seconds=0"}
@@ -72,7 +72,7 @@ elif MODE == "apply":
         "authentication": FlowAuthenticationRequirement.REQUIRE_AUTHENTICATED, "layout": default.layout,
         "denied_action": default.denied_action})
     bind(authz, 10, stage)
-    FlowStageBinding.objects.filter(target=authz).exclude(order=10).delete()
+    FlowStageBinding.objects.filter(target=authz).exclude(order=10).exclude(stage__name="sso-impossible-travel-deny").delete()
 
     lockout = ReputationPolicy.objects.get(name="homelab-brute-force-lockout")
     PolicyBinding.objects.update_or_create(policy=lockout, target=authn, defaults={"negate": True, "enabled": True, "order": 10})
