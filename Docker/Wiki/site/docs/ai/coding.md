@@ -111,6 +111,7 @@ Three parts, all in `~/.config/opencode/` (for all projects) or `.opencode/` in 
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "holygrail/qwen4-35b-a3b",
+  "small_model": "holygrail/qwen4-35b-a3b#nothink",
   "default_agent": "build",
   "update": "disable",
   "share": "disabled",
@@ -197,7 +198,7 @@ Three parts, all in `~/.config/opencode/` (for all projects) or `.opencode/` in 
 }
 ```
 
-`think8k` / `think1k` cap the thinking per answer (8,000 / 1,000 tokens), `nothink` turns it off. Don't use `/share`: it uploads the session to OpenCode's servers.
+`think8k` / `think1k` cap the thinking per answer (8,000 / 1,000 tokens), `nothink` turns it off (also for `small_model`, which names chats). Don't use `/share`: it uploads the session to OpenCode's servers.
 
 ??? note "plugins/check/index.ts (check after every edit)"
 
