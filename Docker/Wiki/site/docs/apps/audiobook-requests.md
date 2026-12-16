@@ -67,8 +67,22 @@ Books made of several files are merged into one M4B with chapters.
 ### Where do I find the book?
 In [Audiobookshelf](audiobookshelf.md), in the library of its language (English, German, other), under author and title. The book appears after the download and import, normally within minutes to hours. Cover, narrator and description are filled in automatically.
 
-!!! note "Already in the library?"
-    The search shows a badge and the request button is disabled.
+### Already in the library
+A book we already have **in the same language** shows **✓ In library** instead of the request button, with "Already in the library (EN), read by …".
+
+| You see | Means |
+|---|---|
+| **✓ In library** / **Open** | opens the book in [Audiobookshelf](audiobookshelf.md); without access there, the **Library** page searching for it |
+| request button as usual | not in the library in this language: request it (e.g. the German edition of an English book we have) |
+| "Already in the library" (red message) | the request was refused: the same book is already there |
+
+| Counts as the same book | Counts as another book |
+|---|---|
+| another narrator, year or edition | another language |
+| title with or without subtitle, "(Unabridged)", series name | another author |
+| | an unabridged edition when we only have an abridged one |
+
+Want a better copy of a book we have (bad audio, wrong edition)? Ask the admin.
 
 ### Library
 **Library** (top menu) lists every book you can open in [Audiobookshelf](audiobookshelf.md), not only requests: cover, title, author, narrator, series, length, size, date added.
