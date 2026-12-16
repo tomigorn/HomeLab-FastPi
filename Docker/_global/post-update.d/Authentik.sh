@@ -126,6 +126,9 @@ out("avatar-sa", bool(u) and Role.objects.filter(name="avatar-picker", users=u).
 out("admin", User.objects.filter(username="tomigorn-admin", is_active=True).exists())
 out("canary", ",".join(f"{x.is_active}" for x in User.objects.filter(username="canary-test")) or "none")
 _geo = [FlowStageBinding.objects.filter(target__slug=f, stage__name="sso-impossible-travel-deny", policy_engine_mode="all", re_evaluate_policies=True).first() for f in ("default-authentication-flow", "ai-authentication", "ai-authorization")]
+_rb = FlowStageBinding.objects.filter(target__slug="ai-authorization", stage__name="ai-reputation-restore").first()
+_rp = PolicyBinding.objects.filter(target=_rb).first() if _rb else None
+out("ai-reputation-restore", f"order={_rb.order} plan={_rb.evaluate_on_plan} reeval={_rb.re_evaluate_policies} expr={'update_score' in _rp.policy.expressionpolicy.expression and 'return False' in _rp.policy.expressionpolicy.expression}" if _rb and _rp else "missing")
 out("sso-geo", f"{sum(1 for x in _geo if x and PolicyBinding.objects.filter(target=x, negate=True).count() == 2)}/3 rule={NotificationRule.objects.filter(name='sso-login-new-country', transports__name='sso-alertmanager').exists()}")
 PY
 )
@@ -166,6 +169,7 @@ PY
   check authentik.avatar-picker-sa '^True$' "$(akv avatar-sa)"
   check authentik.admin-account '^True$' "$(akv admin)"
   check authentik.canary-off '^False$' "$(akv canary)"
+  check authentik.ai-reputation-restore '^order=20 plan=False reeval=True expr=True$' "$(akv ai-reputation-restore)"
   check authentik.sso-geo '^3/3 rule=True$' "$(akv sso-geo)"
   check authentik.alert-ingest '^200$' "$(docker exec authentik-worker python3 -c "import urllib.request; print(urllib.request.urlopen('http://alertmanager:9093/-/ready', timeout=5).status)" 2>&1 | tail -1)"
   check authentik.trusted-proxy '^127\.0\.0\.0/8,::1/128,10\.24\.15\.3/32$' "$(docker exec authentik-server printenv AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS)"
