@@ -38,6 +38,7 @@
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
+- ✅ MAM down alert: Telegram once when Prowlarr's MyAnonamouse indexer is down more than 6 h, note when back (2026-12-17, [spec](specs/archive/mam-down-alert.md))
 - ✅ Due dates page: one private file (`/var/lib/due-dates`) for all due dates + MAM points, page at due-dates.holy-grail.ch, the whole chain in Rust, MAM-Points merged in (2026-12-10, [spec](specs/archive/due-dates-page.md))
 - ✅ Tech Stack: all 81 entries readable (summary, labelled bullets, links to Machines and wiki), shape checked by the build (2026-12-14, [spec](specs/archive/tech-radar-readable.md))
 - ✅ MAM points: Rust rewrite + web page to set the balance, `tomigorn` only, LAN/VPN (2026-12-10, [spec](specs/archive/mam-points-web.md))
