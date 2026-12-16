@@ -12,7 +12,7 @@ UNITS=(
   Server/4-Security-Monitoring/security-av.service Server/4-Security-Monitoring/security-av-hits.service
   Server/4-Security-Monitoring/security-code-scan.service Server/4-Security-Monitoring/security-dt.service
   Server/4-Security-Monitoring/beefy-idle-pull.service Docker/Beefy-Waker/night-jobs-wake/beefy-night-jobs-poll.service
-  Docker/mouse/systemd/mouse-netns-watch.service Docker/Traefik/systemd/traefik-log-mask.service
+  Docker/mouse/systemd/mouse-netns-watch.service Docker/mouse/systemd/mouse-mam-watch.service Docker/Traefik/systemd/traefik-log-mask.service
 )
 NEED=(NoNewPrivileges=true ProtectSystem=strict ProtectHome=read-only PrivateTmp=true PrivateDevices=true
   ProtectKernelTunables=true ProtectKernelModules=true ProtectKernelLogs=true ProtectControlGroups=true
