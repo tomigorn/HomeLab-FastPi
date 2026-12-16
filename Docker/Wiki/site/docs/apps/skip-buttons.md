@@ -7,10 +7,9 @@ While you watch, a **Skip intro** or **Skip credits** button appears. Nothing is
 | Browser, phone app, Samsung TV app | yes, out of the box |
 
 ## Recaps and previews
-"Previously on…" and previews have no button by default. Turn it on **once per device**:
+"Previously on…" and previews get an **Ask to skip** button too, in the browser and the Jellyfin phone app. If you changed this setting on a device before, your choice stays.
 
-1. **Settings → Playback → Advanced** (at the bottom).
-2. Set **Ask to skip** for recap and preview.
+To change it: **Settings → Playback → Advanced** (at the bottom), once per device. Other apps (Moonfin, TV apps) have their own playback settings.
 
 ## New episodes
-The buttons are prepared at night. A new episode gets its buttons **the next day**; until then it plays normally without them.
+The buttons and the chapters are ready **a few minutes after the download**. Older titles got theirs at night.
