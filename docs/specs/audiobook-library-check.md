@@ -1,6 +1,6 @@
 # Audiobook requests: check the library first
 
-Status: 🔨 spec OK 2026-12-16, building.
+Status: ✅ live 2026-12-17 (README "Library check"); open: item 4's Audiobookshelf half with a real ABS account.
 
 ## Goal
 Before anyone requests an audiobook, it is checked against our Audiobookshelf libraries. The same book in the same language already there: the request page says "already in the library" with a link instead of a request button, and the request itself is refused.
@@ -22,11 +22,11 @@ ABR 1.11.0 `abs_book_exists`: ABS search by ASIN, else by title; "exists" = exac
 | Check source | the importer (already reads every language library for ABR's ABS URL): one function used by the page and the block |
 
 ## Done-list
-1. Tests first (importer, Rust): same/different book per rule above (ASIN, ISBN, title variants, author, language, abridged), incl. a book without ASIN.
-2. Page: as a normal user (canary in `streaming-requesters`): a book we have in that language shows the badge + link and no request button; the same title in another language is requestable; screenshots 1280 and 390 px.
-3. Block: a direct `POST` for an owned book as a normal user → refused (409), nothing in ABR; as admin with confirmation → allowed.
-4. Link opens the book in Audiobookshelf for a user with access, our library page otherwise (real login).
-5. README, CUSTOMIZATIONS + post-update check, roadmap; wiki only if friends see something new (they do: the badge) → wiki "Audiobooks" + What's new.
+1. ✅ Tests first (importer, Rust): same/different book per rule above (ASIN, ISBN, title variants, author, language, abridged), incl. a book without ASIN. (`owned.rs` 13 tests, black-box `LibraryCheck*` 11)
+2. ✅ Page: as a normal user (canary in `streaming-requesters`): a book we have in that language shows the badge + link and no request button; the same title in another language is requestable; screenshots 1280 and 390 px. (2026-12-17: The Hunger Games EN badge, Tödliche Spiele DE requestable)
+3. ✅ Block: a direct `POST` for an owned book as a normal user → refused (409), nothing in ABR; as admin with confirmation → allowed. (canary session: API 409, htmx + manual toast, manual API 409, 0 requests created; admin: through the proxy with `streaming-admins`, 409 without, past the gate with `confirm_owned=1`, no request created: no ABR session)
+4. 🔶 Link opens the book in Audiobookshelf for a user with access, our library page otherwise (real login). (library page: real canary login ✅; Audiobookshelf link: unit + black-box only, the canary has no ABS account)
+5. ✅ README, CUSTOMIZATIONS + post-update check, roadmap; wiki only if friends see something new (they do: the badge) → wiki "Audiobooks" + What's new.
 
 ## Untouched
 - Requests for books we do not have, quota and the release policy (language, author, M4B).
@@ -35,3 +35,4 @@ ABR 1.11.0 `abs_book_exists`: ABS search by ASIN, else by title; "exists" = exac
 ## Decisions
 - 2026-12-16 owner: spec OK, start now.
 - 2026-12-16 owner, all ⭐: match by ASIN / ISBN / normalised title + author, same language required; other narrators and editions count as the same book; unabridged allowed when only abridged exists; blocked on the page and server side; link to Audiobookshelf or our library page; admins may override after confirming.
+- 2026-12-17 build: admin = Holy Grail group `streaming-admins` from Traefik's forward-auth header (what books-proxy sees; same signal as the admin-only download buttons). Manual requests count as English (the release policy's default). ABR's own title-only "downloaded" check switched off (it ignores language and marks books for good). Audible down or ABS down: not checked, only the limit.
