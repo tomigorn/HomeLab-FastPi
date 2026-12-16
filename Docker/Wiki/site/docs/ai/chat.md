@@ -18,6 +18,50 @@ groups: [ai-users]
 | Keep a chat at the top | **⋯** → **Pin**. **⋯** → **Unpin** to undo |
 | Archive a chat | **⋯** → **Archive**: only hides it from the list (profile picture → **Settings** → **Archived Chats**). It is not deleted, and not protected either |
 
+## Which model when
+
+All four are the same AI on the same graphics card: switching between the first three costs nothing.
+
+| Model | Use it for | Thinks |
+|---|---|---|
+| **Qwen4 35B (default)** | everyday questions, facts, writing, emails, explaining, small code questions | short: most answers in a few seconds |
+| **Qwen4 Deep** | hard questions: math, tricky logic, planning, "think it through carefully" | long (up to 8 times the default): slower, more careful |
+| **Qwen4 Code** | coding: complete code with tests, bigger code questions | long, like Deep, with coding instructions |
+| **⚠️ UNCENSORED Qwen4 35B** | anything the others refuse (see below) | short, like the default |
+
+Start with the default. If an answer looks wrong or too shallow, ask the same question in **Qwen4 Deep**.
+
+### 💻 hint: bigger coding tasks
+
+When you ask for something big (an app, a website with login, a whole project, changes across several files, a lot of pasted code), the answer ends with a green box:
+
+> 💻 **This is a bigger coding task.** It goes better in AI Code: the **Qwen4 Code** entry in the model list, or VS Code / OpenCode on your computer; 🎯 precise mode for hard tasks.
+
+| Means | Do |
+|---|---|
+| the chat still answered, but a chat is not the best place for a whole project | switch to **Qwen4 Code** (model list at the top), or set up VS Code / OpenCode: [AI coding](coding.md); for hard tasks its 🎯 precise mode |
+| small code questions (one function, a regex, an error message) get no box | nothing: the chat answers them directly, with a small test |
+
+The box comes from fixed rules on your message, not from the AI's guess. Nothing switches by itself.
+
+### Tools
+
+The AI uses these by itself when your question needs them; each use shows above the answer.
+
+| Tool | You see | Example |
+|---|---|---|
+| Web search | `🔎 searched (standard): "…"` | "What does an RTX 5090 cost right now?" |
+| Read a link | `📄 read: example.org` | "Summarize https://example.org/news/…" |
+| Date and time | the tool call above the answer | "What weekday is 24 March?", "How many days until Christmas?" |
+| Calculator | the tool call above the answer | "What is 48731 × 9127 + 1234?" |
+
+- Search and links go out **only through the VPN**; without it they fail and the AI says so. Date and calculator never leave the server.
+- Before anything leaves, private details are cut out of what the AI sends: e-mail addresses, phone numbers, IBANs, keys and passwords, street addresses, measured health values (blood pressure, lab values, weight), birth dates and ages. You then see `🔒 1 private detail removed before web_search left`. A link that itself contains such details is not opened.
+
+### Built-in skills
+
+Four short instructions help with common tasks, without you doing anything: **web research** (two sources, links next to the facts), **explain and learn** (step by step, check questions at the end), **writing and email** (German or English, one finished version ready to copy, [placeholders] instead of invented names) and **code helper** (working code plus a small test).
+
 ## Uncensored model
 
 **Qwen4 35B uncensored** is the same model with its refusals removed: it answers almost anything, also harmful, illegal or offensive requests, and does not warn you. Same speed and knowledge as the default.
@@ -50,7 +94,7 @@ groups: [ai-users]
 | `🔎 search failed …` | the VPN was down: it says so instead of guessing |
 | sources under the answer | the pages it read; check them |
 
-- It writes a **short query of its own** (at most 3 searches per answer) and leaves private details out: names, e-mail addresses, phone numbers, health details, keys. Mail addresses, phone numbers, IP addresses and keys are also cut out automatically before anything leaves.
+- It writes a **short query of its own** (at most 3 searches per answer) and leaves private details out: names, e-mail addresses, phone numbers, health details, keys. Mail addresses, phone numbers, IBANs, street addresses, IP addresses, keys and measured health values are also cut out automatically before anything leaves (see [Tools](#tools)).
 - Want a search for sure: turn **Web Search** on in the message box; it then searches at least once.
 
 ## Files and images
@@ -65,7 +109,7 @@ Files you attach to a chat are deleted together with the chat (within 2 minutes)
 
 ## Thinking
 
-Before answering, the model thinks. The thinking sits in a folded **Thought** block above the answer: open it to see how it got there. Short questions still think for a few seconds; that's normal.
+Before answering, the model thinks. The thinking sits in a folded **Thought** block above the answer: open it to see how it got there. The default model thinks briefly (at most about 1,000 tokens), so simple questions take a few seconds; **Qwen4 Deep** and **Qwen4 Code** think up to 8 times longer.
 
 ## Is the AI busy?
 
