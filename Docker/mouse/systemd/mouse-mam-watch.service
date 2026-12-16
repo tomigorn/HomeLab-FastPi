@@ -1,0 +1,32 @@
+[Unit]
+Description=Telegram alert when Prowlarr's MyAnonamouse indexer has been down for more than 6 hours (and when it is back)
+Documentation=file:///home/pi/Projects/Docker/mouse/README.md
+After=docker.service
+
+[Service]
+Type=oneshot
+User=pi
+Group=pi
+SupplementaryGroups=docker
+StateDirectory=mouse-mam-watch
+Environment=HOME=/home/pi
+ExecStart=/usr/bin/python3 -I /home/pi/Projects/Docker/mouse/scripts/mam-watch.py
+TimeoutStartSec=180
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
