@@ -222,6 +222,7 @@ Token routers: `traefik.lt-token-routers` (Traefik).
 | Customization | Where | Reapply | Verify | Update can break |
 |---|---|---|---|---|
 | Only the authentik-proxy user, lockout 5 / 15 min | `conf/AdGuardHome.yaml` (uid 65033, mode 600) | edit with the container stopped | `adg.users`: → [authentik-proxy], 5, 15; `adg.anon-refused`: → 401; `adg.ui-sso`: → sso | schema_version bump rewriting the YAML |
+| Upstream encrypted Quad9 (DoH `https://dns.quad9.net/dns-query` + DoT `tls://dns.quad9.net`, bootstrap 9.9.9.9, 149.112.112.112, 2620:fe::fe, 2620:fe::9), DNSSEC on; only the router's own names stay on the router (`[/galaxus.box/]`, `[//]` single-label = DHCP host names) (review 2026-12-14 #14, 2026-12-16; was 192.168.1.1). Applied over the API, live, no restart | same file, `dns:` | AdGuard UI → Settings → DNS settings (backup `backups/`) | `adg.upstream-quad9`: upstreams, bootstrap, `dnssec=true`, `dnssec-failed.org` → SERVFAIL | Quad9 changing endpoints; the router's DHCP domain name |
 | Local zone *.holy-grail.ch → fastpi | same file, rewrites | AdGuard UI | `adg.local-zone`: sso → 192.168.1.2; `adg.resolves`: example.com → an IP | same |
 
 ## Cup
