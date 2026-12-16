@@ -3,6 +3,7 @@ use crate::app::App;
 use crate::clients::{abr_json, authorization, http_status, merge_searches, prowlarr, HttpError};
 use crate::config::{MAX_BODY, WEBHOOK_BODY};
 use crate::library::{self, book_library_ids};
+use crate::owned::{self, Wanted};
 use crate::pipeline::{self, load, parse_webhook, save, snapshot_quota};
 use crate::quota::{my_quota, quota_ok};
 use crate::ranking::{for_abr, norm_name, release_authors};
@@ -30,8 +31,10 @@ pub enum Peer {
     Traefik,
 }
 
-pub const CALLERS: [(&str, Peer); 8] = [
+pub const CALLERS: [(&str, Peer); 10] = [
     ("/quota", Peer::BooksProxy),
+    ("/gate", Peer::BooksProxy),
+    ("/owned", Peer::BooksProxy),
     ("/all-requests", Peer::BooksProxy),
     ("/my-quota", Peer::BooksProxy),
     ("/library", Peer::BooksProxy),
@@ -40,7 +43,7 @@ pub const CALLERS: [(&str, Peer); 8] = [
     ("/prowlarr/torrent", Peer::Abr),
     ("/counts", Peer::Traefik),
 ];
-pub const POST_CALLERS: [(&str, Peer); 2] = [("/abr", Peer::Abr), ("/prowlarr/", Peer::Abr)];
+pub const POST_CALLERS: [(&str, Peer); 3] = [("/abr", Peer::Abr), ("/prowlarr/", Peer::Abr), ("/gate", Peer::BooksProxy)];
 
 pub fn wanted_peer(path: &str, method: &Method) -> Option<Peer> {
     let table: &[(&str, Peer)] = if method == Method::POST { &POST_CALLERS } else { &CALLERS };
@@ -127,6 +130,8 @@ async fn get(app: &App, path: &str, path_and_query: &str, headers: &HeaderMap) -
         _ if path.starts_with("/library-cover/") => cover_handler(app, path, headers).await,
         "/sizes" => sizes_handler(app, headers).await,
         "/quota" => quota_handler(app, headers).await,
+        "/gate" => gate_handler(app, headers, None).await,
+        "/owned" => owned_handler(app, split_target(path_and_query).1, headers).await,
         "/my-quota" => my_quota_handler(app, headers).await,
         "/health" => respond(200, "", "ok", &[]),
         _ => status(404),
@@ -153,6 +158,12 @@ async fn post(app: &App, path: &str, path_and_query: &str, headers: &HeaderMap, 
             Err(_) => return status(413),
         };
         return forward(app, Method::POST, path_and_query, headers, Some(data)).await;
+    }
+    if path == "/gate" {
+        return match to_bytes(body, MAX_BODY).await {
+            Ok(b) => gate_handler(app, headers, Some(b)).await,
+            Err(_) => status(413),
+        };
     }
     if path != "/abr" {
         return status(404);
@@ -612,24 +623,109 @@ async fn sizes_handler(app: &App, headers: &HeaderMap) -> Response {
     }
 }
 
+fn header<'a>(headers: &'a HeaderMap, name: &str) -> &'a str {
+    headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or("")
+}
+
+async fn quota_allows(app: &App, user: &str) -> bool {
+    let ok = match snapshot_quota(app).await {
+        Ok((wishlist, manual, ledger)) => quota_ok(&wishlist, &manual, user, now(), &ledger, app.cfg.quota_books, app.cfg.quota_days),
+        Err(e) => {
+            log::error!("quota check for {user}: {e}");
+            false
+        }
+    };
+    if !ok {
+        log::info!("quota: {user} refused ({} per {} days)", app.cfg.quota_books, app.cfg.quota_days);
+    }
+    ok
+}
+
 /// nginx auth_request for ABR's request endpoints: 204 = allowed, 403 = limit reached.
 async fn quota_handler(app: &App, headers: &HeaderMap) -> Response {
-    let user = username(headers);
     let original = headers.get("x-original-method").and_then(|v| v.to_str().ok()).unwrap_or("POST");
-    let mut ok = original != "POST";
-    if !ok {
-        ok = match snapshot_quota(app).await {
-            Ok((wishlist, manual, ledger)) => quota_ok(&wishlist, &manual, &user, now(), &ledger, app.cfg.quota_books, app.cfg.quota_days),
-            Err(e) => {
-                log::error!("quota check for {user}: {e}");
-                false
+    let ok = original != "POST" || quota_allows(app, &username(headers)).await;
+    respond(if ok { 204 } else { 403 }, "", Body::empty(), &[])
+}
+
+/// The book a request asks for: the Audible edition of the ASIN in the URL, or a manual request's body (not an edit of one, `?id=`).
+async fn gate_wanted(app: &App, uri: &str, headers: &HeaderMap, body: Option<&Bytes>) -> Option<Wanted> {
+    let (path, query) = split_target(uri);
+    if let Some(asin) = owned::requested_asin(path) {
+        let mut found = app.products(std::slice::from_ref(&asin)).await;
+        return found.remove(&asin).and_then(|p| Wanted::from_product(&p));
+    }
+    let manual = matches!(path, "/api/requests/manual" | "/search/manual/hx-add") && first_query(query, "id").is_none();
+    if manual {
+        return body.and_then(|b| owned::manual_wanted(header(headers, "content-type"), b));
+    }
+    None
+}
+
+/// books-proxy before every ABR request route (auth_request GET, or POST with a manual request's body): 204 = allowed,
+/// 401 + X-Owned-Json = already in the library (an admin passes with confirm_owned=1), 403 = limit reached.
+async fn gate_handler(app: &App, headers: &HeaderMap, body: Option<Bytes>) -> Response {
+    let original = headers.get("x-original-method").and_then(|v| v.to_str().ok()).unwrap_or("POST");
+    if original != "POST" {
+        return respond(204, "", Body::empty(), &[]);
+    }
+    let user = username(headers);
+    let uri = header(headers, "x-original-uri");
+    if let Some(wanted) = gate_wanted(app, uri, headers, body.as_ref()).await {
+        match app.abs_books().await {
+            Ok((libs, items)) => {
+                if let Some(it) = owned::find(&wanted, &libs, &items) {
+                    let text = owned::text(it, &libs);
+                    if owned::is_admin(header(headers, "x-authentik-groups")) && owned::confirmed(uri) {
+                        log::info!("owned: {user} (admin) requests anyway: {text}");
+                    } else {
+                        log::info!("owned: {user} refused {}: {text}", split_target(uri).0);
+                        return respond(401, "text/plain", "already in the library", &[("X-Owned-Json", &owned::json_ascii(&text))]);
+                    }
+                }
             }
-        };
-        if !ok {
-            log::info!("quota: {user} refused ({} per {} days)", app.cfg.quota_books, app.cfg.quota_days);
+            Err(e) => log::warn!("owned check: Audiobookshelf {e}, request not checked"),
         }
     }
+    let ok = quota_allows(app, &user).await;
     respond(if ok { 204 } else { 403 }, "", Body::empty(), &[])
+}
+
+fn query_asins(query: &str) -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    for (_, v) in parse_qs(query).into_iter().filter(|(k, _)| k == "asin") {
+        for a in v.split(',').map(str::trim) {
+            if a.len() == 10 && a.chars().all(|c| c.is_ascii_alphanumeric()) && !out.iter().any(|o| o == a) && out.len() < 60 {
+                out.push(a.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// The page's badges: for each ASIN (at most 60) whether the same book is in the library, with the viewer's link; `admin` = may request anyway.
+async fn owned_handler(app: &App, query: &str, headers: &HeaderMap) -> Response {
+    let asins = query_asins(query);
+    let result: Result<Value> = async {
+        let (libs, items) = app.abs_books().await?;
+        let users = app.abs_users().await.unwrap_or_default();
+        let viewer = library::abs_user(&users, &username(headers));
+        let products = app.products(&asins).await;
+        let mut books = Map::new();
+        for a in &asins {
+            let hit = products.get(a).and_then(Wanted::from_product).and_then(|w| owned::find(&w, &libs, &items));
+            books.insert(a.clone(), hit.map(|it| owned::entry(it, &libs, viewer)).unwrap_or_else(|| json!({"owned": false})));
+        }
+        Ok(json!({"admin": owned::is_admin(header(headers, "x-authentik-groups")), "books": books}))
+    }
+    .await;
+    match result {
+        Ok(v) => json_response(200, &v),
+        Err(e) => {
+            log::error!("owned: {e}");
+            json_response(502, &json!({"admin": false, "books": {}}))
+        }
+    }
 }
 
 /// Requests bar: the logged-in user's quota from the ledger (refreshed every minute), as JSON.
@@ -651,7 +747,7 @@ mod tests {
 
     #[test]
     fn caller_table() {
-        for p in ["/quota", "/all-requests", "/my-quota", "/library", "/library-cover/x", "/sizes"] {
+        for p in ["/quota", "/gate", "/owned", "/all-requests", "/my-quota", "/library", "/library-cover/x", "/sizes"] {
             assert_eq!(wanted_peer(p, &Method::GET), Some(Peer::BooksProxy), "{p}");
         }
         assert_eq!(wanted_peer("/prowlarr/torrent", &Method::GET), Some(Peer::Abr));
@@ -661,6 +757,7 @@ mod tests {
         for p in ["/abr", "/prowlarr/api/v1/search", "/prowlarr/api/v1/indexer/1"] {
             assert_eq!(wanted_peer(p, &Method::POST), Some(Peer::Abr), "{p}");
         }
+        assert_eq!(wanted_peer("/gate", &Method::POST), Some(Peer::BooksProxy), "manual requests' bodies only from books-proxy");
         assert_eq!(wanted_peer("/abs/api/libraries/x/scan", &Method::POST), None);
     }
 
@@ -677,6 +774,13 @@ mod tests {
         let out = narrator_search("/api/v1/search?query=Sense+and+Sensibility&type=search&limit=100&categories=3030", "Karen Savage");
         let pairs = parse_qs(out.split_once('?').unwrap().1);
         assert_eq!(pairs, vec![("query".to_string(), "Sense and Sensibility Karen Savage".to_string()), ("type".into(), "search".into()), ("limit".into(), "100".into()), ("categories".into(), "3030".into())]);
+    }
+
+    #[test]
+    fn asins_from_the_query() {
+        assert_eq!(query_asins("asin=B07HHH7L77,B007JFJ24O&asin=B07HHH7L77&asin=bad&asin=../../x1234"), ["B07HHH7L77", "B007JFJ24O"]);
+        let many = (0..80).map(|i| format!("asin=B{i:09}")).collect::<Vec<_>>().join("&");
+        assert_eq!(query_asins(&many).len(), 60);
     }
 
     #[test]
