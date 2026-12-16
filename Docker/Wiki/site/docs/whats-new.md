@@ -4,6 +4,10 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 16 December 2026
 
+<!-- only: ai-users -->
+**AI chat: shorter logs.** The web server log is kept 7 days instead of 14, and the ids of your chats and files and any search text are removed from it within minutes. Login records are kept 90 days instead of a year. Name lookups go out encrypted. [Privacy](ai/privacy.md)
+<!-- /only -->
+
 **Skip buttons and chapters right after the download.** New films and episodes get their **Skip intro / credits / recap** buttons and chapters a few minutes after they arrive, not the next day. Recaps and previews now show **Ask to skip** by default in the browser and the phone app; a choice you made stays. [Skip intro and credits](apps/skip-buttons.md)
 
 **Shorter audio and subtitle menus.** Files keep only the languages we use: the original, German, English and any language requested for the title. Track names are plain (*English*, *German (forced)*), and every subtitle is checked for the right language and timing. New downloads first, older titles later. [Audio & subtitles](audio-subtitles.md#only-the-languages-we-use)
