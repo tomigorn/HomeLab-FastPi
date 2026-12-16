@@ -351,7 +351,11 @@ impl Abs {
 
     pub async fn scan(&self, rel: &str) -> Result<()> {
         let lib = self.library(rel).await?;
-        fetch_json(&self.client, Method::POST, &format!("{}/api/libraries/{lib}/scan", self.cfg.abs_url), self.auth(), Some(Bytes::new()), Duration::from_secs(60)).await?;
+        // ABS answers a plain-text "OK", so only the status counts.
+        let (status, _, _) = fetch(&self.client, Method::POST, &format!("{}/api/libraries/{lib}/scan", self.cfg.abs_url), self.auth(), Some(Bytes::new()), Duration::from_secs(60)).await?;
+        if !status.is_success() {
+            return Err(Box::new(HttpError { status: status.as_u16() }));
+        }
         log::info!("ABS library scan started");
         Ok(())
     }
