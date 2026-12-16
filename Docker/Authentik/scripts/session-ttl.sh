@@ -40,7 +40,7 @@ s.session_duration = "days=1"
 s.remember_me_offset = "days=29"
 s.save()
 DEFAULT = "hours=24"
-SHORT = {"music-proxy": "hours=1", "ai-proxy": "hours=12"}
+SHORT = {"music-proxy": "hours=1", "ai-proxy": "days=7"}
 for p in ProxyProvider.objects.all():
     p.access_token_validity = SHORT.get(p.name, DEFAULT)
     p.save()

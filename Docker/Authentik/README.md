@@ -385,7 +385,7 @@ failure left no trace. Only the passport-error path logs, and it redirects to
 | Forward-auth apps (all proxy providers) | 24 h, renewed silently while the login lives | same script; new providers get it from the `provision-*.py` proxy helpers (test `ProxyValidityTest`) |
 | Music (`music-proxy`) | 1 h (owner 2026-11-30, D5): someone removed from `music-users` loses the web UI, and with it Finamp Quick Connect approvals, within 1 h; re-login is silent while the login lives | `SHORT` in `session-ttl.sh`, `provision-music-sso.py`; check: outpost cookie `authentik_proxy_*` on music.holy-grail.ch expires in 1 h |
 | OIDC apps | access 5 min–1 h, refresh 30 days (provider defaults) | provisioning scripts |
-| AI chat (`ai`, `ai-login`) | 12 h everywhere, code again every 12 h | [AI chat: MFA and sessions](#ai-chat-mfa-and-sessions) |
+| AI chat (`ai`, `ai-login`) | 7 days everywhere, code again every 7 days per device | [AI chat: MFA and sessions](#ai-chat-mfa-and-sessions) |
 
 `scripts/app-cache-on-group-change.sh` (timer `systemd/authentik-app-cache.timer`, every minute, installed in `/etc/systemd/system/`) — Authentik caches each user's dashboard app list for 24 h and clears it only on a save, not when group members change (adding a user to a group left their new apps hidden). The script fingerprints memberships + group hierarchy and deletes only the cached app lists when that changes; `--force` clears now. Access itself was never affected (policy results cache 5 min). Install: `sudo install -m 644 systemd/authentik-app-cache.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now authentik-app-cache.timer`.
 
@@ -399,10 +399,10 @@ Apps `ai` (forward auth) and `ai-login` (Open WebUI OIDC) have their own flows, 
 
 | Part | Value |
 |---|---|
-| `ai-authentication` (provider authentication flow) | identification + password stages of the default login, code by `ai-mfa-validation`, login stage `ai-authentication-login`: 12 h, no "stay signed in" |
-| `ai-authorization` (provider authorization flow) | `ai-mfa-validation` again: someone signed in on another app gives a code on the first AI visit, then not for 12 h in that browser (`authentik_mfa` cookie, bound to the stage) |
+| `ai-authentication` (provider authentication flow) | identification + password stages of the default login, code by `ai-mfa-validation`, login stage `ai-authentication-login`: 7 days, no "stay signed in" |
+| `ai-authorization` (provider authorization flow) | `ai-mfa-validation` again: someone signed in on another app gives a code on the first AI visit, then not for 7 days in that browser (`authentik_mfa` cookie, bound to the stage) |
 | `ai-mfa-validation` | app / passkey / recovery codes; no authenticator → set up the app (TOTP only, kept from the `auth.holy-grail.ch` time; all AI logins are on `sso.holy-grail.ch` since 2026-12-14) |
-| Lifetimes | `ai-proxy` 12 h, `ai-login` refresh 12 h, Open WebUI `JWT_EXPIRES_IN` 12 h |
+| Lifetimes | `ai-proxy` 7 days, `ai-login` refresh 7 days, Open WebUI `JWT_EXPIRES_IN` 7 days (owner 2026-12-16; was 12 h) |
 | Lockout | `homelab-brute-force-lockout` bound to `ai-authentication` too (not `ai-authorization`, see Lockout note); refused codes count like wrong passwords |
 
 ```
@@ -415,10 +415,10 @@ Cookies seen in the browser (2026-12-14):
 
 | Cookie | Secure | HttpOnly | SameSite | Lifetime |
 |---|---|---|---|---|
-| `authentik_session` (sso host) | ✅ | ✅ | None | 12 h after an AI login |
-| `authentik_proxy_*` (ai) | ✅ | ✅ | Lax | 12 h |
-| `token`, `oauth_session_id`, `oauth_id_token` (ai, Open WebUI) | ✅ | ✅ | Lax | 12 h |
-| `authentik_mfa`, `authentik_device` (sso host) | ❌ upstream, signed | ❌ | Lax | 12 h / 30 days |
+| `authentik_session` (sso host) | ✅ | ✅ | None | 7 days after an AI login |
+| `authentik_proxy_*` (ai) | ✅ | ✅ | Lax | 7 days |
+| `token`, `oauth_session_id`, `oauth_id_token` (ai, Open WebUI) | ✅ | ✅ | Lax | 7 days |
+| `authentik_mfa`, `authentik_device` (sso host) | ❌ upstream, signed | ❌ | Lax | 7 days / 30 days |
 
 Fixed 2026-12-14: on `auth.holy-grail.ch` the login page's logo and icon (`/files/media/public/…`, Authentik 2026.8 path) were missing from router `auth-direct`, so `auth-direct-home` redirected them to the AI → forward auth → a second `/application/o/authorize/` in the same session, which replaced the open flow ("No compatible device class allowed" after setting up the app). Now `` PathPrefix(`/files/media/public/`) `` in `Traefik/traefik/dynamic/auth-direct.yml`; `ai-mfa-browser-test.cjs` fails on any redirected `/files/` asset (`ASSET_REDIRECT`). After setup the AI asks one more code (no `authentik_mfa` cookie after a setup, upstream).
 
