@@ -37,6 +37,10 @@ t = Flow.objects.filter(slug__in=["default-authentication-flow", "default-source
 out("flows", f"{t.count()} flows, authentik in title: {sum('authentik' in (f.title or '').lower() for f in t)}")
 tn = Tenant.objects.get(schema_name="public")
 out("footer", any("holy-grail.ch" in (l.get("href") or "") for l in (tn.footer_links or [])))
+from datetime import timedelta as _td
+from django.db.models import F as _F
+from authentik.events.models import Event as _Ev
+out("event-retention", f"{tn.event_retention} beyond={_Ev.objects.filter(expires__gt=_F('created') + _td(days=90, minutes=5)).count()}")
 from authentik.policies.password.models import PasswordPolicy
 out("pw-min", " ".join(sorted({str(x.length_min) for x in PasswordPolicy.objects.all()})))
 from authentik.core.models import User as _U
@@ -150,6 +154,7 @@ PY
   check authentik.abr-groups '^attached=True claim=True$' "$(akv abr-groups)"
   check authentik.wg-easy-email '^attached=True$' "$(akv wg-email)"
   check authentik.abs-oidc '^profile=True bound=True$' "$(akv abs)"
+  check authentik.event-retention '^days=90 beyond=0$' "$(akv event-retention)"
   check authentik.session-ttl '^days=1 days=29$' "$(akv session)"
   check authentik.proxy-ttl '^([0-9]+)/\1 at 24h music=hours=1 ai=days=7 $' "$(akv proxy-ttl)"
   check authentik.enroll-group '^streaming-users$' "$(akv enroll)"

@@ -436,7 +436,7 @@ Login is open worldwide (owner 2026-12-14). Spec `docs/specs/sso-direct.md`.
 | Where | deny stage `sso-impossible-travel-deny`: `default-authentication-flow` and `ai-authentication` order 25 (after the password, before the code), `ai-authorization` order 5 |
 | Skipped | LAN and VPN (no GeoIP entry), users with no geo-located login among their last 5, members of group `sso-travel-exempt` (policy `sso-impossible-travel-skip`) |
 | User sees | "Sign-in blocked: this sign-in comes from too far away from your last one to be a real trip. Travelling? Connect to the Holy Grail VPN …" |
-| Alert | rule `sso-login-new-country`: a login from a country the user never logged in from (within the event retention, now 365 days) → transport `sso-alertmanager` → Alertmanager `SsoLoginNewCountry` → Telegram + email at once, never muted; a brand-new account's first login is not alerted; canary → 🧪 test chat |
+| Alert | rule `sso-login-new-country`: a login from a country the user never logged in from (within the event retention, now 90 days: a country not seen for 90 days alerts again) → transport `sso-alertmanager` → Alertmanager `SsoLoginNewCountry` → Telegram + email at once, never muted; a brand-new account's first login is not alerted; canary → 🧪 test chat |
 | Alert (blocked) | rule `sso-login-blocked-travel`: the deny stage logs nothing itself, so policy `sso-impossible-travel-notify` (bound to the deny stage, always passes, errors swallowed so the check never fails open) writes event `custom_sso_login_blocked_travel` when the check would deny → same transport → Alertmanager `SsoLoginBlockedTravel` (severity `high`, 🔴): user + country, no IP → Telegram + email at once, never muted; canary → 🧪 test chat. Test: insert a fake JP `login` event (`Event(action="login", user=…, context={"geo": …})`, not `Event.new`, which prefixes `custom_`), then a real CH login from outside (`gluetun_mouse` exit) → exactly one alert; the fake event also fires one `SsoLoginNewCountry`. Clean up: delete both events, `Reputation` of `canary-test`, resolve the alerts (POST with `endsAt` in the past), `canary-disable.sh` |
 | GeoIP data | GeoLite2 City/ASN bundled in the Authentik image (`/geoip`), updated with the image; no MaxMind account |
 | Network | worker on `alertmanager-ingest` (10.24.45.3, internal, defined in `grafana/docker-compose.yaml`): that network must exist before the worker starts |
@@ -450,6 +450,15 @@ scripts/sso-geo-policy.sh status | apply | rollback   # apply: DB dump, canary l
 Traps (2026.8 source): the GeoIP policy fails when the client IP has no GeoIP entry and when none of the last logins has one (both would lock out LAN-only users, hence the skip policy); `impossible_tolerance_km` is not read, `distance_tolerance_km` is used for both checks; stage-binding policies only skip a stage, so the deny needs its own deny stage.
 
 `export-config.sh` (config snapshot `authentik-config-export.yaml`, manual, SETUP.md "Config snapshot to git"): nothing is written inside the container any more (a root-owned `/tmp/sanitize-export.py` from `docker cp` made the old `rm` fail, no export from 2026-10-17 to 2026-12-14); raw export → private host temp file → `sanitize-export.py` via `python3 -c` on stdin → guards → file. Gitleaks flags the UUID references (`signing_key`, `authentication_flow`) as false positives.
+
+## Event retention
+
+Events (logins, app opens, failures: username, IP, time) are kept **90 days** (was 365; review 2026-12-14 #9, owner 2026-12-16). Authentik stores each event's expiry when it is written, so `apply` also shortens the existing ones; the worker's cleanup deletes them. Old value: `backups/event-retention-before-2026-12-16.json`, DB dump before: `backups/authentik-db-2026-12-16-pre-event-retention-90.dump`.
+
+```bash
+sudo docker compose exec -T -e MODE=status server ak shell < scripts/event-retention.py   # STATUS days=90 … expires_beyond_90d=0
+sudo docker compose exec -T -e MODE=apply server ak shell < scripts/event-retention.py    # rollback: MODE=rollback (365 for new events)
+```
 
 ## Admin SSO (homelab-admins)
 
