@@ -18,10 +18,10 @@ const DATA = { count: 3, items: ITEMS, noAbsUser: false, abs: "https://audiobook
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
 
-async function page({ data = DATA, status = 200, calls = [] } = {}) {
+async function page({ data = DATA, status = 200, calls = [], url = "https://books.example.com/_hg/library/" } = {}) {
   const w = load("library/library.js", BODY, (win) => {
     win.fetch = (u, o) => { calls.push([u, o]); return Promise.resolve({ ok: status === 200, status, json: () => Promise.resolve(data) }); };
-  }, "https://books.example.com/_hg/library/", "");
+  }, url, "");
   open.push(w);
   for (let i = 0; i < 6; i++) await tick();
   return w;
@@ -95,4 +95,10 @@ test("not logged in: error, no books", async () => {
   const w = await page({ status: 401 });
   assert.match($(w, "#state").textContent, /Could not load the library \(401\)/);
   assert.equal(titles(w).length, 0);
+});
+
+test("?q= from the library badge fills the search", async () => {
+  const w = await page({ url: "https://books.example.com/_hg/library/?q=Beta" });
+  assert.equal($(w, "#q").value, "Beta");
+  assert.deepEqual(titles(w), ["Beta"]);
 });
