@@ -17,6 +17,8 @@ CONFIG_XML = Path("/mnt/seagate-red/prowlarr/config/config.xml")
 SECRETS = Path(__file__).resolve().parent.parent / "secrets"
 CATEGORY = "abr"
 CATEGORY_PATH = "/downloads/complete/abr"
+# 2 = POSIX-compliant: memory-mapped I/O (the default) thrashes the 512 MB container limit and saturates the disk.
+DISK_IO_POSIX = 2
 
 MAM_FIELDS = {
     "baseUrl": "https://www.myanonamouse.net/",
@@ -102,6 +104,11 @@ def share_problems(prefs, cats):
     return found
 
 
+def disk_problems(prefs):
+    io = prefs.get("disk_io_type")
+    return [] if io == DISK_IO_POSIX else [f"qBittorrent disk_io_type = {io}, not {DISK_IO_POSIX} (POSIX-compliant)"]
+
+
 def qbit_login(password):
     jar = CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -119,7 +126,7 @@ def qbit_shares(password):
         prefs = json.load(r)
     with opener.open(QBIT + "/torrents/categories", timeout=30) as r:
         cats = json.load(r)
-    return share_problems(prefs, cats)
+    return share_problems(prefs, cats) + disk_problems(prefs)
 
 
 def qbit_category(password):
@@ -141,6 +148,11 @@ def qbit_category(password):
     else:
         post("/torrents/createCategory", category=CATEGORY, savePath=CATEGORY_PATH)
     print(f"OK qBittorrent category {CATEGORY} -> {CATEGORY_PATH}")
+    with opener.open(QBIT + "/app/preferences", timeout=30) as r:
+        prefs = json.load(r)
+    if disk_problems(prefs):
+        post("/app/setPreferences", json=json.dumps({"disk_io_type": DISK_IO_POSIX}))
+        print("OK qBittorrent disk I/O POSIX-compliant: docker restart qbittorrent_mouse to apply")
 
 
 def download_client(key, password):

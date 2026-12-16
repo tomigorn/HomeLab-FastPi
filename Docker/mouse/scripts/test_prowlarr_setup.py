@@ -81,3 +81,13 @@ class ShareLimitTest(unittest.TestCase):
 
     def test_a_category_seeding_limit_is_reported(self):
         self.assertTrue(ps.share_problems(self.PREFS, {"abr": {"ratio_limit": -2, "seeding_time_limit": 4320}}))
+
+
+class DiskIoTest(unittest.TestCase):
+    def test_posix_disk_io_passes(self):
+        self.assertEqual(ps.disk_problems({"disk_io_type": 2}), [])
+
+    def test_mmap_default_is_reported(self):
+        self.assertTrue(ps.disk_problems({"disk_io_type": 0}))
+        self.assertTrue(ps.disk_problems({"disk_io_type": 1}))
+        self.assertTrue(ps.disk_problems({}))
