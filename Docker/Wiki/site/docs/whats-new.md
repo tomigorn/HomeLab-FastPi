@@ -2,6 +2,14 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 17 December 2026
+
+<!-- only: streaming-requesters -->
+**Audiobooks: already in the library?** A book we already have in that language now shows **✓ In library** with a link instead of the request button, and it can no longer be requested twice. The same title in another language (e.g. the German edition) can still be requested. [Already in the library](apps/audiobook-requests.md#already-in-the-library)
+
+![Search results with the In library badge](assets/whats-new/audiobook-in-library.jpg){ loading=lazy }
+<!-- /only -->
+
 ## 16 December 2026
 
 <!-- only: ai-users -->
