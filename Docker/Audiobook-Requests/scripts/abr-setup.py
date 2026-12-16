@@ -124,7 +124,8 @@ def main():
         libs = request("GET", "/api/settings/audiobookshelf", key=key)["abs_libraries"]
         lib = next((lib for lib in libs if "[EN]" in lib["name"]), libs[0])
         request("PUT", "/api/settings/audiobookshelf/library", {"library_id": lib["id"]}, key, form=True)
-        request("PUT", "/api/settings/audiobookshelf/check-downloaded", {"check_downloaded": "true"}, key, form=True)
+        # ABR's own "already in library" check (title + author, no language) is off: the importer's library check replaces it (README "Library check").
+        request("PUT", "/api/settings/audiobookshelf/check-downloaded", {"check_downloaded": "false"}, key, form=True)
         print(f"OK Audiobookshelf library {lib['name']}")
     else:
         print("SKIP Audiobookshelf: no secrets/abs_api_key_abr (owner step, README)")
