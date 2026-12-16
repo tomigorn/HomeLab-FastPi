@@ -103,6 +103,19 @@ class MultiFile(ServiceTest):
         self.assertEqual(snapshot(self.svc.downloads), self.before)
 
 
+class ScanRefused(ServiceTest):
+    @classmethod
+    def prepare(cls, svc):
+        (svc.downloads / "x.m4b").write_bytes(b"x")
+        svc.qbit.torrents = [torrent(svc, HASH, svc.downloads / "x.m4b")]
+        svc.abs.scan_status = 500
+
+    def test_failed_scan_is_retried_not_marked(self):
+        self.svc.request("POST", "/abr", peer="abr", body=WEBHOOK)
+        self.svc.wait_for(lambda: len(self.svc.abs.named("POST", "/api/libraries/en/scan")) >= 2, what="scan retried")
+        self.assertNotIn("scanned", self.svc.jobs()[HASH])
+
+
 class MergeWaitTimesOut(ServiceTest):
     ENV = {"MERGE_WAIT_HOURS": "0"}
 

@@ -148,7 +148,7 @@ class Abs(Mock):
             if parts[3] == "search":
                 return 200, "application/json", self.search.get(lib, {"book": [], "series": [], "authors": []}), None
             if parts[3] == "scan" and call.method == "POST":
-                return self.scan_status, "application/json", {}, None
+                return self.scan_status, "text/plain; charset=utf-8", b"OK", None  # ABS answers sendStatus(200)
         if call.route == "/api/users":
             return 200, "application/json", {"users": self.users}, None
         if parts[:2] == ["api", "items"] and len(parts) == 3 and call.method == "GET":
