@@ -14,7 +14,7 @@
 | SSO without Cloudflare: `sso.holy-grail.ch` direct for every login, AppSec WAF, worldwide with an impossible-travel check and new-country alert, AI back on `sso`, `auth` host retired ([spec](specs/sso-direct.md)) | ✅ live 2026-12-14; ✋ delete the unused tunnel hostname (By hand) |
 | SSO dashboard: subgroups for Media (TV, Audiobooks, Music, General) and Utilities (Services, Documentation), Tracker → My ratings ([spec](specs/sso-dashboard-subgroups.md)) | 🔨 live 2026-12-14; next: ✋ owner look at the whole dashboard, desktop + phone (done-list 1, 3), then archive |
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
-| Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | 📋 spec for OK 2026-12-16 |
+| Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | 🔨 spec OK 2026-12-16, building |
 | Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
 
 ## Open questions
