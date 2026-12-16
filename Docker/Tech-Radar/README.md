@@ -9,6 +9,7 @@ Tech stack showcase at `stack.holy-grail.ch` (Holy Grail login). Static [AOE Tec
 | Tags | `fastpi beefy tower ai-server ai security media network sso monitoring device dev` |
 | Config, about, logo | `config.json`, `about.md`, `public/`, `custom.css` |
 | Built output | `/srv` in the image; item URL `/<quadrant>/<id>/` |
+| Logo on item pages | upstream links `logo.svg`/`favicon.ico` relative to the page; `Caddyfile` rewrites `/<any>/logo.svg` to `/logo.svg` (check `radar.item-logo`) |
 
 ## Access
 | What | Where |
