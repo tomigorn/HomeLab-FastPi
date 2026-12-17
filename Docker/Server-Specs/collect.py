@@ -17,6 +17,7 @@ HOSTS = [
     ("ai-server", "ai-server-direct", "tower", "LLM host, fair queue, Web-VPN, TLS proxy"),
 ]
 FORBIDDEN_KEYS = ("serial", "mac", "ip", "bios")
+KNOWN_BOARDS = {"tower": {"make": "unknown", "model": "BKHD-1338NAS-17"}}
 TOWER_MIN_BYTES = 64 * 10**9
 
 REMOTE = r"""
@@ -264,7 +265,7 @@ def parse_lsblk(text, min_bytes=0, links=None, rpms=None, encrypted=None):
     for d in json.loads(text)["blockdevices"]:
         name = d["name"]
         size = int(d["size"])
-        if name.startswith(("loop", "zram", "mmcblk")) or size < min_bytes:
+        if name.startswith(("loop", "zram", "mmcblk", "md")) or size < min_bytes:
             continue
         rota = d.get("rota")
         spinning = rota in (True, 1, "1")
@@ -309,10 +310,10 @@ def parse_dmidecode_memory(text):
     for kind, block in zip(parts[1::2], parts[2::2]):
         if kind != "17":
             continue
-        m = re.search(r"Size:\s*(\d+)\s*(MB|GB)", block)
+        m = re.search(r"Size:\s*(\d+)\s*(MB|GB|MiB|GiB)", block)
         if not m:
             continue
-        size = int(m.group(1)) // (1024 if m.group(2) == "MB" else 1)
+        size = int(m.group(1)) // (1024 if m.group(2) in ("MB", "MiB") else 1)
         t = re.search(r"Type:\s*(\S+)", block)
         sp = re.search(r"Configured (?:Memory|Clock) Speed:\s*(\d+)", block) or re.search(r"\bSpeed:\s*(\d+)", block)
         mk = re.search(r"Manufacturer:\s*(.*)", block)
@@ -347,6 +348,10 @@ def parse_board(dmi, sysfs_vendor, sysfs_name, dt_model):
     if len(lines) >= 2 and all(clean_dmi(l) for l in lines[:2]):
         return {"make": clean_make(lines[0]), "model": lines[1]}
     return {"make": clean_make(clean_dmi(sysfs_vendor)) or "unknown", "model": clean_dmi(sysfs_name)}
+
+
+def known_board(name, board):
+    return board if board["model"] else KNOWN_BOARDS.get(name, board)
 
 
 def fmt_speed(s):
@@ -403,7 +408,7 @@ def build_machine(name, role, shape, text, today):
         "shape": shape,
         "collected": today,
         "os": s.get("osrel", "").strip() or "Linux",
-        "board": parse_board(s.get("dmi"), s.get("sysfs_vendor"), s.get("sysfs_name"), s.get("dt")),
+        "board": known_board(name, parse_board(s.get("dmi"), s.get("sysfs_vendor"), s.get("sysfs_name"), s.get("dt"))),
         "cpu": cpu,
         "ram": {"total_gb": ram_total, "modules": modules},
         "graphics": parse_gpu(pci),
@@ -417,19 +422,19 @@ def build_machine(name, role, shape, text, today):
 
 
 def notes_tower(today):
-    ram = {"make": "Crucial", "part": "CT8G4SFS832A", "size_gb": 8, "type": "DDR4", "speed_mts": 3200}
+    ram = {"make": "SK Hynix", "part": "HMA81GS6AFR8N-UH", "size_gb": 8, "type": "DDR4", "speed_mts": 2400}
     return {
         "name": "tower",
         "role": "NAS",
         "shape": "nas",
         "collected": today,
         "os": "Unraid OS",
-        "board": {"make": "unknown", "model": "(Celeron N5105 board)"},
+        "board": dict(KNOWN_BOARDS["tower"]),
         "cpu": {"make": "Intel", "model": "Celeron N5105", "cores": 4, "threads": 4, "base_ghz": 2.0, "max_ghz": 2.9},
         "ram": {"total_gb": 16, "modules": [dict(ram), dict(ram)]},
         "graphics": None,
         "disks": [{"make": "Western Digital", "model": "Red WD60EFAX (SMR)", "size": "6 TB", "kind": "hdd", "link": None, "rpm": 5400}],
-        "network": {"make": "unknown", "model": "", "speed": None},
+        "network": {"make": "Intel", "model": "I226-V", "speed": "1 Gbit/s"},
         "source": "notes",
     }
 

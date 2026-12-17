@@ -301,9 +301,10 @@ def test_notes_tower_make_model_speed():
     from collect import notes_tower
     t = notes_tower("2026-10-24")
     assert t["cpu"]["make"] == "Intel" and t["cpu"]["model"] == "Celeron N5105" and (t["cpu"]["base_ghz"], t["cpu"]["max_ghz"]) == (2.0, 2.9)
-    assert t["ram"]["modules"] == [{"make": "Crucial", "part": "CT8G4SFS832A", "size_gb": 8, "type": "DDR4", "speed_mts": 3200}] * 2
+    assert t["ram"]["modules"] == [{"make": "SK Hynix", "part": "HMA81GS6AFR8N-UH", "size_gb": 8, "type": "DDR4", "speed_mts": 2400}] * 2
+    assert t["network"] == {"make": "Intel", "model": "I226-V", "speed": "1 Gbit/s"}
     assert t["disks"][0]["make"] == "Western Digital" and "WD60EFAX" in t["disks"][0]["model"] and t["disks"][0]["rpm"] == 5400
-    assert t["board"] == {"make": "unknown", "model": "(Celeron N5105 board)"}
+    assert t["board"] == {"make": "unknown", "model": "BKHD-1338NAS-17"}
 
 
 def test_needs_notes_reseeds_old_notes_only():
@@ -408,6 +409,25 @@ def test_parse_luks_disks_and_file_volumes():
 def test_parse_lsblk_marks_encrypted():
     disks = parse_lsblk(LSBLK, encrypted={"sda"})
     assert disks[1].get("encrypted") is True and not disks[0].get("encrypted")
+
+
+
+def test_parse_lsblk_drops_md_array_devices():
+    text = json.dumps({"blockdevices": [{"name": "md1p1", "size": str(6 * 10**12), "rota": True}, {"name": "sdb", "size": str(6 * 10**12), "rota": True, "model": "WD60EFAX"}]})
+    assert [d["model"] for d in parse_lsblk(text)] == ["WD60EFAX"]
+
+
+def test_board_with_default_strings_uses_known_board():
+    from collect import KNOWN_BOARDS
+    from collect import known_board
+    assert known_board("tower", {"make": "unknown", "model": ""}) == KNOWN_BOARDS["tower"]
+    assert known_board("tower", {"make": "A", "model": "B"}) == {"make": "A", "model": "B"}
+    assert known_board("beefy", {"make": "unknown", "model": ""}) == {"make": "unknown", "model": ""}
+
+
+def test_parse_dmidecode_memory_accepts_gib():
+    mods = parse_dmidecode_memory("Handle 0x1, DMI type 17, 40 bytes\nMemory Device\n\tSize: 8 GiB\n\tType: DDR4\n\tSpeed: 2400 MT/s\n\tManufacturer: SK Hynix\n\tPart Number: HMA81GS6AFR8N-UH    \n")
+    assert mods == [{"make": "SK Hynix", "part": "HMA81GS6AFR8N-UH", "size_gb": 8, "type": "DDR4", "speed_mts": 2400}]
 
 
 if __name__ == "__main__":
