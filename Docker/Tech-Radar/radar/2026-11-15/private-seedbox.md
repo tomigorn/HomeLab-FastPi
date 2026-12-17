@@ -11,4 +11,4 @@ Always-on seeding of audiobooks from a private tracker.
 - **Helper:** Mousehole keeps the tracker session valid when the VPN address changes
 - **Feeds:** the audiobook pipeline
 
-**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Audiobookshelf guide](https://wiki.holy-grail.ch/apps/audiobookshelf/) · [gluetun and ProtonVPN](https://stack.holy-grail.ch/devops/gluetun) · [Audiobookshelf](https://stack.holy-grail.ch/services/audiobookshelf)
+**Links:** [Machines](https://specs.holy-grail.ch/#fastpi) · [Audiobookshelf guide](https://wiki.holy-grail.ch/apps/audiobookshelf/) · [gluetun](https://stack.holy-grail.ch/devops/gluetun) · [Audiobookshelf](https://stack.holy-grail.ch/services/audiobookshelf)

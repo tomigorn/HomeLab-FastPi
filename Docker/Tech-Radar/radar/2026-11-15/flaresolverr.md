@@ -10,4 +10,4 @@ Proxy that gets indexers past browser challenges.
 - **Image:** our own, rebuilt weekly with every Debian update, with tests and rollback
 - **Why:** the upstream image shipped an old Chromium full of CVEs
 
-**Links:** [Machines](https://specs.holy-grail.ch/#beefy) · [gluetun and ProtonVPN](https://stack.holy-grail.ch/devops/gluetun) · [Media automation](https://stack.holy-grail.ch/services/media-automation)
+**Links:** [Machines](https://specs.holy-grail.ch/#beefy) · [gluetun](https://stack.holy-grail.ch/devops/gluetun) · [Media automation](https://stack.holy-grail.ch/services/media-automation)

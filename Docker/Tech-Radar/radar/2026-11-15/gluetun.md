@@ -1,12 +1,12 @@
 ---
-title: "gluetun and ProtonVPN"
+title: "gluetun"
 ring: production
 quadrant: devops
 tags: [fastpi, beefy, network, security]
 ---
 
 VPN container that the download clients and indexers live inside.
-- **Runs on:** fastpi and beefy · ProtonVPN over WireGuard
+- **Runs on:** fastpi and beefy · the VPN provider over WireGuard
 - **Kill switch:** its firewall cuts internet for them when the tunnel is down, never a leak
 - **Port forwarding:** on fastpi a small Rust helper keeps qBittorrent's port on the forwarded VPN port
 
