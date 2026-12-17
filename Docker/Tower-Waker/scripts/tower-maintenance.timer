@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly tower maintenance wake, Saturday night
+
+[Timer]
+# 03:20: after the 03:10 auto-update, before the 03:35 apt and 03:55 beefy slots; never 02:00-03:00
+OnCalendar=Sat *-*-* 03:20:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target

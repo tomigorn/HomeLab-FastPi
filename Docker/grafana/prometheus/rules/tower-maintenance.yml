@@ -1,0 +1,21 @@
+groups:
+  - name: tower-maintenance
+    rules:
+      # Weekly wake (Tower-Waker scripts/tower-maintenance.sh, Sat 03:20) writes tower_maintenance_last_success_timestamp_seconds only when backup-local, the flash backup and the updater all reported done. 8 days = a week plus a day of slack; a failed run also sends its own Telegram line, this one catches a run that never happened.
+      - alert: TowerMaintenanceStale
+        expr: time() - tower_maintenance_last_success_timestamp_seconds > 8 * 86400
+        labels:
+          severity: warning
+        annotations:
+          summary: "tower weekly maintenance has not succeeded for {{ $value | humanizeDuration }}"
+          description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
+
+      # The metric file has never appeared (timer not installed or never ran): same alert after 8 days of waiting.
+      - alert: TowerMaintenanceNeverRan
+        expr: absent(tower_maintenance_last_success_timestamp_seconds)
+        for: 8d
+        labels:
+          severity: warning
+        annotations:
+          summary: "tower weekly maintenance has never reported"
+          description: "No tower_maintenance.prom on fastpi: install tower-maintenance.timer (Docker/Tower-Waker/README.md, Weekly maintenance)."
