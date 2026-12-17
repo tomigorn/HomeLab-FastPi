@@ -61,6 +61,17 @@ pub fn cache_put(dir: &Path, url: &str, body: &Value, at: f64) -> std::io::Resul
     crate::util::write_atomic(&cache_file(dir, url), &json!({"url": url, "at": at, "body": body}).to_string())
 }
 
+/// A JSON source: the polite web client, or a fake in tests.
+pub trait Fetch {
+    fn json(&self, url: &str, ttl: f64) -> impl std::future::Future<Output = Result<Value>> + Send;
+}
+
+impl Fetch for Web {
+    async fn json(&self, url: &str, ttl: f64) -> Result<Value> {
+        Web::json(self, url, ttl).await
+    }
+}
+
 pub struct Web {
     client: Client,
     cache: PathBuf,
