@@ -12,6 +12,7 @@ All recurring jobs run 22:00-06:00 (low tariff), nothing 02:00-03:00 (DST), time
 | `/etc/crontab` cron.daily / weekly (Sun) / monthly (1st) | 06:25 / 06:47 / 06:52 | 05:32 / 05:44 / 05:46 (rkhunter, chkrootkit stay daily) |
 | `security-av` | 04:20, 05:40, 06:40 | 04:20, 05:40, 05:50 |
 | `clamav-hostscan` (whole-host ClamAV, `Docker/antivirus/README.md`) | Sun 01:30, ran ~12 h into the day | timer 22:30 nightly, scans only 22:00-06:00 and all day Sunday, idle priority, resumes where it stopped (one pass a week, ~289 000 files; stops at 06:00 without waiting for 02:00-03:00, DST-safe) |
+| `tower-maintenance` | new | Sat 03:20: wakes tower, holds it awake until backup-local, flash backup and updater reported (cap 2 h), then idle-shutdown powers it off; Telegram only on failure (`Docker/Tower-Waker/README.md` "Weekly maintenance") |
 | `fastpi-restore-test` | new | every Tuesday 04:33, inside beefy's 03:58-04:45 window, never wakes beefy (`Server/5-Backup/README.md` "Weekly restore test") |
 | `fastpi-speedtest` | new | 04:55 nightly, measures at most every 6 days and only while beefy sleeps (`Server/11-Speedtest/README.md`) |
 | `fastpi-auto-reboot` | new | Sun 04:30: reboots fastpi only when required and nothing runs (batch, Claude active, backup, apt, build), boot check + Telegram after (`Server/12-Auto-Reboot/README.md`) |
@@ -33,6 +34,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | Sun 00:47 | `version-bump` | newer tags, digest pins, own base images, lockfiles with checks and rollback (`Server/4-Security-Monitoring/auto-updates.md` "Version bumps") |
 | 01:50 | `beefy-chapters-wake` | wakes beefy for its chapters run 01:55-03:55 when chapters files wait (`Docker/Beefy-Waker`) |
 | 03:10 | `auto-update` | tiered image updates with rollback (`Docker/_global/UPDATE-RUNBOOK.md`) |
+| Sat 03:20 | `tower-maintenance` (user) | weekly tower wake, hold until its jobs are done, cap 2 h (`Docker/Tower-Waker`) |
 | 03:35 / 05:15 / 05:25 / 05:28 | `apt-daily` / `apt-daily-upgrade` / `man-db` / `systemd-tmpfiles-clean` | drop-ins in `dropins/` |
 | 03:40 | `security-code-scan` | SBOMs (`Server/4-Security-Monitoring`) |
 | 03:55 | `beefy-maintenance-wake` | wakes beefy for its 03:58-04:45 window (`Docker/Beefy-Waker`) |
@@ -55,7 +57,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | 05:43 | `due-dates-mam` | `Docker/Due-Dates/README.md` |
 | 05:50 | `status-exporter-daily` | certs, domains (`Docker/grafana`) |
 
-Pollers (every few minutes, any time): `security-access`, `security-av-hits`, `beefy-idle-pull`, `beefy-night-downloads-poll`, `beefy-night-jobs-poll`, `status-exporter`, `smart-exporter` (30 min, never wakes a parked disk), `crowdsec-exporter`, `abr-bar-usage` (1 min), `due-dates` (10 min, file reads only), `avatar-sync` (only while a pick is pending), `tower-flash-backup` (user, hourly).
+Pollers (every few minutes, any time): `security-access`, `security-av-hits`, `beefy-idle-pull`, `beefy-night-downloads-poll`, `beefy-night-jobs-poll`, `status-exporter`, `smart-exporter` (30 min, never wakes a parked disk), `crowdsec-exporter`, `abr-bar-usage` (1 min), `due-dates` (10 min, file reads only), `avatar-sync` (only while a pick is pending), `tower-flash-backup` (user, hourly; it skips a sleeping tower, the weekly `tower-maintenance` wakes it).
 
 `security-av` never wakes beefy or tower (`fetch_nowake`): a host the Waker sees down is skipped. beefy is held up 03:58-04:45 (`HomeLab-BeefyServer`, `Server/9-Night-Schedule.md`).
 

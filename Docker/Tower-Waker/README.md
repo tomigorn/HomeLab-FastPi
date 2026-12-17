@@ -14,6 +14,7 @@ Since v2.0.0 the waker is Rust (`rust/`, static binary in a `scratch` image, uid
 | `rust/` | the waker (`src/main.rs` routes + Nextcloud policy + wake failure state, `alert.rs` Alertmanager POST and `tower_wake.prom`, `web.rs` HTTP layer, `wol.rs` magic packet; `web.rs`/`wol.rs` are identical copies of Beefy-Waker's) |
 | `tests/blackbox/` | black-box suite (39 tests, fakes for tower, the WoL broadcast and Alertmanager, network-less `ctest.sh` container): `tests/blackbox/run.sh old` (Python) / `run.sh new` (binary from `tower-waker:local`) |
 | `scripts/tower-idle-pull.*` | user timer: tower's idle verdict into Prometheus (see Idle verdict) |
+| `scripts/tower-maintenance.*` | weekly maintenance wake (service, timer, script), see Weekly maintenance; test: `bash tests/test-maintenance.sh` (26 checks, fake tower and clock) |
 | `tests/check_tower_routes.py` | every Traefik router to tower has a wake gate or a deny (post-update check `tower-waker.routes`); test: `python3 tests/test_check_tower_routes.py` |
 | `app/` | legacy Python app + `VERSION` (mounted at `/app/VERSION`, shown in the pages) |
 
@@ -158,6 +159,39 @@ mode 700 and outside git (it contains `shadow`, SSH keys, WireGuard keys).
 Logs: `journalctl --user -u tower-flash-backup.service`.
 Restore: new stick via the USB creator, copy a snapshot onto its `/config`,
 boot, Tools → Registration → Replace Key if the GUID changed.
+
+## Weekly maintenance (2026-12-17)
+
+tower sleeps for weeks, and its `backup-local`, the updater and the flash backup only run while it is awake. `tower-maintenance.timer` (fastpi user timer, **Sat 03:20**, no catch-up) runs `scripts/tower-maintenance.sh`. Spec: `docs/specs/tower-weekly-maintenance.md`.
+
+| Step | What |
+|---|---|
+| Wake | tower asleep: `POST :9002/wake` (`X-Wake: 1`), waits up to 10 min for ssh + `/mnt/disk1` |
+| Hold | creates `/boot/config/no-autoshutdown`; only a file it created is removed again (`ExecStopPost --release` too) |
+| Jobs | runs the updater and the flash backup, waits for `backup-local` (cron every 30 min on tower) |
+| Done | backup-local ok-line of today + dumps + trees, `~/backups/tower-flash/<today>`, updater `done-day` today |
+| End | all done: inhibit removed, idle-shutdown powers tower off (15 min idle + 30 min HDD settle). Cap 2 h: gives up, releases, Telegram line |
+
+Metrics `tower_maintenance_*` in `/var/lib/node-exporter/textfile/tower_maintenance.prom` (`last_result` 1/0, `last_success_timestamp_seconds`, `duration_seconds`, `step_ok{step}`). Alerts `TowerMaintenanceStale` (no success for 8 days) and `TowerMaintenanceNeverRan` (`grafana/prometheus/rules/tower-maintenance.yml`).
+
+```
+scripts/tower-maintenance.sh --dry-run        # only looks: which jobs are done today, never wakes
+systemctl --user start tower-maintenance.service   # run it now (wakes tower if asleep)
+journalctl --user -u tower-maintenance.service
+cp scripts/tower-maintenance.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now tower-maintenance.timer
+```
+
+## tower SSD SMART attribute 230 (checked 2026-12-17)
+
+tower's pool SSD `sdd` (WD Red SA500, `WDS200T1R0A`) shows attribute 230 `Media_Wearout_Indicator` at normalized value 001 (raw `4 0 4`), while its own Device Statistics (log 0x07) say `Percentage Used Endurance Indicator` 0 and `Host_Writes_GiB` is 836. That is a WD vendor quirk, not wear.
+
+| Source | Says |
+|---|---|
+| smartmontools `drivedb.h`, entry "WD Blue / Red / Green SSDs" (lists `WDS200T1R0A`) | names 230 `Media_Wearout_Indicator` with the decode comment "Maybe hex16": the meaning is not documented by WD |
+| [smartmontools ticket 1852](https://www.smartmontools.org/ticket/1852) | WD Red SA500 shown as 99 % worn by Proxmox with attribute 230 at 001 |
+| [smartmontools ticket 1620](https://www.smartmontools.org/ticket/1620) | WD SSDs with 001 on attribute 230, believed to be a misread entry |
+
+No monitoring uses it: `smart_exporter.py` takes wear only from NVMe `percentage_used` or ATA 177, 231, 233 (`ATA_WEAR`), and only runs on fastpi and beefy (tower has no `smart_*` series). `SmartWearHigh` would read tower's 233 (`NAND_GB_Written_TLC`, value 100) as 0 % worn, so no false alarm, but a future tower exporter must use Device Statistics `Percentage Used` for these drives, never 230 or 233. Unraid's own SMART notifications do not watch 230 (preselected codes in tower's `Preselect.php`: 5, 187, 197, 198, 199; 188 optional); 230 has no threshold (`---`), so smartctl never reports `FAILING_NOW` for it. Not verified: WD's own documentation for 230 (none found).
 
 ## Operations
 
