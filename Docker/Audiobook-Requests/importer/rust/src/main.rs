@@ -1,15 +1,19 @@
 //! Copies finished AudioBookRequest downloads (qBittorrent category abr) into the Audiobookshelf library, then scans it.
 mod app;
+mod authors;
 mod clients;
 mod config;
+mod fields;
 mod http;
 mod library;
+mod metadata;
 mod naming;
 mod owned;
 mod pipeline;
 mod quota;
 mod ranking;
 mod util;
+mod web;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -73,6 +77,25 @@ fn probe(url: &str) -> i32 {
     }
 }
 
+/// `--author-photos`, `--catch-up`, `--series-covers` (each a dry run unless `--apply`): the report goes to stdout, the log to stderr.
+async fn run_command(app: &app::App, args: &[String]) -> Option<i32> {
+    let apply = args.iter().any(|a| a == "--apply");
+    let report = match args.first().map(String::as_str) {
+        Some("--author-photos") => metadata::author_photos(app, apply).await,
+        _ => return None,
+    };
+    match report {
+        Ok(text) => {
+            print!("{text}");
+            Some(0)
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            Some(1)
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() {
     if std::env::args().nth(1).as_deref() == Some("--health") {
@@ -85,6 +108,9 @@ async fn main() {
     let _ = log::set_logger(&LOGGER).map(|()| log::set_max_level(log::LevelFilter::Info));
     let cfg = Arc::new(config::Config::from_env());
     let app = Arc::new(app::App::new(cfg.clone(), config::secret(&cfg.qbit_pass_file), config::secret(&cfg.abr_key_file)));
+    if let Some(code) = run_command(&app, &std::env::args().skip(1).collect::<Vec<_>>()).await {
+        std::process::exit(code);
+    }
     tokio::spawn(pipeline::poll(app.clone()));
     let router = axum::Router::new().fallback(http::dispatch).with_state(app);
     let listener = match tokio::net::TcpListener::bind(("0.0.0.0", cfg.port)).await {

@@ -1,0 +1,158 @@
+//! Metadata passes on Audiobookshelf beyond the Audible match: author photos from a second source, per-item field state (hand edits kept),
+//! series covers and the catch-up of books never matched. Run after every import and by hand (`--author-photos`, `--catch-up`, `--series-covers`).
+use crate::app::App;
+use crate::authors::{find_photo, same_name, Author, Outcome, Photo};
+use crate::clients::http_status;
+use crate::fields;
+use crate::library::book_library_ids;
+use crate::util::{now, str_of, Result};
+use serde_json::{json, Value};
+
+/// The titles of an author's books among ABS items (minified listing: `authorName` is "A, B").
+pub fn author_titles(name: &str, items: &[Value]) -> Vec<(String, Option<String>)> {
+    let mut out: Vec<(String, Option<String>)> = vec![];
+    for it in items {
+        let m = it.pointer("/media/metadata").unwrap_or(&Value::Null);
+        let authors: Vec<String> = str_of(m.get("authorName")).unwrap_or("").split(", ").map(str::to_string).collect();
+        if !same_name(name, &authors) {
+            continue;
+        }
+        let Some(title) = str_of(m.get("title")).filter(|t| !t.trim().is_empty()) else { continue };
+        let entry = (title.to_string(), str_of(m.get("subtitle")).filter(|s| !s.trim().is_empty()).map(String::from));
+        if !out.contains(&entry) {
+            out.push(entry);
+        }
+    }
+    out
+}
+
+pub fn photo_record(photo: &Photo, applied: &str, at: f64) -> Value {
+    let lic = photo.licence.as_ref();
+    json!({"at": at, "source": photo.source, "person": photo.person, "fact": photo.fact.to_string(), "url": photo.url, "applied": applied,
+           "licence": lic.map(|l| l.short.clone()), "artist": lic.map(|l| l.artist.clone()), "page": lic.map(|l| l.page.clone())})
+}
+
+pub fn photo_line(name: &str, outcome: &Outcome, applied: &str) -> String {
+    match outcome {
+        Outcome::Found(p) => {
+            let lic = p.licence.as_ref().map(|l| format!(", {} by {} ({})", l.short, if l.artist.is_empty() { "unknown" } else { &l.artist }, l.page)).unwrap_or_else(|| ", licence not stated".to_string());
+            format!("| {name} | {} {} | {} | {}{lic} | {applied} |", p.source, p.person, p.fact, p.url)
+        }
+        Outcome::NotFound(why) => format!("| {name} | none | – | {why} | – |"),
+        Outcome::Failed(why) => format!("| {name} | lookup failed, next pass asks again | – | {why} | – |"),
+    }
+}
+
+/// Uploads the photo to the ABS author (needs the key's ABS user to have the upload permission).
+async fn apply_photo(app: &App, author_id: &str, photo: &Photo) -> String {
+    match app.abs.post(&format!("/api/authors/{author_id}/image"), &json!({"url": photo.url})).await {
+        Ok(_) => "applied".to_string(),
+        Err(e) => match http_status(&e) {
+            Some(403) => "not applied: the ABS key may not upload images (ABS user permission upload)".to_string(),
+            Some(code) => format!("not applied: ABS HTTP {code}"),
+            None => format!("not applied: {e}"),
+        },
+    }
+}
+
+fn remember_author(app: &App, author_id: &str, record: Value) {
+    let path = &app.cfg.metadata_state;
+    let mut state = fields::load_state(path).unwrap_or_default();
+    let authors = state.entry("authors").or_insert_with(|| json!({}));
+    if let Some(o) = authors.as_object_mut() {
+        o.insert(author_id.to_string(), record);
+    }
+    if let Err(e) = fields::save_state(path, &state) {
+        log::warn!("metadata state: {e}");
+    }
+}
+
+/// Second photo source for one ABS author without a picture; returns the report line.
+pub async fn author_photo(app: &App, abs_author: &Value, items: &[Value], apply: bool) -> String {
+    let name = str_of(abs_author.get("name")).unwrap_or("").to_string();
+    let id = str_of(abs_author.get("id")).unwrap_or("").to_string();
+    let author = Author { id: id.clone(), name: name.clone(), description: str_of(abs_author.get("description")).unwrap_or("").to_string(), titles: author_titles(&name, items) };
+    let outcome = find_photo(&app.web, &app.cfg, &author).await;
+    let applied = match (&outcome, apply) {
+        (Outcome::Found(p), true) => {
+            let result = apply_photo(app, &id, p).await;
+            remember_author(app, &id, photo_record(p, &result, now()));
+            log::info!("author photo for {name}: {} {} ({}), {result}", p.source, p.person, p.fact);
+            result
+        }
+        (Outcome::Found(_), false) => "dry run".to_string(),
+        (Outcome::NotFound(why), _) => {
+            log::info!("no confirmed author photo for {name}: {why}");
+            "–".to_string()
+        }
+        (Outcome::Failed(why), _) => {
+            log::warn!("author photo lookup for {name} failed: {why}");
+            "–".to_string()
+        }
+    };
+    photo_line(&name, &outcome, &applied)
+}
+
+async fn library_items(app: &App, lib: &str) -> Result<Vec<Value>> {
+    app.abs.items(lib).await
+}
+
+/// `--author-photos [--apply]`: every ABS author without a picture in the book libraries.
+pub async fn author_photos(app: &App, apply: bool) -> Result<String> {
+    let mut out = vec![format!("# Author photos ({})", if apply { "applied" } else { "dry run" }), String::new(), "| Author | Source | Second fact | Photo | Result |".into(), "|---|---|---|---|---|".into()];
+    for lib in book_library_ids(&app.abs.libraries().await?) {
+        let items = library_items(app, &lib).await?;
+        let authors = app.abs.get(&format!("/api/libraries/{lib}/authors"), crate::clients::DEFAULT_TIMEOUT).await?;
+        for a in authors.get("authors").and_then(Value::as_array).into_iter().flatten() {
+            if crate::util::truthy(a.get("imagePath")) {
+                continue;
+            }
+            out.push(author_photo(app, a, &items, apply).await);
+        }
+    }
+    Ok(out.join("\n") + "\n")
+}
+
+/// After an import's Audible match: a second photo source for every author of the item still without a picture.
+pub async fn after_match_authors(app: &App, item: &Value) {
+    let lib = str_of(item.get("libraryId")).unwrap_or("").to_string();
+    let items = match library_items(app, &lib).await {
+        Ok(i) => i,
+        Err(e) => return log::warn!("author photos: {e}"),
+    };
+    for a in item.pointer("/media/metadata/authors").and_then(Value::as_array).into_iter().flatten() {
+        let id = str_of(a.get("id")).unwrap_or("");
+        match app.abs.get(&format!("/api/authors/{id}"), crate::clients::DEFAULT_TIMEOUT).await {
+            Ok(author) if !crate::util::truthy(author.get("imagePath")) => {
+                author_photo(app, &author, &items, true).await;
+            }
+            Ok(_) => {}
+            Err(e) => log::warn!("author {id}: {e}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::authors::{Fact, Licence};
+
+    #[test]
+    fn titles_of_one_author() {
+        let it = |t: &str, s: Option<&str>, a: &str| json!({"media": {"metadata": {"title": t, "subtitle": s, "authorName": a}}});
+        let items = vec![it("Cloud Atlas", None, "David Mitchell"), it("The Bone Clocks", Some("A Novel"), "David Mitchell, Someone Else"),
+                         it("Cloud Atlas", None, "David Mitchell"), it("Other", None, "David J. Mitchell"), it("", None, "David Mitchell")];
+        assert_eq!(author_titles("David Mitchell", &items), [("Cloud Atlas".to_string(), None), ("The Bone Clocks".to_string(), Some("A Novel".to_string()))]);
+    }
+
+    #[test]
+    fn report_lines_name_source_fact_and_licence() {
+        let p = Photo { url: "https://upload.wikimedia.org/a.jpg".into(), source: "Wikidata", person: "Q40479".into(), fact: Fact::Work("Cloud Atlas".into()),
+                        licence: Some(Licence { short: "CC BY 2.5".into(), artist: "Mariusz Kubik".into(), page: "https://commons.wikimedia.org/wiki/File:a.jpg".into() }) };
+        let line = photo_line("David Mitchell", &Outcome::Found(p.clone()), "applied");
+        assert_eq!(line, "| David Mitchell | Wikidata Q40479 | known work \"Cloud Atlas\" | https://upload.wikimedia.org/a.jpg, CC BY 2.5 by Mariusz Kubik (https://commons.wikimedia.org/wiki/File:a.jpg) | applied |");
+        assert_eq!(photo_line("X", &Outcome::NotFound("none".into()), "–"), "| X | none | – | none | – |");
+        let r = photo_record(&p, "applied", 1.0);
+        assert_eq!((r["licence"].clone(), r["fact"].clone()), (json!("CC BY 2.5"), json!("known work \"Cloud Atlas\"")));
+    }
+}
