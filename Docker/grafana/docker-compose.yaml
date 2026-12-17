@@ -299,7 +299,7 @@ services:
 # Grafana #################################################
 # #########################################################
   grafana:
-    image: grafana/grafana:13.3.1   # switched from grafana-oss (abandoned at 13.0.2); OSS build, enterprise bundle dormant without a licence
+    image: grafana/grafana:13.4.0   # switched from grafana-oss (abandoned at 13.0.2); OSS build, enterprise bundle dormant without a licence
     container_name: grafana
     user: "65050:65050"   # dedicated; the image default 472:0 runs in root's group
     security_opt:
@@ -351,7 +351,7 @@ services:
       - GF_AUTH_DISABLE_LOGIN_FORM=true
       - GF_AUTH_BASIC_ENABLED=false
       # Only influxdb + prometheus are used; every other datasource plugin ran its own backend process (14 x ~10 MB) and pushed Grafana against its mem_limit. A new datasource type: take it out of this list first.
-      - GF_PLUGINS_DISABLE_PLUGINS=cloudwatch,elasticsearch,grafana-postgresql-datasource,grafana-pyroscope-datasource,jaeger,loki,mssql,mysql,opentsdb,stackdriver,tempo,zipkin,grafana-exploretraces-app,grafana-lokiexplore-app,grafana-pyroscope-app
+      - GF_PLUGINS_DISABLE_PLUGINS=cloudwatch,elasticsearch,grafana-postgresql-datasource,grafana-pyroscope-datasource,jaeger,loki,mssql,mysql,opentsdb,stackdriver,tempo,zipkin,grafana-exploretraces-app,grafana-lokiexplore-app,grafana-pyroscope-app,grafana-azure-monitor-datasource
     secrets:
       - grafana_admin_password
       - grafana_oauth_client_secret
@@ -376,7 +376,7 @@ services:
 # InfluxDB ################################################
 # #########################################################
   influxdb:
-    image: influxdb:2.9.1   # pinned 2026-10-17 (influxdb:latest is v3 - never use it)
+    image: influxdb:2.10.3   # pinned 2026-10-17 (influxdb:latest is v3 - never use it)
     container_name: influxdb
     security_opt:
       - no-new-privileges:true
@@ -419,7 +419,7 @@ services:
 # Telegraf ################################################
 # #########################################################
   telegraf:
-    image: telegraf:1.40.3
+    image: telegraf:1.41.0
     container_name: telegraf
     security_opt:
       - no-new-privileges:true

@@ -9,7 +9,7 @@ c = sqlite3.connect(":memory:"); c.deserialize(sys.stdin.buffer.read())
 n = {r[0] for r in c.execute("select name from resource where resource=\"dashboards\"")}
 w = [json.load(open(f))["uid"] for f in glob.glob(sys.argv[1] + "/*.json")]
 print("ok" if w and all(x in n for x in w) else "missing " + " ".join(x for x in w if x not in n))' "$GFD/provisioning/dashboards" 2>&1 | tail -1)"
-  check grafana.plugins-disabled '^15 0$' "$(echo "$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' grafana | sed -n 's/^GF_PLUGINS_DISABLE_PLUGINS=//p' | tr ',' '\n' | grep -c .) $(t=$(docker top grafana -eo pid,args 2>&1) && { grep -o 'gpx_[A-Za-z_-]*' <<<"$t" | grep -vcE 'influxdb|prometheus'; true; } || echo top-failed)")"
+  check grafana.plugins-disabled '^16 0$' "$(echo "$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' grafana | sed -n 's/^GF_PLUGINS_DISABLE_PLUGINS=//p' | tr ',' '\n' | grep -c .) $(t=$(docker top grafana -eo pid,args 2>&1) && { grep -o 'gpx_[A-Za-z_-]*' <<<"$t" | grep -vcE 'influxdb|prometheus'; true; } || echo top-failed)")"
 fi
 if want prometheus; then
   check prom.storage-trends '^4 [1-9][0-9]*$' "$(curl -s -m 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=homelab:storage_free_until_limit_bytes' | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["data"]["result"]))') $(curl -s -m 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(beefy_library_bytes)' | python3 -c 'import json,sys; r=json.load(sys.stdin)["data"]["result"]; print(r[0]["value"][1] if r else 0)')"
@@ -44,7 +44,8 @@ if want telegraf; then
   check telegraf.docker-exclude-ctest '^container_name_exclude = \["ctest-\*"\]$' "$(docker exec telegraf sed -n '/^\[\[inputs.docker\]\]/,/^\[/p' /etc/telegraf/telegraf.conf | grep -oE '^ *container_name_exclude = .*' | sed 's/^ *//')"
 fi
 if want influxdb; then
-  check influxdb.v2-pin 'v2\.9\.1.*pass|pass.*v2\.9\.1' "$(curl -s -m 5 http://127.0.0.1:8086/health)"
+  v=$(sed -n 's/^ *image: influxdb:\(2\.[0-9.]*\).*/\1/p' "$GFD/docker-compose.yaml" | sed 's/\./\\./g')
+  check influxdb.v2-pin "v${v:-none}\".*pass|pass.*v${v:-none}\"" "$(curl -s -m 5 http://127.0.0.1:8086/health)"
 fi
 if want node-exporter; then
   check node.textfile-collector '^0 [1-9][0-9]*$' "$(curl -s -m 5 -G --data-urlencode 'query=node_textfile_scrape_error' http://127.0.0.1:9090/api/v1/query | python3 -c 'import json,sys; r=json.load(sys.stdin)["data"]["result"]; print(r[0]["value"][1] if r else "none")') $(ls /var/lib/node-exporter/textfile/*.prom | wc -l)"
