@@ -1,11 +1,12 @@
 //! Author photo when Audible has none: the Wikidata portrait (P18) or the Wikipedia article's image under a free licence, else the
 //! Open Library author photo. Only for a confirmed match of that person: the same name plus a second fact (a book of theirs that is in
-//! our library, found as their work on Wikidata or Open Library, or the birth year from the author's description).
+//! our library, found as their work on Wikidata or Open Library, or the birth year from the author's description). The name must be a label of
+//! that person, not an alias (a pen name's books would otherwise get the real person's portrait). Open Library photos state no licence: listed, not used.
 use crate::config::Config;
 use crate::owned::{same_title, search_title};
 use crate::ranking::norm_name;
 use crate::util::str_of;
-use crate::web::{Web, DAY};
+use crate::web::{Fetch, DAY};
 use regex::Regex;
 use serde_json::Value;
 use std::fmt;
@@ -43,7 +44,9 @@ impl fmt::Display for Fact {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Person {
     pub id: String,
+    /// labels and aliases (for works); identity uses `labels` only
     pub names: Vec<String>,
+    pub labels: Vec<String>,
     pub human: bool,
     pub birth_year: Option<i32>,
     pub images: Vec<String>,
@@ -98,7 +101,8 @@ pub fn people(entities: &Value) -> Vec<Person> {
         if e.get("missing").is_some() {
             continue;
         }
-        let mut names = strings(e.get("labels"), "value");
+        let labels = strings(e.get("labels"), "value");
+        let mut names = labels.clone();
         names.extend(strings(e.get("aliases"), "value"));
         names.dedup();
         let birth_year = claim_values(e, "P569")
@@ -112,6 +116,7 @@ pub fn people(entities: &Value) -> Vec<Person> {
         out.push(Person {
             id: id.clone(),
             names,
+            labels,
             human: claim_values(e, "P31").any(|v| str_of(v.get("id")) == Some("Q5")),
             birth_year,
             images: claim_values(e, "P18").filter_map(Value::as_str).map(String::from).collect(),
@@ -251,11 +256,11 @@ fn enc(s: &str) -> String {
     crate::util::percent_encode_strict(s)
 }
 
-async fn ask(web: &Web, what: &str, url: &str) -> Asked<Value> {
+async fn ask<W: Fetch>(web: &W, what: &str, url: &str) -> Asked<Value> {
     web.json(url, TTL).await.map_err(|e| format!("{what}: {e}"))
 }
 
-async fn entities(web: &Web, cfg: &Config, ids: &[String]) -> Asked<Vec<Person>> {
+async fn entities<W: Fetch>(web: &W, cfg: &Config, ids: &[String]) -> Asked<Vec<Person>> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
@@ -264,7 +269,7 @@ async fn entities(web: &Web, cfg: &Config, ids: &[String]) -> Asked<Vec<Person>>
 }
 
 /// One of our titles among the person's works on Wikidata: their notable works (P800), else items with them as author (P50) found by title.
-async fn wikidata_work(web: &Web, cfg: &Config, p: &Person, author: &Author) -> Asked<Option<Fact>> {
+async fn wikidata_work<W: Fetch>(web: &W, cfg: &Config, p: &Person, author: &Author) -> Asked<Option<Fact>> {
     let notable = entities(web, cfg, &p.works.iter().take(50).cloned().collect::<Vec<_>>()).await?;
     let labels: Vec<String> = notable.into_iter().flat_map(|w| w.names).collect();
     if let Some(f) = work_fact(&labels, &author.titles) {
@@ -283,11 +288,11 @@ async fn wikidata_work(web: &Web, cfg: &Config, p: &Person, author: &Author) -> 
     Ok(None)
 }
 
-async fn wikidata_person(web: &Web, cfg: &Config, author: &Author) -> Asked<Result<(Person, Fact), String>> {
+async fn wikidata_person<W: Fetch>(web: &W, cfg: &Config, author: &Author) -> Asked<Result<(Person, Fact), String>> {
     let url = format!("{}/w/api.php?action=wbsearchentities&format=json&type=item&language=en&uselang=en&limit=20&search={}", cfg.wikidata_url, enc(&author.name));
     let found = ask(web, "Wikidata", &url).await?;
     let ids: Vec<String> = found.get("search").and_then(Value::as_array).into_iter().flatten().filter_map(|r| str_of(r.get("id")).map(String::from)).collect();
-    let named: Vec<Person> = entities(web, cfg, &ids).await?.into_iter().filter(|p| p.human && same_name(&author.name, &p.names)).take(MAX_PEOPLE).collect();
+    let named: Vec<Person> = entities(web, cfg, &ids).await?.into_iter().filter(|p| p.human && same_name(&author.name, &p.labels)).take(MAX_PEOPLE).collect();
     let year = born_in(&author.description);
     let mut checked = vec![];
     for p in named {
@@ -301,7 +306,7 @@ async fn wikidata_person(web: &Web, cfg: &Config, author: &Author) -> Asked<Resu
 }
 
 /// A Commons file under a free licence: (licence, thumbnail URL); Ok(Err) = not free or not on Commons.
-async fn commons_file(web: &Web, cfg: &Config, file: &str) -> Asked<Result<(Licence, String), String>> {
+async fn commons_file<W: Fetch>(web: &W, cfg: &Config, file: &str) -> Asked<Result<(Licence, String), String>> {
     let title = format!("File:{}", file.trim_start_matches("File:").replace('_', " "));
     let url = format!(
         "{}/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth={THUMB_WIDTH}&iiextmetadatafilter=License%7CLicenseShortName%7CArtist%7CNonFree&titles={}",
@@ -313,14 +318,14 @@ async fn commons_file(web: &Web, cfg: &Config, file: &str) -> Asked<Result<(Lice
     Ok(free_licence(&page).map_err(|e| format!("{title}: {e}")).and_then(|lic| thumb_url(&page).map(|u| (lic, u)).ok_or_else(|| format!("{title}: no image URL"))))
 }
 
-async fn wikipedia_image(web: &Web, cfg: &Config, lang: &str, article: &str) -> Asked<Option<String>> {
+async fn wikipedia_image<W: Fetch>(web: &W, cfg: &Config, lang: &str, article: &str) -> Asked<Option<String>> {
     let base = cfg.wikipedia_url.replace("{lang}", lang);
     let url = format!("{base}/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=name&titles={}", enc(article));
     let v = ask(web, "Wikipedia", &url).await?;
     Ok(v.pointer("/query/pages").and_then(Value::as_object).and_then(|p| p.values().find_map(|pg| str_of(pg.get("pageimage")).map(String::from))))
 }
 
-async fn open_library(web: &Web, cfg: &Config, author: &Author, birth: Option<i32>) -> Asked<Result<Photo, String>> {
+async fn open_library<W: Fetch>(web: &W, cfg: &Config, author: &Author, birth: Option<i32>) -> Asked<Result<Photo, String>> {
     let url = format!("{}/search/authors.json?limit=20&q={}", cfg.openlibrary_url, enc(&author.name));
     let found = ask(web, "Open Library", &url).await?;
     let named: Vec<OlPerson> = ol_people(&found).into_iter().filter(|p| same_name(&author.name, &p.names)).take(MAX_PEOPLE).collect();
@@ -347,13 +352,14 @@ async fn open_library(web: &Web, cfg: &Config, author: &Author, birth: Option<i3
     for (p, fact) in confirmed {
         let record = ask(web, "Open Library", &format!("{}/authors/{}.json", cfg.openlibrary_url, p.key)).await?;
         if let Some(id) = ol_photos(&record).first() {
-            return Ok(Ok(Photo { url: format!("{}/a/id/{id}-L.jpg", cfg.openlibrary_covers_url), source: "Open Library", person: p.key, fact, licence: None }));
+            // Open Library states no licence for author photos; the spec allows free licences only (owner to decide, review 2026-12-17).
+            return Ok(Err(format!("Open Library {} ({fact}): photo {}/a/id/{id}-L.jpg found, licence not stated, not used", p.key, cfg.openlibrary_covers_url)));
         }
     }
     Ok(Err("Open Library: confirmed, but no photo".to_string()))
 }
 
-async fn search(web: &Web, cfg: &Config, author: &Author) -> Asked<Result<Photo, String>> {
+async fn search<W: Fetch>(web: &W, cfg: &Config, author: &Author) -> Asked<Result<Photo, String>> {
     let mut why = vec![];
     let mut birth = born_in(&author.description);
     match wikidata_person(web, cfg, author).await? {
@@ -390,7 +396,7 @@ async fn search(web: &Web, cfg: &Config, author: &Author) -> Asked<Result<Photo,
 }
 
 /// Wikidata portrait, then the Wikipedia article's image (both only under a free licence), then Open Library: the first confirmed photo.
-pub async fn find_photo(web: &Web, cfg: &Config, author: &Author) -> Outcome {
+pub async fn find_photo<W: Fetch>(web: &W, cfg: &Config, author: &Author) -> Outcome {
     match search(web, cfg, author).await {
         Ok(Ok(photo)) => Outcome::Found(photo),
         Ok(Err(why)) => Outcome::NotFound(why),
@@ -495,6 +501,127 @@ mod tests {
         assert!(free_licence(&file("cc-by-4.0", "CC BY 4.0", Some("true"))).is_err());
         assert!(free_licence(&json!({"title": "File:Local.jpg", "missing": ""})).unwrap_err().contains("not on Wikimedia Commons"));
         assert_eq!(thumb_url(&file("cc0", "CC0", None)).as_deref(), Some("https://upload.wikimedia.org/x/500px-X.jpg"));
+    }
+
+    #[test]
+    fn a_pen_name_is_no_label_of_the_real_person() {
+        let v = json!({"entities": {"Q34660": {"labels": {"en": {"value": "J. K. Rowling"}}, "aliases": {"en": [{"value": "Robert Galbraith"}]},
+            "claims": {"P31": [{"mainsnak": {"datavalue": {"value": {"id": "Q5"}}}}]}}}});
+        let p = &people(&v)[0];
+        assert!(!same_name("Robert Galbraith", &p.labels));
+        assert!(same_name("J. K. Rowling", &p.labels));
+        assert!(p.names.contains(&"Robert Galbraith".to_string()), "aliases still name works");
+    }
+
+    /// Answers by URL substring, in order; records every URL asked.
+    struct Fake {
+        answers: Vec<(&'static str, Result<Value, String>)>,
+        asked: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl Fetch for Fake {
+        async fn json(&self, url: &str, _ttl: f64) -> crate::util::Result<Value> {
+            self.asked.lock().unwrap().push(url.to_string());
+            match self.answers.iter().find(|(k, _)| url.contains(k)) {
+                Some((_, Ok(v))) => Ok(v.clone()),
+                Some((_, Err(e))) => Err(e.clone().into()),
+                None => Ok(json!({})),
+            }
+        }
+    }
+
+    fn fake(answers: Vec<(&'static str, Result<Value, String>)>) -> Fake {
+        Fake { answers, asked: std::sync::Mutex::new(vec![]) }
+    }
+
+    fn cfg() -> Config {
+        let mut c = Config::from_env();
+        (c.wikidata_url, c.commons_url, c.wikipedia_url, c.openlibrary_url) = ("https://wd".into(), "https://commons".into(), "https://{lang}.wp".into(), "https://ol".into());
+        c
+    }
+
+    fn author() -> Author {
+        Author { id: "a1".into(), name: "David Mitchell".into(), description: String::new(), titles: titles(&["Cloud Atlas"]) }
+    }
+
+    fn wd(image: Option<&str>) -> Value {
+        json!({"entities": {"Q40479": entity("David Mitchell", true, None, image)}})
+    }
+
+    fn work_hit() -> Vec<(&'static str, Result<Value, String>)> {
+        vec![("haswbstatement", Ok(json!({"query": {"search": [{"title": "Q40205"}]}}))), ("ids=Q40205", Ok(json!({"entities": {"Q40205": entity("Cloud Atlas", false, None, None)}})))]
+    }
+
+    fn commons(license: &str) -> Value {
+        json!({"query": {"pages": {"1": file(license, license, None)}}})
+    }
+
+    fn ol_with_photo() -> Vec<(&'static str, Result<Value, String>)> {
+        vec![("search/authors.json", Ok(json!({"docs": [{"key": "OL1A", "name": "David Mitchell", "top_work": "Cloud Atlas", "work_count": 9}]}))),
+             ("authors/OL1A.json", Ok(json!({"photos": [123]})))]
+    }
+
+    fn run(f: &Fake) -> Outcome {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(find_photo(f, &cfg(), &author()))
+    }
+
+    fn asked(f: &Fake, part: &str) -> bool {
+        f.asked.lock().unwrap().iter().any(|u| u.contains(part))
+    }
+
+    #[test]
+    fn source_order_wikidata_portrait_first() {
+        let mut a = vec![("wbsearchentities", Ok(json!({"search": [{"id": "Q40479"}]}))), ("ids=Q40479", Ok(wd(Some("DM.jpg"))))];
+        a.extend(work_hit());
+        a.push(("commons", Ok(commons("cc-by-2.5"))));
+        a.extend(ol_with_photo());
+        let f = fake(a);
+        match run(&f) {
+            Outcome::Found(p) => assert_eq!((p.source, p.person.as_str(), p.fact), ("Wikidata", "Q40479", Fact::Work("Cloud Atlas".into()))),
+            o => panic!("{o:?}"),
+        }
+        assert!(!asked(&f, "https://ol"), "Open Library is never asked when Wikidata has a free portrait");
+    }
+
+    #[test]
+    fn source_order_wikipedia_when_the_portrait_is_not_free() {
+        let mut a = vec![("wbsearchentities", Ok(json!({"search": [{"id": "Q40479"}]}))), ("ids=Q40479", Ok(wd(Some("DM.jpg"))))];
+        a.extend(work_hit());
+        a.push(("titles=File%3ADM.jpg", Ok(commons("cc-by-nc-2.0"))));
+        a.push(("wp/w/api.php", Ok(json!({"query": {"pages": {"1": {"pageimage": "Other.jpg"}}}}))));
+        a.push(("titles=File%3AOther.jpg", Ok(commons("cc0"))));
+        let f = fake(a);
+        assert!(matches!(run(&f), Outcome::Found(p) if p.source == "Wikipedia"));
+    }
+
+    #[test]
+    fn a_failed_source_stops_the_lookup() {
+        let mut a = vec![("wbsearchentities", Err("HTTP 429".to_string()))];
+        a.extend(ol_with_photo());
+        let f = fake(a);
+        assert!(matches!(run(&f), Outcome::Failed(e) if e.contains("429")));
+        assert!(!asked(&f, "https://ol"), "no fallback to a lower source after a failure");
+    }
+
+    #[test]
+    fn a_pen_name_never_gets_the_real_persons_photo() {
+        let rowling = json!({"entities": {"Q34660": {"labels": {"en": {"value": "J. K. Rowling"}}, "aliases": {"en": [{"value": "Robert Galbraith"}]},
+            "claims": {"P31": [{"mainsnak": {"datavalue": {"value": {"id": "Q5"}}}}], "P18": [{"mainsnak": {"datavalue": {"value": "JKR.jpg"}}}]}}}});
+        let f = fake(vec![("wbsearchentities", Ok(json!({"search": [{"id": "Q34660"}]}))), ("ids=Q34660", Ok(rowling)),
+            ("haswbstatement", Ok(json!({"query": {"search": [{"title": "Q1"}]}}))), ("ids=Q1", Ok(json!({"entities": {"Q1": entity("The Cuckoo's Calling", false, None, None)}}))),
+            ("commons", Ok(commons("cc-by-2.0"))), ("search/authors.json", Ok(json!({"docs": []})))]);
+        let galbraith = Author { id: "a2".into(), name: "Robert Galbraith".into(), description: String::new(), titles: titles(&["The Cuckoo's Calling"]) };
+        let out = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(find_photo(&f, &cfg(), &galbraith));
+        assert!(matches!(out, Outcome::NotFound(_)), "{out:?}");
+    }
+
+    #[test]
+    fn open_library_photos_without_a_stated_licence_are_not_used() {
+        let mut a = vec![("wbsearchentities", Ok(json!({"search": []})))];
+        a.extend(ol_with_photo());
+        let f = fake(a);
+        assert!(matches!(run(&f), Outcome::NotFound(why) if why.contains("licence not stated")));
+        assert!(asked(&f, "https://ol/authors/OL1A.json"));
     }
 
     #[test]
