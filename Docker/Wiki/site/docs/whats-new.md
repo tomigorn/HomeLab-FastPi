@@ -13,6 +13,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 ## 16 December 2026
 
 <!-- only: ai-users -->
+**AI chat: searches, tools, three at once.** The AI now searches the web by itself when a question needs it (only through a VPN, shown above the answer), reads links you paste, knows the date and calculates. New models **Qwen4 Deep** (hard questions) and **Qwen4 Code** (coding). Up to 3 answers run at the same time and a queue lets everyone take turns; a small pill at the top shows if the AI is free or busy and your place in line. The code from your authenticator app is asked every 7 days per device. [Using the chat](ai/chat.md)
+
 **AI chat: shorter logs.** The web server log is kept 7 days instead of 14, and the ids of your chats and files and any search text are removed from it within minutes. Login records are kept 90 days instead of a year. Name lookups go out encrypted. [Privacy](ai/privacy.md)
 <!-- /only -->
 

@@ -12,17 +12,17 @@ Our own AI, like ChatGPT, but it runs **on a machine at home**. No AI company se
 | | |
 |---|---|
 | Model | **Qwen4** (35B, made by Alibaba), runs on one graphics card at home |
-| Speed | about **40 words per second** when it writes; it reads long texts fast (a 30-page document in under a minute) |
+| Speed | about **25 words per second** when it writes; it reads long texts fast (a 30-page document in under a minute) |
 | Memory per chat | about **64,000 tokens** (roughly 45,000 words or 100 pages). Longer chats forget the beginning: start a new chat |
 | Thinking | it **thinks first**, then answers. The thinking is shown folded above the answer |
-| Internet | **none**: no web search, no news. Its knowledge stops at its training date |
-| One at a time | one graphics card: if someone else is getting an answer, yours starts right after |
+| Internet | it **searches the web by itself** when a question needs current facts (only through a VPN, see [Using the chat](chat.md#web-search)). Its own knowledge stops at its training date |
+| Shared | one graphics card, **3 answers at the same time**: when more people ask, a queue lets everyone take turns |
 
 ## Good at, bad at
 
 | Good at | Not good at |
 |---|---|
-| Writing, rewriting, translating, summarising | Today's news, prices, opening hours (no internet) |
+| Writing, rewriting, translating, summarising | Today's news, prices, opening hours: it can search, but check the sources |
 | Explaining code, writing code, finding bugs | Exact numbers and calculations: check them |
 | Reading images, screenshots, PDFs and text files | Very long documents (over ~100 pages): split them |
 | Brainstorming, explaining a topic step by step | Facts it is unsure about: it can invent things confidently |
@@ -30,7 +30,7 @@ Our own AI, like ChatGPT, but it runs **on a machine at home**. No AI company se
 !!! warning "China topics"
     The model is made in China. On Chinese politics (Taiwan, Tiananmen, Xinjiang, criticism of the government) it often refuses or gives the official Chinese line. For those topics, use another source.
 
-An uncensored variant exists for the admin only; you won't see it in the model list.
+An uncensored variant is in the model list, marked **⚠️ UNCENSORED** and deleted after 7 days unless you keep it: see [Using the chat](chat.md#uncensored-model).
 
 ## First login
 
