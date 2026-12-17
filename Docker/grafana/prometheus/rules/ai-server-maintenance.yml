@@ -1,0 +1,50 @@
+# ai-server weekly update (HomeLab-AI-Server scripts/ai-update, Sat 03:45) seen by fastpi's wake script (AI-Server-Waker scripts/ai-server-maintenance.sh, Sat 03:30), which writes ai_server_maintenance.prom. ai-server's own auto_update.prom is not republished here: AutoUpdateNotRunning (2 days) would fire for a weekly host. Tests: tests/ai-server-maintenance_test.yml
+groups:
+  - name: ai-server-maintenance
+    rules:
+      # A step failed: wake, images (an update rolled back or failed), os (unattended-upgrade), reboot (required but checks failed), healthy (checks after the reboot). Critical = Telegram + email; fires for a day after the run.
+      - alert: AiServerUpdateFailed
+        expr: |-
+          ai_server_maintenance_last_result == 0
+            and on(instance, job) (time() - ai_server_maintenance_last_run_timestamp_seconds < 86400)
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ai-server weekly update failed: {{ range $i, $s := printf `ai_server_maintenance_step_ok{instance=%q,job=%q} == 0` $labels.instance $labels.job | query | sortByLabel \"step\" }}{{ if $i }} {{ end }}{{ $s.Labels.step }}{{ end }}"
+          description: "{{ with printf `ai_server_update_images{instance=%q,job=%q,result=\"rolled_back\"}` $labels.instance $labels.job | query }}{{ . | first | value }} image update(s) rolled back. {{ end }}fastpi: <code>journalctl --user -u ai-server-maintenance.service</code>; ai-server: <code>ssh ai-server-ops 'sudo ai-ops journal ai-update 80'</code>, backups in /root/backups/pre-update/."
+
+      # Missed weekly run (timer off, wake failed every week, script gone): 8 days = a week plus a day of slack. A success stamp of 0 (never succeeded) counts from the last run instead.
+      - alert: AiServerMaintenanceStale
+        expr: |-
+          (time() - ai_server_maintenance_last_success_timestamp_seconds > 8 * 86400 and ai_server_maintenance_last_success_timestamp_seconds > 0)
+            or (time() - ai_server_maintenance_last_run_timestamp_seconds > 8 * 86400)
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ai-server weekly update has not succeeded for {{ $value | humanizeDuration }}"
+          description: "<code>systemctl --user list-timers ai-server-maintenance.timer</code> and <code>journalctl --user -u ai-server-maintenance.service</code> on fastpi; on ai-server <code>systemctl list-timers ai-update.timer</code>."
+
+      - alert: AiServerMaintenanceNeverRan
+        expr: absent(ai_server_maintenance_last_run_timestamp_seconds)
+        for: 8d
+        labels:
+          severity: critical
+        annotations:
+          summary: "ai-server weekly update has never reported"
+          description: "No ai_server_maintenance.prom on fastpi: install ai-server-maintenance.timer (AI-Server-Waker README, Weekly maintenance)."
+
+      # The weekly digest of ai-server: one message for the hour after each run (routed like AutoUpdateNightly), with the one-way updates that are never automatic (Open WebUI, llama.cpp, NVIDIA driver, kernel, Docker engine).
+      - alert: AiServerWeeklyUpdate
+        expr: time() - ai_server_maintenance_last_run_timestamp_seconds < 3600
+        for: 0m
+        labels:
+          severity: info
+          notify: digest
+        annotations:
+          summary: "ai-server weekly update"
+          description: |-
+            {{ $i := $labels.instance }}{{ $j := $labels.job }}{{ with printf `ai_server_maintenance_last_result{instance=%q,job=%q}` $i $j | query }}{{ if eq (. | first | value) 1.0 }}✅ all steps ok{{ else }}❌ failed (see the critical alert){{ end }}{{ end }}{{ with printf `ai_server_update_images{instance=%q,job=%q,result="updated"} > 0` $i $j | query }} · {{ . | first | value }} image(s) updated{{ end }}
+            {{ with printf `ai_server_update_pending{instance=%q,job=%q}` $i $j | query }}<b>By hand</b> (one-way, never automatic):{{ range . | sortByLabel "item" }}
+            • {{ .Labels.kind }} {{ .Labels.item | html }}: {{ .Labels.have | html }} → {{ .Labels.want | html }}{{ end }}{{ else }}Nothing waiting by hand.{{ end }}
