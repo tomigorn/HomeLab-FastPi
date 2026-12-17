@@ -1,0 +1,138 @@
+# promtool test rules tests/ai-health_test.yml
+rule_files:
+  - ../rules/ai-health.yml
+evaluation_interval: 1m
+tests:
+  - name: all healthy, nothing fires
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x60'
+      - series: 'ai_health_container_up{instance="n",job="raspberry-pi",name="open-webui"}'
+        values: '1+0x60'
+      - series: 'ai_health_container_up{instance="n",job="raspberry-pi",name="llama-queue"}'
+        values: '1+0x60'
+      - series: 'ai_health_mounted{instance="n",job="raspberry-pi",path="/srv/webui"}'
+        values: '1+0x60'
+      - series: 'ai_health_mounted{instance="n",job="raspberry-pi",path="/srv/bulk"}'
+        values: '1+0x60'
+      - series: 'ai_health_ecc_corrected_24h{instance="n",job="raspberry-pi"}'
+        values: '0+0x60'
+      - series: 'ai_health_ecc_uncorrected_7d{instance="n",job="raspberry-pi"}'
+        values: '0+0x60'
+      - series: 'ai_health_mce_7d{instance="n",job="raspberry-pi"}'
+        values: '0+0x60'
+    alert_rule_test:
+      - {eval_time: 50m, alertname: AiOpenWebuiDown, exp_alerts: []}
+      - {eval_time: 50m, alertname: AiWebuiVolumeNotMounted, exp_alerts: []}
+      - {eval_time: 50m, alertname: AiBulkNotMounted, exp_alerts: []}
+      - {eval_time: 50m, alertname: AiLlamaQueueDown, exp_alerts: []}
+      - {eval_time: 50m, alertname: AiEccCorrectedErrors, exp_alerts: []}
+      - {eval_time: 50m, alertname: AiEccUncorrectedOrMce, exp_alerts: []}
+      - {eval_time: 50m, alertname: AiHealthStale, exp_alerts: []}
+
+  - name: Open WebUI down and volume locked after 10 min, queue and bulk down
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x60'
+      - series: 'ai_health_container_up{instance="n",job="raspberry-pi",name="open-webui"}'
+        values: '1+0x9 0+0x50'
+      - series: 'ai_health_container_up{instance="n",job="raspberry-pi",name="llama-queue"}'
+        values: '1+0x9 0+0x50'
+      - series: 'ai_health_mounted{instance="n",job="raspberry-pi",path="/srv/webui"}'
+        values: '1+0x9 0+0x50'
+      - series: 'ai_health_mounted{instance="n",job="raspberry-pi",path="/srv/bulk"}'
+        values: '1+0x9 0+0x50'
+    alert_rule_test:
+      - {eval_time: 19m, alertname: AiOpenWebuiDown, exp_alerts: []}
+      - eval_time: 21m
+        alertname: AiOpenWebuiDown
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Open WebUI is down on ai-server"
+              description: "ai-server is up but the open-webui container is not running or not healthy for 10 min. If /srv/webui is not mounted too, Tang on fastpi (:7500) did not unlock it. <code>ssh ai-server-direct 'sudo docker ps -a --filter name=open-webui; findmnt /srv/webui; systemctl status open-webui-loop open-webui-start'</code> (never read its logs: chat data)."
+      - eval_time: 21m
+        alertname: AiWebuiVolumeNotMounted
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "/srv/webui (Open WebUI's encrypted volume) is not mounted"
+              description: "The LUKS volume of Open WebUI is locked or its mount failed for 10 min: chats are unavailable. Check Tang on fastpi (<code>docker ps | grep tang</code>, :7500), then <code>ssh ai-server-direct 'systemctl status open-webui-loop srv-webui.mount; sudo clevis-luks-askpass -l'</code>."
+      - eval_time: 21m
+        alertname: AiBulkNotMounted
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "/srv/bulk (encrypted WD drive) is not mounted"
+              description: "The LUKS drive /srv/bulk is locked or its mount failed for 10 min: YaCy's index and bulk files are unavailable (web search continues without the own index). Check Tang on fastpi, then <code>ssh ai-server-direct 'findmnt /srv/bulk; systemctl status systemd-cryptsetup@bulk srv-bulk.mount'</code>."
+      - eval_time: 21m
+        alertname: AiLlamaQueueDown
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "llama-queue is down on ai-server"
+              description: "The fair queue in front of llama.cpp (:8080) is not running or not healthy for 10 min: every chat and the coding API fail. <code>ssh ai-server-direct 'sudo docker ps -a --filter name=llama-queue'</code>."
+
+  - name: ECC corrected warns, uncorrected and MCE are critical
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x60'
+      - series: 'ai_health_ecc_corrected_24h{instance="n",job="raspberry-pi"}'
+        values: '0+0x9 12+0x50'
+      - series: 'ai_health_ecc_uncorrected_7d{instance="n",job="raspberry-pi"}'
+        values: '0+0x29 1+0x30'
+      - series: 'ai_health_mce_7d{instance="n",job="raspberry-pi"}'
+        values: '0+0x60'
+    alert_rule_test:
+      - {eval_time: 12m, alertname: AiEccCorrectedErrors, exp_alerts: []}
+      - eval_time: 16m
+        alertname: AiEccCorrectedErrors
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "ai-server: corrected ECC memory errors in the last 24 h"
+              description: "12 corrected RAM errors (rasdaemon) in the last 24 h. Recurring ones on the same page mean stuck cells or a bad DIMM; see the review 2026-12-17 H3. <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -20'</code>."
+      - {eval_time: 25m, alertname: AiEccUncorrectedOrMce, exp_alerts: []}
+      - eval_time: 31m
+        alertname: AiEccUncorrectedOrMce
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "ai-server: uncorrected RAM error or machine check in the last 7 days"
+              description: "rasdaemon logged an uncorrected memory error or a machine-check exception on ai-server (the box can reset under load). Stop GPU and RAM stress. <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -30'</code>."
+
+  - name: MCE alone is critical
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x30'
+      - series: 'ai_health_mce_7d{instance="n",job="raspberry-pi"}'
+        values: '2+0x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AiEccUncorrectedOrMce
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "ai-server: uncorrected RAM error or machine check in the last 7 days"
+              description: "rasdaemon logged an uncorrected memory error or a machine-check exception on ai-server (the box can reset under load). Stop GPU and RAM stress. <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -30'</code>."
+
+  - name: nothing fires when the health file is stale or gone (ai-server asleep)
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x5 300+0x50'
+      - series: 'ai_health_container_up{instance="n",job="raspberry-pi",name="open-webui"}'
+        values: '0+0x55'
+    alert_rule_test:
+      - {eval_time: 40m, alertname: AiOpenWebuiDown, exp_alerts: []}
+      - eval_time: 40m
+        alertname: AiHealthStale
+        exp_alerts:
+          - exp_labels: {severity: info, notify: digest}
+            exp_annotations:
+              summary: "ai-server health file stale"
+              description: "ai-server answers but ai-health has not written /run/ai-health.prom for over 15 min: Open WebUI, mount and ECC alerts are blind. <code>ssh ai-server-direct 'systemctl status ai-health.timer ai-health.service'</code>"
