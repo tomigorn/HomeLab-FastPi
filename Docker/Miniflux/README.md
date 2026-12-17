@@ -1,6 +1,6 @@
 # Miniflux
 
-[Miniflux](https://miniflux.app) `2.3.5` (Apache-2.0) as the reader for the CVE feeds of [Vulnerability-Lookup](../Vulnerability-Lookup/README.md): High and Critical only (CVSS >= 7.0, owner 2026-11-16). New entries go to Telegram.
+[Miniflux](https://miniflux.app) `2.3.6` (Apache-2.0) as the reader for the CVE feeds of [Vulnerability-Lookup](../Vulnerability-Lookup/README.md): High and Critical only (CVSS >= 7.0, owner 2026-11-16). New entries go to Telegram.
 
 - **URL:** https://news.holy-grail.ch (Holy Grail SSO, groups `homelab-admins` and `homelab-users`). Cloudflare public hostname created by the owner 2026-11-16.
 - **Tech stack page:** https://news.holy-grail.ch/techstack ([CVE-Techstack](../CVE-Techstack/README.md)), last item of the header menu.
