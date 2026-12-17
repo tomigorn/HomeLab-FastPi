@@ -1,6 +1,6 @@
 # Tower weekly maintenance wake
 
-Status: 🔨 built 2026-12-17, first real wake pending (Sat 2026-12-19 03:20).
+Status: 🔨 built and verified with a real wake 2026-12-17, first scheduled run Sat 2026-12-19 03:20.
 
 tower sleeps for weeks. Its nightly `backup-local`, the updater and the hourly flash backup only run while it is awake: the last backups were 2026-12-01. A fastpi timer wakes it once a week, holds it awake until those jobs reported done, then lets `idle-shutdown` power it off.
 
@@ -39,7 +39,7 @@ Slot: Sat 03:20 is after the 03:10 auto-update and before 03:35 apt, 03:40 code 
 - [x] README, night schedule, CUSTOMIZATIONS, post-update check
 - [x] SMART attribute 230 on tower's `sdd`: checked, no monitoring uses it (README "tower SSD SMART attribute 230")
 - [x] `--dry-run` against the awake tower 2026-12-17: all three jobs ok today
-- [ ] Real wake of a sleeping tower (see Decisions: first scheduled run Sat 2026-12-19, or by hand when tower sleeps)
+- [x] Real wake 2026-12-17: tower asleep 11:37 → up 11:39 → inhibit set → backup-local ok line 12:00 → inhibit removed (23 min, `last_result 1`) → tower powered off by idle-shutdown by 12:15
 
 ## Decisions
 
