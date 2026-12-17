@@ -1,0 +1,50 @@
+# promtool test rules tests/auto-reboot_test.yml  (README "Run the rule tests")
+rule_files:
+  - ../rules/auto-reboot.yml
+evaluation_interval: 1m
+tests:
+  - name: a required reboot pending over 21 days warns, 20 days does not
+    interval: 1h
+    input_series:
+      - series: 'os_updates_reboot_required{host="fastpi",instance="node-exporter:9100",job="raspberry-pi",kernel="6.18.65+rpt-rpi-2712"}'
+        values: '1x600'
+      # pending since t=1h (the flag file's time), written by each Sunday run
+      - series: 'fastpi_auto_reboot_pending_since_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '3600x600'
+      - series: 'fastpi_auto_reboot_last_result{instance="node-exporter:9100",job="raspberry-pi",result="skipped",reason="claude"}'
+        values: '1x600'
+    alert_rule_test:
+      - eval_time: 20d
+        alertname: AutoRebootPendingLong
+        exp_alerts: []
+      - eval_time: 22d
+        alertname: AutoRebootPendingLong
+        exp_alerts:
+          - exp_labels: {severity: warning, host: fastpi, instance: "node-exporter:9100", job: raspberry-pi, kernel: "6.18.65+rpt-rpi-2712"}
+            exp_annotations:
+              summary: "fastpi: a required reboot has waited 21d 23h 0m 0s, the automatic reboot keeps skipping (last: claude)"
+              description: "journalctl -u fastpi-auto-reboot names each skip reason (Server/12-Auto-Reboot/README.md). Clear the reason before Sunday 04:30, or grant a one-off window: Server/12-Auto-Reboot/install.sh --once 'YYYY-MM-DD 04:30'."
+  - name: after the reboot (nothing required) it stays quiet although the textfile is old
+    interval: 1h
+    input_series:
+      - series: 'os_updates_reboot_required{host="fastpi",instance="node-exporter:9100",job="raspberry-pi",kernel=""}'
+        values: '0x600'
+      - series: 'fastpi_auto_reboot_pending_since_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x600'
+    alert_rule_test:
+      - eval_time: 22d
+        alertname: AutoRebootPendingLong
+        exp_alerts: []
+  - name: no flag at the last run (pending since 0) stays quiet
+    interval: 1h
+    input_series:
+      - series: 'os_updates_reboot_required{host="fastpi",instance="node-exporter:9100",job="raspberry-pi",kernel="x"}'
+        values: '1x600'
+      - series: 'fastpi_auto_reboot_pending_since_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x600'
+      - series: 'os_updates_reboot_required{host="beefy",instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '1x600'
+    alert_rule_test:
+      - eval_time: 22d
+        alertname: AutoRebootPendingLong
+        exp_alerts: []
