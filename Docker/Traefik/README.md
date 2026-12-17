@@ -47,7 +47,7 @@ Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%
 
 | Service | Host | Entrypoint | Login |
 |---|---|---|---|
-| LanguageTool | `lang-tool.ddns.net` | `langtool` | per-person token URL |
+| LanguageTool | home DDNS name (`DDNS/.env` `HOME_DDNS`) | `langtool` | per-person token URL |
 | WG-Chores (old v1 URL) | `wg-aemtli.ddns.net` (`dynamic/wg-chores.yml`) | `langtool` | permanent redirect to `wg-chores.holy-grail.ch` (v2) since 2026-11-15; v1 containers stopped, data kept |
 | AI chat (direct) | `ai.holy-grail.ch` (`dynamic/ai-direct.yml`) | `langtool` | Authentik forward auth (`ai-users`), then the wake gate `ai-wake` (AI-Server-Waker `:9003`; not on `/ai-status`), see below |
 | SSO login (direct) | `sso.holy-grail.ch` (`dynamic/sso-direct.yml`; LAN/VPN: `sso.yml` on `websecure`) | `langtool` | Authentik for every app; AppSec WAF, open worldwide (impossible-travel check in Authentik), see below |
@@ -55,7 +55,7 @@ Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%
 
 ai-server backends (`ai`, `ai-llama`) use TLS only: transport `ai-server-tls` in `ai-api.yml` (our CA pinned, `serverName: ai-server.lan`, client cert CN=traefik from `traefik/secrets/ai-tls/`); details and rotation: HomeLab-AI-Server README "Backend TLS". Egress `docker-user-lan-guard.sh`: Traefik → ai-server only `:3443`, `:8443`.
 
-No-IP stays for `lang-tool.ddns.net` and `wg-aemtli.ddns.net` (owner 2026-11-01: URLs can't change); needs the 30-day No-IP confirmation ("Confirmed today" on due-dates.holy-grail.ch, Telegram reminder).
+No-IP stays for the home DDNS name and `wg-aemtli.ddns.net` (owner 2026-11-01: URLs can't change); needs the 30-day No-IP confirmation ("Confirmed today" on due-dates.holy-grail.ch, Telegram reminder).
 
 ## AI without Cloudflare (2026-12-14)
 
@@ -76,7 +76,7 @@ DNS: `scripts/ai-direct-dns.sh` (backup/apply/rollback). Checks: smoke test "Dir
 
 ## SSO without Cloudflare (2026-12-14)
 
-Spec: `docs/specs/sso-direct.md`. `sso.holy-grail.ch` is DNS only (CNAME `lang-tool.ddns.net`): every login reaches Traefik `:8443` directly; the apps keep their own path (tunnel or direct). LAN/VPN: AdGuard → `websecure` (`sso.yml`), unchanged.
+Spec: `docs/specs/sso-direct.md`. `sso.holy-grail.ch` is DNS only (CNAME to the home DDNS name): every login reaches Traefik `:8443` directly; the apps keep their own path (tunnel or direct). LAN/VPN: AdGuard → `websecure` (`sso.yml`), unchanged.
 
 | Hardening | Where |
 |---|---|
@@ -94,7 +94,7 @@ Not replaced: Cloudflare's volumetric DDoS absorption. `/static/` skips AppSec (
 
 | Piece | Where |
 |---|---|
-| Apex DNS: CNAME `holy-grail.ch` → `lang-tool.ddns.net`, DNS-only (proxied, Cloudflare would replace the header with its zone HSTS: 6 months, no `preload`) | Cloudflare DNS |
+| Apex DNS: CNAME `holy-grail.ch` → home DDNS name, DNS-only (proxied, Cloudflare would replace the header with its zone HSTS: 6 months, no `preload`) | Cloudflare DNS |
 | Apex route: header `max-age=31536000; includeSubDomains; preload`, 302 → `home.holy-grail.ch`; `http://` → 301 to `https://holy-grail.ch` (`web` entrypoint) | `dynamic/apex.yml` (`langtool` + `websecure`) |
 | Check | post-update `traefik.apex-hsts-preload`; `curl -s "https://hstspreload.org/api/v2/status?domain=holy-grail.ch"` |
 
@@ -109,7 +109,7 @@ Removal (months, affects all subdomains): first replace the header in `apex.yml`
 Public apps and crown jewels have their own network, shared only with Traefik (`traefik_<app>`, defined in `docker-compose.yaml`, Traefik `.3` on each). Traefik's default route and published ports stay on `traefik_proxy` (`gw_priority`, 172.24.255.3). Pinned: Authentik trusts `10.24.15.3`, Portainer `10.24.7.7`, VPN NAT `10.24.5.5`. Full list: `../_global/docs/container-hardening.md`. `traefik_mouse` (10.24.25.0/28, gluetun_mouse `.2`, ABR `.4`, importer `.5`, books-proxy `.6`) is created by hand, not by this compose. Other apps are still on `traefik_proxy`.
 
 `langtool` exists so the external `:443` forward can point at it instead of the
-shared `websecure` entrypoint. `lang-tool.ddns.net` is a direct-ingress service
+shared `websecure` entrypoint. The home DDNS name (LanguageTool) is a direct-ingress service
 (not behind Cloudflare), so forwarding external `443 → 192.168.1.2:443` let
 anyone hit the home IP with a spoofed `Host:` and reach every `holy-grail.ch`
 service, bypassing Cloudflare and exposing the origin. On `:8443` only the
@@ -125,7 +125,7 @@ LanguageTool and WG-Chores routers are bound, so a spoofed host there returns 40
 During the transition the LanguageTool routers are bound to **both** `websecure`
 and `langtool`, so access keeps working before and after the router change.
 Once the router points `443 → :8443`, remove `websecure` from the LanguageTool
-routers (`dynamic/languagetool.yml` + the gitignored `languagetool-token.yml`)
+routers (the gitignored `dynamic/languagetool.yml` and `languagetool-token.yml`; templates in `dynamic-example/`)
 and `docker compose up -d` Traefik — that is the step that finally closes the
 `:443` bypass.
 

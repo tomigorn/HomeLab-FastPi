@@ -1,7 +1,7 @@
 http:
   routers:
     # holy-grail.ch itself: exists only for the HSTS preload list (hstspreload.org checks the apex over HTTPS).
-    # DNS-only apex CNAME -> lang-tool.ddns.net, so it arrives on the langtool entrypoint and bypasses Cloudflare's own HSTS header.
+    # DNS-only apex CNAME -> the home DDNS name, so it arrives on the langtool entrypoint and bypasses Cloudflare's own HSTS header.
     apex:
       rule: "Host(`holy-grail.ch`)"
       entryPoints: ["langtool", "websecure"]

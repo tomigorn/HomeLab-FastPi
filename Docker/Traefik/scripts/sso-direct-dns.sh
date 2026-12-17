@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Cloudflare DNS for the SSO without Cloudflare in the path (spec docs/specs/sso-direct.md): sso.holy-grail.ch as a "DNS only" CNAME to lang-tool.ddns.net (No-IP follows the home IP; router WAN 443 -> Traefik :8443).
+# Cloudflare DNS for the SSO without Cloudflare in the path (spec docs/specs/sso-direct.md): sso.holy-grail.ch as a "DNS only" CNAME to the home DDNS name (HOME_DDNS) (No-IP follows the home IP; router WAN 443 -> Traefik :8443).
 # Usage: sso-direct-dns.sh backup|apply|rollback|delete-auth|status
 #   backup      saves the current sso and auth records (run first; apply and delete-auth refuse without it)
-#   apply       sso -> CNAME lang-tool.ddns.net, proxied off, TTL 300
+#   apply       sso -> CNAME $HOME_DDNS, proxied off, TTL 300
 #   rollback    sso back to the saved record (tunnel CNAME, proxied); auth re-created from the backup if it was deleted
 #   delete-auth deletes auth.holy-grail.ch (retired with the AI's own outpost)
 # Uses Traefik's DNS token (secrets/cf_dns_api_token, Zone DNS edit); it is never printed.
 set -euo pipefail
 ZONE_NAME=holy-grail.ch
-TARGET=lang-tool.ddns.net
+TARGET=${HOME_DDNS:-$(sed -n 's/^HOME_DDNS=//p' /home/pi/Projects/Docker/DDNS/.env 2>/dev/null)}
+[[ -n $TARGET ]] || { echo "HOME_DDNS unset (Docker/DDNS/.env)" >&2; exit 1; }
 TOKEN_FILE=/home/pi/Projects/Docker/Traefik/traefik/secrets/cf_dns_api_token
 BACKUP=/home/pi/.cache/claude-work/sso-direct/dns-backup.json
 API=https://api.cloudflare.com/client/v4

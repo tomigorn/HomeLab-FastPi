@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Cloudflare DNS for the AI without Cloudflare in the path (spec docs/specs/ai-direct-https.md): ai and auth.holy-grail.ch as "DNS only" CNAMEs to lang-tool.ddns.net (No-IP follows the home IP; router WAN 443 -> Traefik :8443).
+# Cloudflare DNS for the AI without Cloudflare in the path (spec docs/specs/ai-direct-https.md): ai and auth.holy-grail.ch as "DNS only" CNAMEs to the home DDNS name (HOME_DDNS) (No-IP follows the home IP; router WAN 443 -> Traefik :8443).
 # Usage: ai-direct-dns.sh backup|apply|rollback|status
 #   backup   saves the current ai/auth records (run first; apply refuses without it)
-#   apply    ai -> CNAME lang-tool.ddns.net, proxied off; auth created the same way
+#   apply    ai -> CNAME $HOME_DDNS, proxied off; auth created the same way
 #   rollback ai back to the saved record (tunnel CNAME, proxied); auth deleted
 # Uses Traefik's DNS token (secrets/cf_dns_api_token, Zone DNS edit); it is never printed.
 set -euo pipefail
 ZONE_NAME=holy-grail.ch
-TARGET=lang-tool.ddns.net
+TARGET=${HOME_DDNS:-$(sed -n 's/^HOME_DDNS=//p' /home/pi/Projects/Docker/DDNS/.env 2>/dev/null)}
+[[ -n $TARGET ]] || { echo "HOME_DDNS unset (Docker/DDNS/.env)" >&2; exit 1; }
 TOKEN_FILE=/home/pi/Projects/Docker/Traefik/traefik/secrets/cf_dns_api_token
 BACKUP=/home/pi/.cache/claude-work/ai-direct/dns-backup.json
 API=https://api.cloudflare.com/client/v4
