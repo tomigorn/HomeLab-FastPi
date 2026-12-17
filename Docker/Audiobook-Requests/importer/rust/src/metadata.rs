@@ -115,6 +115,15 @@ pub async fn author_photos(app: &App, apply: bool) -> Result<String> {
     Ok(out.join("\n") + "\n")
 }
 
+/// After an import's Audible match: its fields recorded as ours (hand edits later are kept), then the authors' photos. Never fails the import.
+pub async fn after_import(app: &App, item_id: &str) {
+    let source = "audible match after import";
+    match remember_item(app, item_id, source).await {
+        Ok(item) => after_match_authors(app, &item).await,
+        Err(e) => log::warn!("metadata state for {item_id}: {e}"),
+    }
+}
+
 /// After an import's Audible match: a second photo source for every author of the item still without a picture.
 pub async fn after_match_authors(app: &App, item: &Value) {
     let lib = str_of(item.get("libraryId")).unwrap_or("").to_string();
