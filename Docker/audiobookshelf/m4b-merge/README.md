@@ -22,7 +22,7 @@ cat runs/failures.json                           # what is parked, and why
 ./tests/test_find_books.py                       # crash-state classification
 ./tests/test_decode_verdict.py                   # the output decode gate
 ./tests/test_failure_ledger.py                   # parking and expiry rules
-./tests/test_embedded_cover.py                   # undecodable embedded cover is dropped (needs ffmpeg)
+sudo docker run --rm --network none --read-only --tmpfs /tmp -v "$PWD:/w:ro" -w /w --entrypoint python3 m4b-auto-merge:local -B tests/test_embedded_cover.py   # undecodable embedded cover is dropped; needs ffmpeg, which fastpi lacks, so run it in the merge image
 ```
 
 Progress is visible at **http://192.168.1.2:8099/** (LAN only) while a run is
