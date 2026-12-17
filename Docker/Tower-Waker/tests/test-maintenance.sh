@@ -46,11 +46,17 @@ echo flash >> "$W/calls"
 mkdir -p "$W/flash/$TODAY"
 exit 0
 S
+cat > "$W/oscmd" <<'S'
+#!/usr/bin/env bash
+echo "os $*" >> "$W/calls"
+[[ -e $W/tower/backup.log ]] && echo "os-after-backup" >> "$W/calls"
+exit "${OS_RC:-0}"
+S
 cat > "$W/notify" <<'S'
 #!/usr/bin/env bash
 echo "$*" >> "$W/notified"
 S
-chmod +x "$W"/fakessh "$W"/fakenap "$W"/wake "$W"/update "$W"/flashcmd "$W"/notify
+chmod +x "$W"/fakessh "$W"/fakenap "$W"/wake "$W"/update "$W"/flashcmd "$W"/notify "$W"/oscmd
 
 # what a finished backup-local run leaves on tower
 cat > "$W/write_backup" <<'S'
@@ -62,7 +68,7 @@ S
 chmod +x "$W/write_backup"
 
 export W TODAY NOW0 FAKE_UP=$W/up
-export TM_SSH="$W/fakessh" TM_NAP="$W/fakenap" TM_CLOCK="$W/clock" TM_WAKE="$W/wake" TM_UPDATE="$W/update" TM_FLASH="$W/flashcmd" TM_NOTIFY="$W/notify"
+export TM_SSH="$W/fakessh" TM_NAP="$W/fakenap" TM_CLOCK="$W/clock" TM_WAKE="$W/wake" TM_UPDATE="$W/update" TM_FLASH="$W/flashcmd" TM_NOTIFY="$W/notify" TM_OS="$W/oscmd --apply"
 export TM_INHIBIT="$W/tower/no-autoshutdown" TM_BACKUP_LOG="$W/tower/backup.log" TM_BACKUP_ROOT="$W/tower/backup"
 export TM_FLASH_DEST="$W/flash" TM_UPDATE_DONE="$W/update-done-day" TM_STATE="$W/state" TM_PROM="$W/prom"
 export TM_READY="test -d $W/tower/backup || test -d $W/tower"
@@ -141,6 +147,19 @@ check "release: own inhibit removed" '[[ ! -e $W/tower/no-autoshutdown && ! -e $
 touch "$W/tower/no-autoshutdown"
 run --release
 check "release: foreign inhibit stays" '[[ -e $W/tower/no-autoshutdown ]]'
+
+# 9. Unraid OS update (may reboot) runs last, only once the backups are done
+reset asleep 'if (( t >= 300 )); then $W/write_backup; fi'
+run
+check "os: ran once, with --apply" '[[ $(grep -c "^os --apply$" "$W/calls") == 1 ]]'
+check "os: after the backups and the flash backup" 'grep -q os-after-backup "$W/calls" && [[ $(grep -n "^os" "$W/calls" | head -1 | cut -d: -f1) -gt $(grep -n "^flash" "$W/calls" | tail -1 | cut -d: -f1) ]]'
+check "os: step metric ok" 'grep -q "^tower_maintenance_step_ok{step=\"os\"} 1$" "$W/prom"'
+reset asleep 'if (( t >= 300 )); then $W/write_backup; fi'
+OS_RC=1 run
+check "os failed: exit 1, named, metric 0" '[[ $RC == 1 ]] && grep -q "os" "$W/notified" && grep -q "^tower_maintenance_step_ok{step=\"os\"} 0$" "$W/prom"'
+reset asleep ':'
+run
+check "os: never while the backup is not done (cap)" '! grep -q "^os" "$W/calls"'
 
 echo "$pass passed, $fail failed"
 [[ $fail == 0 ]]

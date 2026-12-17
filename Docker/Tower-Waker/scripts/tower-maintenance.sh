@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Weekly maintenance wake of tower (Unraid): wakes it through the Waker, holds it awake until the jobs that only run while it is up have reported done (backup-local, flash backup, updater), then lets idle-shutdown power it off. Hard cap, Telegram one line on failure only, metrics for Prometheus.
+# Weekly maintenance wake of tower (Unraid): wakes it through the Waker, holds it awake until the jobs that only run while it is up have reported done (backup-local, flash backup, updater), runs the Unraid OS patch/minor update last (reboot + verification), then lets idle-shutdown power it off. Hard cap, Telegram one line on failure only, metrics for Prometheus.
 # Spec: docs/specs/tower-weekly-maintenance.md. Timer: tower-maintenance.timer (Sat 03:20).
 set -uo pipefail
 
@@ -25,6 +25,8 @@ SSH=${TM_SSH:-ssh -o BatchMode=yes -o ConnectTimeout=5 tower-direct}
 WAKE=${TM_WAKE:-curl -fsS -m 5 -X POST -H X-Wake:1 http://192.168.1.2:9002/wake}
 UPDATE=${TM_UPDATE:-$HOME/HomeLab-Unraid-Tower/bin/tower-update.sh --apply}
 FLASH=${TM_FLASH:-$HOME/Projects/Docker/Tower-Waker/scripts/tower-flash-backup.sh}
+# Unraid OS patch/minor + reboot + full verification (HomeLab-Unraid-Tower docs/updates.md); last, only once the backups are done
+OS=${TM_OS:-$HOME/HomeLab-Unraid-Tower/bin/tower-os-update.sh --apply}
 NOTIFY=${TM_NOTIFY:-$HOME/Projects/Docker/_global/scripts/notify.sh action}
 INHIBIT=${TM_INHIBIT:-/boot/config/no-autoshutdown}
 BLOG=${TM_BACKUP_LOG:-/tmp/user.scripts/tmpScripts/backup-local/log.txt}
@@ -75,7 +77,7 @@ fi
 exec 9> "$STATE/lock"
 flock -n 9 || { log "another maintenance run is active"; exit 0; }
 
-declare -A step=([wake]=0 [backup_local]=0 [flash_backup]=0 [update]=0)
+declare -A step=([wake]=0 [backup_local]=0 [flash_backup]=0 [update]=0 [os]=0)
 update_ran=0 update_failed=0
 result=0
 log "start, cap ${CAP}s"
@@ -96,7 +98,7 @@ write_prom() { # write_prom <result 1|0>
     echo '# TYPE tower_maintenance_duration_seconds gauge'
     echo "tower_maintenance_duration_seconds $(( $(now) - START ))"
     echo '# TYPE tower_maintenance_step_ok gauge'
-    for k in wake backup_local flash_backup update; do echo "tower_maintenance_step_ok{step=\"$k\"} ${step[$k]}"; done
+    for k in wake backup_local flash_backup update os; do echo "tower_maintenance_step_ok{step=\"$k\"} ${step[$k]}"; done
   } > "$tmp"
   chmod 0644 "$tmp"; mv "$tmp" "$PROM"
 }
@@ -104,7 +106,7 @@ write_prom() { # write_prom <result 1|0>
 finish() {
   release
   local missing=() k
-  for k in wake backup_local flash_backup update; do [[ ${step[$k]} == 1 ]] || missing+=("$k"); done
+  for k in wake backup_local flash_backup update os; do [[ ${step[$k]} == 1 ]] || missing+=("$k"); done
   if (( ${#missing[@]} == 0 )); then
     write_prom 1; log "done, all jobs reported"
   else
@@ -143,6 +145,13 @@ while :; do
   if (( $(now) - START >= CAP )); then log "hard cap ${CAP}s reached"; break; fi
   nap "$POLL"
 done
+
+# 4. Unraid OS update last: it may reboot tower, so never while a backup could still be running
+if [[ ${step[backup_local]} == 1 && ${step[flash_backup]} == 1 ]]; then
+  if $OS >> "$STATE/os.log" 2>&1; then step[os]=1; else log "os update step failed (see $STATE/os.log)"; fi
+else
+  log "os update skipped: backups not done"
+fi
 
 finish
 exit $result
