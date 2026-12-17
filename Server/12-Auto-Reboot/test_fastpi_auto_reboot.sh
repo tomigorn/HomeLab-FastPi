@@ -99,6 +99,7 @@ eq "Claude session idle 45 min: reboots (idle sessions do not block)" "0|1" "$RC
 setup; skip_case "backup running" "skip:.*fastpi-backup.service active" FAKE_ACTIVE="fastpi-backup.service"
 setup; skip_case "apt-daily-upgrade running" "skip:.*apt-daily-upgrade.service active" FAKE_ACTIVE="apt-daily-upgrade.service"
 setup; skip_case "auto-update running" "skip:.*auto-update.service active" FAKE_ACTIVE="auto-update.service"
+setup; skip_case "vl-feeder pass running" "skip:.*vl-feeder-pass.service active" FAKE_ACTIVE="vl-feeder-pass.service"
 setup; skip_case "restic process" "skip:.*restic running" FAKE_PGREP="restic"
 setup; touch -d "@$((NOW - 120))" "$T/s/locks/abc"
 skip_case "fresh lock in beefy's repo (beefy backing up)" "skip:.*beefy backup writing"
