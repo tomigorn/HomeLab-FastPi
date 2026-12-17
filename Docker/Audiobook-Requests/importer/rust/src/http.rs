@@ -6,7 +6,7 @@ use crate::library::{self, book_library_ids};
 use crate::owned::{self, Wanted};
 use crate::pipeline::{self, load, parse_webhook, save, snapshot_quota};
 use crate::quota::{my_quota, quota_ok};
-use crate::ranking::{for_abr, norm_name, release_authors};
+use crate::ranking::{by_wanted_author, for_abr};
 use crate::util::{first_query, now, parse_qs, str_of, truthy, Result};
 use axum::body::{to_bytes, Body};
 use axum::extract::{ConnectInfo, Request, State};
@@ -397,8 +397,7 @@ async fn forward(app: &App, method: Method, path_and_query: &str, headers: &Head
             narrated.len()
         );
         if ranked.is_empty() {
-            let wanted: HashSet<String> = prefs.authors.iter().map(|a| norm_name(a)).collect();
-            let by_author = results.iter().any(|r| wanted.is_empty() || release_authors(str_of(r.get("title"))).iter().any(|a| wanted.contains(a)));
+            let by_author = results.iter().any(|r| by_wanted_author(str_of(r.get("title")), &prefs.authors));
             let reason = if by_author { "no release in the requested language with a seeder".to_string() } else { format!("no release by {}", prefs.authors.join(", ")) };
             log::warn!("search {query_text:?}: {reason}, no automatic grab (the request stays open for a manual pick)");
         }
