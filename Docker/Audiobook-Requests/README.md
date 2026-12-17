@@ -146,6 +146,28 @@ ABR's Audiobookshelf URL is `http://audiobook-importer:8000/abs`, which passes o
 
 Caveat: the match uses the requested Audible edition; the MAM upload can be another edition (other narrator/year).
 
+### After the match ([spec](../../docs/specs/audiobook-metadata.md))
+
+In the background after each import's match (never holds up the poll or `/owned`):
+
+| Step | Rule |
+|---|---|
+| field state | `data/metadata.json`: a fingerprint of every field (title, subtitle, authors, narrators, series, year, publisher, language, genres, tags, description, ISBN, ASIN, cover = path + size + time) as the importer left it; a later pass replaces only fields still unchanged, a hand edit is kept |
+| author photo | Audible first (as above); none → Wikidata portrait (P18), then the Wikipedia article's image, both only CC0 / public domain / CC BY / CC BY-SA (Commons licence field; NC, ND, fair use refused), then Open Library. Only a confirmed person: same name (case, accents ignored) + one of their books in our library found as their work (Wikidata P800/P50, Open Library works), or the birth year after "born" in the author's description; two confirmed Wikidata people = none. Source, licence and artist kept in `data/metadata.json` |
+| series cover | series line = publisher of most other volumes (tie: the lowest number); a volume from another publisher gets the same book's Audible edition of that line, else the available cover clearly more similar (colour layout + shape, margin 0.05) to the line's covers; written as `series-cover.jpg` beside the book (own `cover.jpg` stays), item rescan, `PATCH /api/items/<id>/cover`; a cover changed by hand is kept |
+
+Outside sources: one User-Agent (`HomelabAudiobookImporter/…`, no personal data), 1 request/s per host (Audible 3/s), 429/503 waited out (Retry-After, twice), JSON cached 30 days (Audible search 7) in `data/web-cache/`; a failed or busy source stops the lookup (a lower source is never used instead), the next pass asks again.
+
+By hand (dry run unless `--apply`, report on stdout):
+
+| Command (fastpi, `~/Projects/Docker/Audiobook-Requests`) | Does |
+|---|---|
+| `docker exec audiobook-importer /audiobook-importer --author-photos [--apply]` | every author without a picture: source, confirming fact, licence |
+| `bash scripts/metadata-catchup.sh [--apply] [report.md]` | books without ASIN: certain = same title + author, language, our narrator (if known), length ±2 % (≥ ±3 min), one recording → ABS match by ASIN, empty fields only (`overrideDetails` false); the rest listed; note in the 19:00 Telegram digest |
+| `docker exec audiobook-importer /audiobook-importer --series-covers [--apply]` | every series volume off its line, with the chosen cover |
+
+Author photos need the ABS permission **upload** for the importer's user (`POST /api/authors/<id>/image`, also `POST /api/items/<id>/cover`); without it the photo is found and logged, not applied.
+
 ## Setup (config as code)
 
 | Step | Command |
@@ -155,7 +177,7 @@ Caveat: the match uses the requested Audible edition; the MAM upload can be anot
 | ABR settings | `sudo python3 scripts/abr-setup.py` (Prowlarr via policy pass-through, flags, auto-download, webhook, ABS, OIDC) |
 | Login check | `bash scripts/verify-login.sh` (canary real login + MFA, ABR OIDC, Seerr link, search; canary disabled afterwards); `PUBLIC=1` = through the Cloudflare tunnel; `QUOTA_ASINS="6 ASINs"` also checks the limit (switch auto-download off first, delete the canary's requests after) |
 | Requests bar | `systemd/abr-bar-usage.timer`, see "Requests bar" |
-| Tests | importer: see "Rust importer"; `python3 -m unittest discover -s Docker/Audiobook-Requests/scripts`; bar, MAM chip, sizes, library, library check (`owned.js`, `njs/gate.js`), all requests, links, icons: `cd books-proxy/tests && npm ci && npm test`, live icons `bash books-proxy/tests/icons-live.sh`; sync: `bash scripts/test_sync_bar.sh` |
+| Tests | importer: see "Rust importer" (unit tests include `fields.rs`, `authors.rs`, `catchup.rs`, `covers.rs`, `web.rs`); `python3 -m unittest discover -s Docker/Audiobook-Requests/scripts`; bar, MAM chip, sizes, library, library check (`owned.js`, `njs/gate.js`), all requests, links, icons: `cd books-proxy/tests && npm ci && npm test`, live icons `bash books-proxy/tests/icons-live.sh`; sync: `bash scripts/test_sync_bar.sh` |
 
 ## Rust importer
 

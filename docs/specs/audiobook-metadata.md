@@ -1,6 +1,6 @@
 # Audiobooks: complete metadata, author photos, matching series covers
 
-Status: 🔨 building since 2026-12-17 (spec OK 2026-12-16, owner: "as recommended", all ⭐).
+Status: 🔨 built and live 2026-12-17 (spec OK 2026-12-16, all ⭐); open: ABS upload permission for photos (owner), catch-up apply after the owner saw the sample, real check on the next series download.
 
 ## Why
 The importer (`Docker/Audiobook-Requests`, README "Metadata (ABS)") already matches every new book (Audible by ASIN: details, cover, narrators, series, genres) and its authors (description + picture). Gaps measured 2026-12-16:
@@ -18,11 +18,18 @@ The importer (`Docker/Audiobook-Requests`, README "Metadata (ABS)") already matc
 | When | after every import (extends the importer's match step); one catch-up pass at night over the existing library |
 | Catch-up of the 259 | match by title + author; applied only when certain; the uncertain ones listed for the owner (report + Telegram digest), never guessed |
 
+## How it works now (README "After the match")
+- After each import's match, in the background: field fingerprints → `data/metadata.json`; series cover; author photo for authors still without one.
+- Author photo: Wikidata P18 → Wikipedia article image (Commons licence CC0 / PD / CC BY / CC BY-SA only) → Open Library. Confirmed = same name + a book of ours as their work (Wikidata P800/P50, OL works) or the birth year after "born" in the description; two confirmed Wikidata people = none. A source that fails or is busy stops the lookup (no fallback to a lower source).
+- Series cover: line = publisher of most other volumes (tie: lowest number); misfit → the same book's Audible edition of that line, else a cover clearly (margin 0.05) more similar than its own; written as `series-cover.jpg`, own cover kept; hand-changed cover kept.
+- Catch-up: certain = same title + author, language, our narrator (if known), length ±2 % (≥ ±3 min), one recording; applied as ABS match by ASIN with `overrideDetails` false (empty fields only). `scripts/metadata-catchup.sh` → report + digest note.
+
 ## Done-list
-1. Tests first: photo fallback order and the identity check, series cover choice, field merge with hand edits kept, certain/uncertain decision for the catch-up.
-2. Dry run of the catch-up: certain / uncertain counts, sample of 10 shown to the owner.
-3. Real check: a new download of a book in a series gets all fields, a cover matching its series, and its author a photo; the 7 authors above get photos where a confirmed one exists.
-4. Post-update check, CUSTOMIZATIONS, README, roadmap, wiki (only if friends notice something).
+1. ✅ Tests first: photo fallback order and the identity check, series cover choice, field merge with hand edits kept, certain/uncertain decision for the catch-up (unit tests 88, each rule checked by breaking it; black-box 90 green).
+2. 🔨 Dry run of the catch-up 2026-12-17: 77 certain, 182 uncertain of 259; sample of 10 waits for the owner's look before `--apply`.
+3. 🔨 Real check: 7 authors: confirmed Wikidata photo for all 7 (David Mitchell got one from Audible meanwhile), not applied: the importer's ABS user lacks upload (owner decision). Series download: pending, none imported since the deploy.
+4. ✅ Post-update check 34/34, CUSTOMIZATIONS, README, roadmap; wiki after photos/covers are visible.
 
 ## Decisions
 - 2026-12-16 owner, all ⭐: second photo source (Wikidata/Wikipedia, then Open Library, confirmed only); series-consistent covers; one-time catch-up of the old books (certain only, uncertain listed); all fields, hand edits kept.
+- 2026-12-17 build: catch-up never-matched books fill empty fields only (no record of hand edits for them); series cover only switches when clearly closer (margin 0.05); Open Library photos carry no licence (spec order kept); User-Agent without contact (no personal data). Owner to confirm.

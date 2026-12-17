@@ -4,7 +4,7 @@
 |---|---|
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
-| Audiobooks: complete metadata, author photos, matching series covers ([spec](specs/audiobook-metadata.md)) | 🔨 building 2026-12-17 |
+| Audiobooks: complete metadata, author photos, matching series covers ([spec](specs/audiobook-metadata.md)) | 🔨 live 2026-12-17; next: ✋ ABS upload permission for photos, catch-up apply after the sample, real check on the next series download |
 | Activity: titles for admins + headroom line (transcodes left, upload left) ([spec](specs/activity-titles-headroom.md)) | ✅ done 2026-12-15 (upload measured weekly, `Server/11-Speedtest/`) |
 | ai-server: Traefik route `ai.holy-grail.ch` for Open WebUI ([spec in HomeLab-AI-Server](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/specs/ai-stack.md)) | ✅ live 2026-12-14 (Traefik → ai-server over mutual TLS `:3443`/`:8443`, direct HTTPS without Cloudflare, see [ai-direct-https](specs/ai-direct-https.md)) |
 | Home-Assistant: ai-server plug in totals, uptime, dashboard (wall power per AI activity) | ✅ 2026-12-14 |
@@ -23,6 +23,8 @@
 - Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`
 - Impossible travel: also alert when a sign-in is blocked (someone far away typed the right password)? Today only the user sees the block. Options: ⭐ yes, add a matcher for blocked sign-ins to the same Telegram + email alert (a few lines in `Authentik/scripts/sso-geo-policy.py`); or no, the person tells the admin. [spec](specs/sso-direct.md)
 
+- Audiobook author photos: grant the importer's Audiobookshelf user the **upload** permission? Photos are found and confirmed (all 7 authors, Wikidata, free licences) but ABS refuses the upload (403); `abs.user-importer` in the post-update check pins upload=False. ⭐ yes, grant upload and change the check (only the importer holds that key; it can then also upload covers and files); or no, photos stay a report. Also: credit line (artist, licence) in the author description for CC BY photos? ⭐ keep it in `data/metadata.json` only (private library). [spec](specs/audiobook-metadata.md)
+- Audiobook catch-up: apply after the sample (`bash scripts/metadata-catchup.sh --apply`, 77 certain books, empty fields only)? ⭐ yes once the sample looks right; 📘 the ABS match keeps every non-empty field. Overwrite non-empty fields of never-matched books too? ⭐ no (no record of hand edits for them). [spec](specs/audiobook-metadata.md)
 
 ## By hand
 
