@@ -256,7 +256,7 @@ http:
     b: {rule: "Host(`x.holy-grail.ch`) && PathPrefix(`/api`)", tls: {certResolver: cloudflare}}
     c: {rule: "Host(`beefy-wol.fastpi.homelab`)", tls: {}}
     d: {rule: "Host(`plain.holy-grail.ch`)"}
-    e: {rule: "Host(`lang-tool.ddns.net`) || Host(`y.holy-grail.ch`, `z.holy-grail.ch`)", tls: {certResolver: le}}
+    e: {rule: "Host(`home.example.net`) || Host(`y.holy-grail.ch`, `z.holy-grail.ch`)", tls: {certResolver: le}}
 "#,
             )
             .unwrap();
@@ -265,7 +265,7 @@ http:
             assert_eq!(
                 routed_hosts(&docs),
                 [
-                    "lang-tool.ddns.net",
+                    "home.example.net",
                     "sso.holy-grail.ch",
                     "x.holy-grail.ch",
                     "y.holy-grail.ch",

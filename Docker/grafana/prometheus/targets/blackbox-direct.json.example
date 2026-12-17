@@ -1,0 +1,4 @@
+[
+  {"targets": ["https://HOME_DDNS/"], "labels": {"module": "http_direct_ai", "instance": "https://ai.holy-grail.ch/"}},
+  {"targets": ["https://HOME_DDNS/application/o/ai-login/.well-known/openid-configuration"], "labels": {"module": "http_direct_sso", "instance": "https://sso.holy-grail.ch/"}}
+]

@@ -105,7 +105,7 @@ modules:
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
 
-  # Direct path of ai.holy-grail.ch (no Cloudflare): target is lang-tool.ddns.net (= home IP), Host and SNI set here, so it works before and after the DNS switch. Login redirect, HSTS, CSP and no cf-ray.
+  # Direct path of ai.holy-grail.ch (no Cloudflare): target is the home DDNS name (= home IP; prometheus/targets/blackbox-direct.json), Host and SNI set here, so it works before and after the DNS switch. Login redirect, HSTS, CSP and no cf-ray.
   http_direct_ai:
     prober: http
     timeout: 15s

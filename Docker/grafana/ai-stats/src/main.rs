@@ -137,7 +137,12 @@ fn collect(tls: &Tls) -> String {
     let wport: u16 = env("WEBVPN_PORT", "9444").parse().unwrap_or(9444);
     let paused = !std::path::Path::new(&env("WEBVPN_KEY_FILE", "/home/pi/HomeLab-AI-Server/Docker/Web-VPN/secrets/wireguard_private_key")).exists();
     let status = http(tls, "GET", &host, wport, "/status", "", "");
-    let home = status.as_ref().and_then(|_| (env("HOME_IP_HOST", "lang-tool.ddns.net").as_str(), 0).to_socket_addrs().ok()?.next()).map(|a| a.ip().to_string());
+    // The home DDNS name is not in this public repo: HOME_IP_HOST, else HOME_DDNS in Docker/DDNS/.env.
+    let home_host = std::env::var("HOME_IP_HOST").ok().or_else(|| std::fs::read_to_string(env("HOME_DDNS_ENV", "/home/pi/Projects/Docker/DDNS/.env")).ok().and_then(|t| render::env_value(&t, "HOME_DDNS")));
+    if status.is_some() && home_host.is_none() {
+        eprintln!("HOME_DDNS not set (Docker/DDNS/.env or HOME_IP_HOST): ai_webvpn_exit_is_home left out");
+    }
+    let home = status.as_ref().and_then(|_| (home_host.as_deref()?, 0).to_socket_addrs().ok()?.next()).map(|a| a.ip().to_string());
     out.extend(render::webvpn_lines(status.as_deref(), home.as_deref(), paused));
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     out.push(format!("ai_stats_updated_timestamp_seconds{{scope=\"ai\"}} {now}"));
