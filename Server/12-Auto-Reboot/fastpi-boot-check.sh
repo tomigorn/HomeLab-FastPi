@@ -11,9 +11,13 @@ SETTLE_MIN=${BC_SETTLE_MIN:-120}
 SETTLE_MAX=${BC_SETTLE_MAX:-600}
 NOW=${BC_NOW:-$(date +%s)}
 
-reboot_at=$(cat "$AR_STATE/last-reboot" 2>/dev/null)
-if ! [[ $reboot_at =~ ^[0-9]+$ ]] || [ "$reboot_at" = "$(cat "$STATE/checked" 2>/dev/null)" ]; then
-  echo "boot-check: not an automatic reboot, nothing to do"; exit 0
+BOOT_ID=${BC_BOOT_ID:-$(cat /proc/sys/kernel/random/boot_id)}
+BOOT_TIME=${BC_BOOT_TIME:-$(awk '/^btime/ {print $2}' /proc/stat)}
+# last-reboot = "<epoch> <boot id>" written just before systemctl reboot: act only on a different boot that started within 30 min of it
+read -r reboot_at marker_boot < "$AR_STATE/last-reboot" 2>/dev/null
+if ! [[ ${reboot_at:-} =~ ^[0-9]+$ && -n ${marker_boot:-} && $BOOT_TIME =~ ^[0-9]+$ ]] || [ "$marker_boot" = "$BOOT_ID" ] \
+  || [ $((BOOT_TIME - reboot_at)) -lt 0 ] || [ $((BOOT_TIME - reboot_at)) -gt 1800 ] || [ "$reboot_at" = "$(cat "$STATE/checked" 2>/dev/null)" ]; then
+  echo "boot-check: not right after an automatic reboot, nothing to do"; exit 0
 fi
 
 check() { # check <kind> [arg]
