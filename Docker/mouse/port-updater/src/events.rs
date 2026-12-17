@@ -125,8 +125,8 @@ mod tests {
     #[test]
     fn line_matches_legacy_printf() {
         assert_eq!(
-            event_line("2026-11-09T02:38:44+0100", "port_update", 43688, 1, "185.159.157.74", "ProtonVPN assigned new port 43688 (was 1)"),
-            "{\"timestamp\":\"2026-11-09T02:38:44+0100\",\"event\":\"port_update\",\"port\":43688,\"old_port\":1,\"vpn_ip\":\"185.159.157.74\",\"message\":\"ProtonVPN assigned new port 43688 (was 1)\"}\n"
+            event_line("2026-11-09T02:38:44+0100", "port_update", 43688, 1, "203.0.113.74", "VPN provider assigned new port 43688 (was 1)"),
+            "{\"timestamp\":\"2026-11-09T02:38:44+0100\",\"event\":\"port_update\",\"port\":43688,\"old_port\":1,\"vpn_ip\":\"203.0.113.74\",\"message\":\"VPN provider assigned new port 43688 (was 1)\"}\n"
         );
         assert_eq!(
             event_line("t", "stack_restart", 0, 0, "", "Port remained 0 for 3 cycles — restarting stack"),

@@ -97,7 +97,7 @@ HTML = """<!DOCTYPE html>
 </head>
 <body>
   <h1><span id="status-dot"></span>Port Updater</h1>
-  <p class="subtitle">ProtonVPN &rarr; qBittorrent port forwarding monitor</p>
+  <p class="subtitle">VPN &rarr; qBittorrent port forwarding monitor</p>
 
   <div class="cards">
     <div class="card">
