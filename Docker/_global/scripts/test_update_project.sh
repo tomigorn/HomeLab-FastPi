@@ -98,7 +98,7 @@ cat > "$T/bin/sudo" <<'STUB'
 chmod 700 "$FAKE_LOCKED"; "$@"; rc=$?; chmod 000 "$FAKE_LOCKED"; exit $rc
 STUB
 chmod +x "$T/bin/sudo"
-export FAKE_LOG="$T/log" FAKE_DIR="$T" WAIT=0 ROLLBACK_WAIT=0 CHECK_TRIES=1 HOME="$T" POST_UPDATE_DIR="$T/checks" PATH="$T/bin:$PATH"
+export FAKE_LOG="$T/log" FAKE_DIR="$T" WAIT=0 ROLLBACK_WAIT=0 CHECK_TRIES=1 HOME="$T" POST_UPDATE_DIR="$T/checks" PATH="$T/bin:$PATH" CUP_REFRESH_URL=""
 # CHECK passes only on the old image: every update below fails and rolls back.
 OLDCHECK='grep -q "^sha:old " "$FAKE_DIR/ctr"'
 
@@ -349,5 +349,15 @@ for f in plain hostnet; do
   ! grep -q "^compose up\|^compose stop" "$T/log" && [[ $(ctr) == "sha:old img:1 1" ]] && ok "$f: nothing recreated" || bad "$f: nothing recreated" "$(ctr) $(grep '^compose' "$T/log")"
   [[ -e $T/backups/pre-update/pending/demo/taken ]] && ok "$f: pending snapshot kept for the next try" || bad "$f: pending snapshot kept"
 done
+
+echo "a kept update asks Cup to refresh (background, debounced); a rollback does not"
+printf '#!/bin/sh\necho "$*" >> "%s/curl.log"\n' "$T" > "$T/bin/curl"; chmod +x "$T/bin/curl"
+setup img:1; printf 'img:1 sha:old\n' > "$T/tags"; echo "img:1 sha:new" > "$T/pullmap"; rm -f "$T/curl.log"
+CHECK=true CUP_REFRESH_URL=http://cup.test/api/v3/refresh CUP_REFRESH_DELAY=0 run pull; sleep 1
+[[ $rc == 0 ]] && grep -q 'cup.test/api/v3/refresh' "$T/curl.log" 2>/dev/null && ok "kept update refreshes Cup" || bad "kept update refreshes Cup" "rc=$rc $(cat "$T/curl.log" 2>/dev/null)"
+setup img:1; printf 'img:1 sha:old\n' > "$T/tags"; echo "img:1 sha:new" > "$T/pullmap"; rm -f "$T/curl.log"
+CHECK="$OLDCHECK" CUP_REFRESH_URL=http://cup.test/api/v3/refresh CUP_REFRESH_DELAY=0 run pull; sleep 1
+[[ $rc == 1 && ! -e $T/curl.log ]] && ok "rollback does not refresh Cup" || bad "rollback does not refresh Cup" "rc=$rc $(cat "$T/curl.log" 2>/dev/null)"
+rm -f "$T/bin/curl"
 
 echo "$PASS passed, $FAIL failed"; [[ $FAIL == 0 ]]
