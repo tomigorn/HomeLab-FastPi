@@ -332,6 +332,14 @@ run snapshot; CHECK='grep -q "^sha:new " "$FAKE_DIR/ctr"' run build
 [[ $rc == 0 && $(ctr) == "sha:new img:1 "* && $out == *"image UPDATED"* ]] && ok "built and recreated on the new image" || bad "host-network build" "rc=$rc $(ctr) $out"
 grep -q "^buildx bake -f - --allow=network.host" "$T/log" && ok "built through bake with the network.host entitlement" || bad "bake with --allow=network.host" "$(cat "$T/log")"
 
+echo "CHECK demands the new version, ROLLBACK_CHECK the old one: a good rollback is verified against the old"
+setup img:1; printf 'img:1 sha:old\n' > "$T/tags"; echo "img:1 sha:new" > "$T/pullmap"
+CHECK='grep -q "^sha:new " "$FAKE_DIR/ctr" && false' ROLLBACK_CHECK=$OLDCHECK run pull
+[[ $rc == 1 && $out == *"ROLLED BACK demo"* ]] && ok "rolled back, verified with ROLLBACK_CHECK" || bad "rolled back, verified with ROLLBACK_CHECK" "rc=$rc $out"
+setup img:1; printf 'img:1 sha:old\n' > "$T/tags"; echo "img:1 sha:new" > "$T/pullmap"
+CHECK=false ROLLBACK_CHECK=false run pull
+[[ $rc == 3 && $out == *"ROLLBACK FAILED demo"* ]] && ok "a failing ROLLBACK_CHECK is still ROLLBACK FAILED" || bad "failing ROLLBACK_CHECK fails" "rc=$rc $out"
+
 echo "build fails: reported as a build failure before any recreate, no rollback"
 for f in plain hostnet; do
   setup img:1; printf 'img:1 sha:old\n' > "$T/tags"; echo "img:1 sha:new" > "$T/buildmap"; touch "$T/buildfail"; [[ $f == hostnet ]] && touch "$T/hostnet"
