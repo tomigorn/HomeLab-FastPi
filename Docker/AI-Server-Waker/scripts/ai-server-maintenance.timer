@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly ai-server maintenance wake, Saturday night
+
+[Timer]
+# 03:30: ai-server's own ai-update.timer runs at 03:45 (cold wake ~2-3 min); after tower's 03:20 slot, never 02:00-03:00
+OnCalendar=Sat *-*-* 03:30:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target

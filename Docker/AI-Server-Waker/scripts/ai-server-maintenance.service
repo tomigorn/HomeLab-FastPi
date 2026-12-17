@@ -1,0 +1,8 @@
+[Unit]
+Description=Weekly maintenance wake of ai-server: wake it for its ai-update run, wait for the result, write ai_server_maintenance.prom (HomeLab-AI-Server docs/specs/same-setup-as-fastpi.md)
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/Docker/AI-Server-Waker/scripts/ai-server-maintenance.sh
+# hard cap 2 h 30 inside the script, plus slack
+TimeoutStartSec=2h40min
