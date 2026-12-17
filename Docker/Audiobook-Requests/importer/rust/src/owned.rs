@@ -171,6 +171,19 @@ fn isbn13(s: &str) -> Option<String> {
     }
 }
 
+/// Two titles (each with its subtitle) name the same book: one's core is among the other's readings (see `title_keys`).
+pub fn same_title(a: (&str, Option<&str>), b: (&str, Option<&str>), series: &[String]) -> bool {
+    let mine = title_keys(a.0, a.1, series);
+    let theirs = title_keys(b.0, b.1, series);
+    !mine.core.is_empty() && !theirs.core.is_empty() && (theirs.alts.contains(&mine.core) || mine.alts.contains(&theirs.core))
+}
+
+/// The title as a search phrase: without edition marks and a trailing "(…)".
+pub fn search_title(title: &str) -> String {
+    let t = clean(title);
+    TRAILING_PAREN.captures(&t).map(|m| m[1].trim().to_string()).unwrap_or(t)
+}
+
 pub fn same_book(w: &Wanted, it: &Value) -> bool {
     let m = meta(it);
     if let (Some(a), Some(b)) = (w.asin.as_deref(), str_of(m.get("asin")).filter(|s| !s.is_empty())) {
@@ -185,10 +198,7 @@ pub fn same_book(w: &Wanted, it: &Value) -> bool {
     }
     let mut series = w.series.clone();
     series.extend(item_series(m));
-    let mine = title_keys(&w.title, w.subtitle.as_deref(), &series);
-    let theirs = title_keys(str_of(m.get("title")).unwrap_or(""), str_of(m.get("subtitle")), &series);
-    let titles = !mine.core.is_empty() && !theirs.core.is_empty() && (theirs.alts.contains(&mine.core) || mine.alts.contains(&theirs.core));
-    if !titles {
+    if !same_title((&w.title, w.subtitle.as_deref()), (str_of(m.get("title")).unwrap_or(""), str_of(m.get("subtitle"))), &series) {
         return false;
     }
     let wanted = author_keys(w.authors.iter().map(String::as_str));
@@ -332,6 +342,15 @@ mod tests {
         assert!(!same_book(&w, &item("1", "en", json!({"authorName": "Someone Else"}))), "same title, other author");
         assert!(!same_book(&w, &item("1", "en", json!({"title": "Catching Fire", "subtitle": "The Hunger Games, Book 2"}))));
         assert!(!same_book(&w, &item("1", "en", json!({"asin": "B000000000", "title": "Mockingjay"}))), "other ASIN and other title");
+    }
+
+    #[test]
+    fn search_titles_drop_edition_marks() {
+        assert_eq!(search_title("Cloud Atlas (20th Anniversary Edition)"), "Cloud Atlas");
+        assert_eq!(search_title("Life of Pi (Unabridged)"), "Life of Pi");
+        assert_eq!(search_title("Mistborn: The Final Empire"), "Mistborn: The Final Empire");
+        assert!(same_title(("The Magicians: A Novel", None), ("The Magicians", None), &[]));
+        assert!(!same_title(("Mistborn: The Well of Ascension", None), ("Mistborn: The Final Empire", None), &[]));
     }
 
     #[test]

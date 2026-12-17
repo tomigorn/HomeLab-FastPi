@@ -17,6 +17,7 @@ pub struct App {
     pub qbit: Qbit,
     pub abs: Abs,
     pub abr_key: String,
+    pub web: crate::web::Web,
     pub jobs_lock: Mutex<()>,
     pub quota_lock: Mutex<()>,
     pub grab_lock: Mutex<()>,
@@ -47,6 +48,7 @@ impl App {
     pub fn new(cfg: Arc<Config>, qbit_password: String, abr_key: String) -> App {
         let http = crate::clients::new_client();
         App {
+            web: crate::web::Web::new(cfg.web_cache.clone()),
             qbit: Qbit::new(cfg.clone(), qbit_password),
             abs: Abs::new(cfg.clone(), http.clone()),
             cfg,
