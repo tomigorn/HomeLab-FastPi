@@ -36,6 +36,11 @@ grep -q "telegram_bot_chat_id = '-100777'" "$T/log" && ok telegram-chat || bad t
 grep "^ARGV" "$T/log" | grep -q "AA" && bad telegram-not-in-argv "token in argv" || ok telegram-not-in-argv
 [[ $out == *12345* ]] && bad telegram-not-printed "$out" || ok telegram-not-printed
 
+: > "$T/log"
+bash "$HERE/../scripts/setup.sh" telegram-off >/dev/null 2>&1
+grep -q "UPDATE integrations SET telegram_bot_enabled = false WHERE user_id = (SELECT id FROM users WHERE username = 'jane-admin');" "$T/log" && ok telegram-off || bad telegram-off "$(cat "$T/log")"
+grep -q "telegram_bot_token" "$T/log" && bad telegram-off-keeps-token "token touched" || ok telegram-off-keeps-token
+
 bash "$HERE/../scripts/setup.sh" --help | grep -q "api-key" && ok help || bad help "no usage"
 
 echo "$fails failed"

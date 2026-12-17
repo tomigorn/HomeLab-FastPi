@@ -5,6 +5,7 @@ usage() {
 Usage: Docker/Miniflux/scripts/setup.sh <step>
   api-key    API key for scripts/subscribe.py: secrets/api_key + a row in api_keys (description "subscribe.py"), idempotent
   telegram   Telegram integration of MINIFLUX_ADMIN: the homelab bot (token file and chat id from Docker/_global/secrets/oob-alert.env)
+  telegram-off  pause it (token and chat stay; `telegram` turns it on again), e.g. while a catch-up backlog arrives
 Order on a fresh install: api-key, scripts/subscribe.py, then telegram (enable it after the first fetch, or every old entry is sent).
 EOF
 }
@@ -31,6 +32,10 @@ case ${1:-} in
     fi
     echo "UPDATE integrations SET telegram_bot_enabled = true, telegram_bot_token = $(quote "$(< "$TELEGRAM_TOKEN_FILE")"), telegram_bot_chat_id = $(quote "$TELEGRAM_CHAT_ID"), telegram_bot_disable_web_page_preview = true WHERE user_id = $user_id;" | sql
     echo "telegram on for $admin"
+    ;;
+  telegram-off)
+    echo "UPDATE integrations SET telegram_bot_enabled = false WHERE user_id = $user_id;" | sql
+    echo "telegram off for $admin"
     ;;
   -h|--help) usage; exit 0 ;;
   *) usage >&2; exit 2 ;;
