@@ -1,15 +1,16 @@
 ---
 title: "Image generation (ComfyUI)"
-ring: learning
+ring: production
 quadrant: services
 tags: [ai-server, ai]
 ---
 
-In progress, paused: describe or edit an image in the chat, made locally on the RTX 3060. Built and tested, not live for users.
-- **Candidates:** FLUX.2 klein 4B (generate and edit) · Chroma1-HD (generate) · Qwen-Image-Edit-2511 (edit)
-- **State:** models downloaded (57 GB on the models SSD) · container, queue gate and chat actions built · first bake-off interrupted by a hard reset of the machine, no pick yet
-- **Research:** FLUX.2 klein 4B about 6.7 s per 1024² image on a 3060 (public number, not yet measured here)
-- **GPU sharing:** chat answers finish, llama unloads, ComfyUI runs, llama reloads · never both at once
-- **Privacy:** no internet for the container · images live in the encrypted chat volume
+Describe a picture or upload a photo in the chat: a local model makes or changes it on the RTX 3060, owner only for now.
+- **Models:** FLUX.2 klein 4B makes pictures (25 s, 1.2 Wh each) · Qwen-Image-Edit-2511 changes photos (61 s, 4.3 Wh) · Chroma1-HD installed as an option · switched with one command
+- **Picked by:** a bake-off on the real card, same prompts and seed, owner chose from the samples
+- **GPU sharing:** chat answers finish, llama unloads, ComfyUI runs, then frees the card before llama reloads · never both at once
+- **Hard block:** minors in a sexual context and sexual or compromising pictures of real people refused in the queue before any job
+- **Privacy:** ComfyUI on an internal network without a route out · pictures live in the encrypted chat volume and go with the chat
+- **Power:** graphics card capped at 150 W
 
 **Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Open WebUI](https://stack.holy-grail.ch/services/open-webui) · [llama.cpp (server-cuda)](https://stack.holy-grail.ch/services/llama-cpp) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md)
