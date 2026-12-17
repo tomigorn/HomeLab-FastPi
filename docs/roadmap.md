@@ -13,6 +13,7 @@
 | AI chat: second factor every 7 days per device, 7-day sessions, lockout on `ai-authentication` with the point given back after an accepted code ([spec](specs/ai-mfa-sessions.md)) | ✅ live 2026-12-14, 7 days and give-back 2026-12-16 |
 | SSO without Cloudflare: `sso.holy-grail.ch` direct for every login, AppSec WAF, worldwide with an impossible-travel check and new-country alert, AI back on `sso`, `auth` host retired ([spec](specs/sso-direct.md)) | ✅ live 2026-12-14; ✋ delete the unused tunnel hostname (By hand) |
 | SSO dashboard: subgroups for Media (TV, Audiobooks, Music, General) and Utilities (Services, Documentation), Tracker → My ratings ([spec](specs/sso-dashboard-subgroups.md)) | 🔨 live 2026-12-14; next: ✋ owner look at the whole dashboard, desktop + phone (done-list 1, 3), then archive |
+| fastpi: automatic reboot only when required, Sun 04:30, boot check with Telegram summary ([spec](specs/fastpi-auto-reboot.md)) | 🔨 built 2026-12-17; next: first real run 2026-12-18 04:30 (one-off) |
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
