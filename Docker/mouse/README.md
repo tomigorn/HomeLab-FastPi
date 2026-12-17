@@ -1,6 +1,8 @@
 # mouse
 Torrent/usenet download stack (gluetun, qBittorrent, SABnzbd, MouseHole, port-updater, Rust: `port-updater/README.md`) plus the Samba file server.
 
+VPN provider, country, servers and the expected exit ASN are private: `.env` (`VPN_SERVICE_PROVIDER`, `SERVER_COUNTRIES`, `SERVER_HOSTNAMES`, `VPN_EXPECTED_ORG`), placeholders in `.env.example`.
+
 ## Samba shares
 The samba container mounts only the folders below; the qBittorrent/SABnzbd config dirs and the disk roots are not mounted. `wide links = no` on every share.
 
@@ -79,4 +81,4 @@ Prowlarr pauses an indexer that keeps failing (`IndexerStatus` disabled-till, es
 | Try the alert | `python3 scripts/mam-watch.py --fixture <json> --state <tmp file> --now <epoch>`: prints the message, sends nothing |
 | Tests | `python3 -m unittest discover -s Docker/mouse/scripts` |
 
-Why gluetun restarted on 2026-11-07 19:11: Proton's NAT-PMP answered "connection refused" (it does every few days); gluetun then removed its port rule, parsed INPUT, hit the jump to the custom chain `MOUSE-TRAEFIK` and crashed (crashes until 2026-11-09 00:51). Fixed by the plain INPUT rules in `gluetun/post-rules.txt` (2026-11-09); the eth0/eth1 swap after that restart is why the rules go by address (2026-11-07). The Traefik recreate 14 s earlier was most likely a coincidence: the same NAT-PMP error came on 11-11 and 11-15 without any Traefik change.
+Why gluetun restarted on 2026-11-07 19:11: The VPN provider's NAT-PMP answered "connection refused" (it does every few days); gluetun then removed its port rule, parsed INPUT, hit the jump to the custom chain `MOUSE-TRAEFIK` and crashed (crashes until 2026-11-09 00:51). Fixed by the plain INPUT rules in `gluetun/post-rules.txt` (2026-11-09); the eth0/eth1 swap after that restart is why the rules go by address (2026-11-07). The Traefik recreate 14 s earlier was most likely a coincidence: the same NAT-PMP error came on 11-11 and 11-15 without any Traefik change.
