@@ -22,13 +22,19 @@ http() { curl -s -m 10 -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 smoke-test
 pinned() { # pinned <host> <docker-inspect-json>  -> every network of every container has a fixed IPv4
   local u; u=$(bash "$(dirname "$0")/unpinned.sh" <<<"$2" 2>&1 | tail -1)
   if [[ -z $u ]]; then ok "$1 containers pinned" "all"; else bad "$1 containers pinned" "unpinned: $u"; fi; }
+compose_image() { # compose_image <container>  -> the image its compose files name (versions are read from there, never typed here)
+  local wd files svc f args=()
+  read -r wd files svc < <(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}} {{index .Config.Labels "com.docker.compose.project.config_files"}} {{index .Config.Labels "com.docker.compose.service"}}' "$1" 2>/dev/null)
+  for f in ${files//,/ }; do args+=(-f "$f"); done
+  [[ -n $svc ]] && docker compose --project-directory "$wd" "${args[@]}" config --format json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"][sys.argv[1]]["image"])' "$svc" 2>/dev/null; }
+tag_of() { local t=${1%%@*}; t=${t##*:}; echo "${t//./\\.}"; }   # tag of an image ref, dots escaped for a regex
 policy() { # policy <host> <policy_check.py output>  -> no un-excepted violation, no stale exception
   local s; s=$(grep '^policy:' <<<"$2"); s=${s:-no result: $(tail -1 <<<"$2")}
   [[ $s =~ ^policy:\ 0\ violations,\ [0-9]+\ excepted,\ 0\ stale ]] && ok "$1 container policy" "$s" || bad "$1 container policy" "$s (details: $3)"; }
 HOME_IP=$(curl -s -m 8 https://ifconfig.me/ip)
 
 echo "== Edge: Traefik, Cloudflare tunnel, CrowdSec"
-check "traefik version"            '^3\.8\.0$' "$(docker exec traefik traefik version 2>/dev/null | awk '/Version:/{print $2}')"
+check "traefik version"            "^$(t=$(tag_of "$(compose_image traefik)"); echo "${t#v}")\$" "$(docker exec traefik traefik version 2>/dev/null | awk '/Version:/{print $2}')"
 check "public site (home)"         '^200$' "$(http https://home.holy-grail.ch/)"
 check "scanner filter (/.env)"     '^403$' "$(http https://cloud.holy-grail.ch/.env)"
 running cloudflared crowdsec
@@ -64,7 +70,7 @@ check "clean IP passes (200)"        '^200$' "$(curl -sk -m 10 -o /dev/null -w '
 
 echo "== Authentik (SSO)"
 running authentik-server authentik-worker authentik-postgresql
-check "authentik version"          '2026\.8\.6' "$(docker inspect -f '{{.Config.Image}}' authentik-server)"
+check "authentik version"          ":$(tag_of "$(compose_image authentik-server)")\$" "$(docker inspect -f '{{.Config.Image}}' authentik-server)"
 check "authentik postgres"         '^18\.' "$(docker exec authentik-postgresql postgres --version | awk '{print $3}')"
 check "login page"                 '^200$' "$(http https://sso.holy-grail.ch/if/flow/default-authentication-flow/)"
 check "OIDC discovery (Nextcloud)" '^200$' "$(http https://sso.holy-grail.ch/application/o/nextcloud/.well-known/openid-configuration)"
@@ -120,7 +126,7 @@ check "sso AppSec WAF, worldwide"     '^0 failed$' "$(bash /home/pi/Projects/Doc
 
 echo "== Monitoring"
 running prometheus alertmanager grafana influxdb telegraf node-exporter blackbox-exporter blackbox-exporter-wan json-exporter
-check "influxdb"                   'v2\.9\.1.*pass|pass.*v2\.9\.1' "$(curl -s -m 5 http://127.0.0.1:8086/health)"
+check "influxdb"                   "^$(t=$(tag_of "$(compose_image influxdb)"); echo ".*pass.*\"v$t\"|.*\"v$t\".*pass")" "$(curl -s -m 5 http://127.0.0.1:8086/health)"
 check "telegraf write errors (5m)" '^0$' "$(docker logs --since 5m telegraf 2>&1 | grep -c 'E! ')"
 check "grafana db"                 '"ok"' "$(curl -s -m 5 http://127.0.0.1:3001/api/health | grep -o '"database": "[a-z]*"')"
 # The Grafana API needs a login (basic auth off, SSO only), so provisioned dashboards are read from Grafana's own DB.
@@ -153,7 +159,7 @@ rules_loaded() { curl -s -m 5 http://127.0.0.1:9090/api/v1/rules | python3 -c 'i
 check "antivirus rules loaded"     '^ok$' "$(rules_loaded MalwareQuarantined MalwareFound ClamavScanStale ClamavScanErrors ClamavSignaturesStale)"
 check "digest rule loaded"         '^ok$' "$(rules_loaded WeeklyUpdateDigest homelab:local_utc_offset_hours)"
 check "adguard resolves"           '^[0-9.]+$' "$(dig +short @127.0.0.1 example.com | head -1)"
-check "portainer version"          '2\.45\.4' "$(curl -sk -m 5 https://127.0.0.1:9443/api/status)"
+check "portainer version"          "\"Version\":\"$(tag_of "$(compose_image portainer)")\"" "$(curl -sk -m 5 https://127.0.0.1:9443/api/status)"
 check "audiobookshelf"             '^200$' "$(http https://audiobookshelf.holy-grail.ch/)"
 check "home assistant (LAN :8123)"  '^200$' "$(http http://192.168.1.2:8123/)"
 check "home assistant via traefik"  '^200$' "$(http -k --resolve ha.holy-grail.ch:443:192.168.1.2 https://ha.holy-grail.ch/)"
@@ -211,7 +217,7 @@ check "dt OIDC discovery"          '^200$' "$(http https://sso.holy-grail.ch/app
 
 echo "== VPN downloaders (gluetun pinned v3.41.3)"
 running gluetun_mouse qbittorrent_mouse mousehole samba port_updater sabnzbd
-check "gluetun_mouse version"      'v3\.41\.3' "$(docker inspect -f '{{.Config.Image}}' gluetun_mouse)"
+check "gluetun_mouse version"      ":$(tag_of "$(compose_image gluetun_mouse)")\$" "$(docker inspect -f '{{.Config.Image}}' gluetun_mouse)"
 q=$(docker exec qbittorrent_mouse wget -qO- -T 8 https://ifconfig.me/ip 2>/dev/null)
 if [[ -n $q && $q != "$HOME_IP" ]]; then ok "qbittorrent egress via VPN" "$q"; else bad "qbittorrent egress via VPN" "got: ${q:-none} (home $HOME_IP)"; fi
 # no egress: ipinfo.io//org would describe the host's own IP and read like a leak
@@ -229,7 +235,7 @@ check "cup api (172.24.0.1:8000)"  '"images"' "$(curl -s -m 10 http://172.24.0.1
 for p in 3002 5000 5432 5010 8000 8083 8084 8085 8087 8088 8089 8090 8978; do check "port $p not on LAN"          '^000$' "$(http http://192.168.1.2:$p/)"; done
 
 echo "== wg-easy (v15)"
-check "wg-easy version"            '15\.5\.0' "$(docker inspect -f '{{.Config.Image}}' WireGuard-VPN)"
+check "wg-easy version"            ":$(tag_of "$(compose_image WireGuard-VPN)")\$" "$(docker inspect -f '{{.Config.Image}}' WireGuard-VPN)"
 check "wireguard listening"        '51820' "$(docker exec WireGuard-VPN wg show wg0 listen-port)"
 check "wireguard peers"            '^3$' "$(docker exec WireGuard-VPN wg show wg0 peers | wc -l)"
 check "wg-easy UI (LAN https)"     '^200$' "$(curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve wg-easy.holy-grail.ch:443:192.168.1.2 'https://wg-easy.holy-grail.ch/login?auto_launch=false')"
