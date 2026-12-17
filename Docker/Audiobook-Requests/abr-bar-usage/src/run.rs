@@ -179,7 +179,7 @@ mod tests {
     fn due() -> Vec<Sub> {
         vec![
             Sub {
-                name: "ProtonVPN Plus".into(),
+                name: "VPN Plus".into(),
                 kind: "VPN".into(),
                 lifetime: false,
                 expires: Some(date(2027, 6, 15)),
@@ -261,7 +261,7 @@ mod tests {
             ["/indexer", "/history/since?date=2026-10-27T12:00:00Z"]
         );
         assert_eq!(row(&data, "MyAnonamouse")["downloads"]["used"], 1);
-        assert_eq!(data["subscriptions"][0]["name"], "ProtonVPN Plus");
+        assert_eq!(data["subscriptions"][0]["name"], "VPN Plus");
         assert_eq!(names(&data["storage"]), ["Library", "Downloads"]);
         assert_eq!(data["showUnlimited"], true);
         assert!(
@@ -308,7 +308,7 @@ mod tests {
         assert_eq!(data["ok"], false);
         assert_eq!(data["indexers"], json!([]));
         assert_eq!(data["storage"].as_array().unwrap().len(), 2);
-        assert_eq!(names(&data["subscriptions"]), ["ProtonVPN Plus", "MAM VIP"]);
+        assert_eq!(names(&data["subscriptions"]), ["VPN Plus", "MAM VIP"]);
         assert!(!data.to_string().contains("connection refused"));
     }
 

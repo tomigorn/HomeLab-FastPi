@@ -137,7 +137,7 @@ mod tests {
     #[test]
     fn test_due_dates_list_entries_for_the_books_bar() {
         let items = json!([
-            {"id": "p", "title": "ProtonVPN Plus", "kind": "subscription", "category": "VPN", "date": "2027-06-15", "lifetime": false, "show": ["seerr", "books"]},
+            {"id": "p", "title": "VPN Plus", "kind": "subscription", "category": "VPN", "date": "2027-06-15", "lifetime": false, "show": ["seerr", "books"]},
             {"id": "m", "title": "MAM VIP", "kind": "subscription", "category": "MyAnonamouse class", "date": "2027-01-27", "lifetime": false, "show": ["books"]},
             {"id": "l", "title": "Forever", "kind": "subscription", "category": "x", "date": null, "lifetime": true, "show": ["books"]},
             {"id": "e", "title": "Eweka", "kind": "subscription", "category": "Usenet provider", "date": "2028-02-19", "lifetime": false, "show": ["seerr"]},
@@ -153,7 +153,7 @@ mod tests {
             due_subscriptions(&p),
             Some(vec![
                 sub(
-                    "ProtonVPN Plus",
+                    "VPN Plus",
                     Some("VPN"),
                     false,
                     Some(date(2027, 6, 15))

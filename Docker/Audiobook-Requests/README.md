@@ -114,7 +114,7 @@ The bar Seerr has (requests.holy-grail.ch), on every ABR page and the All reques
 | MyAnonamouse `searches` / `downloads` (`∞` = no limit) | Prowlarr history, last 24 h; limits per indexer in `abr-bar/limits.toml` (none for MAM) |
 | My requests `n/5 in 7 days`, red + "next free" when used up | importer `/my-quota`: the viewer's own count from the quota ledger, nobody else's |
 | MAM unsatisfied `n/limit`, red `n at risk` | qBittorrent (read-only Web API, all torrents, MAM = tracker host `*.myanonamouse.net`): seeding time < 72 h and added within 30 days; class + limit in `abr-bar/limits.toml` `[mam]` (MAM rules.php "Unsatisfied torrents": User 50, Power User 100, VIP 150, above 200). No MAM call |
-| Next renewal / due subscription | due dates entries (`../Due-Dates`) with `show = ["books"]` (ProtonVPN Plus, MAM VIP), read from `/var/lib/due-dates/due-dates.json`; a `[[subscriptions]]` entry in `abr-bar/limits.toml` is added to them |
+| Next renewal / due subscription | due dates entries (`../Due-Dates`) with `show = ["books"]` (the VPN subscription, MAM VIP), read from `/var/lib/due-dates/due-dates.json`; a `[[subscriptions]]` entry in `abr-bar/limits.toml` is added to them |
 | Library, Downloads: used/total, % (`df` numbers) | statvfs of `/mnt/seagate-black/library/audiobooks` and the qBittorrent + SABnzbd download folders; one chip per filesystem (same disk → "Library + Downloads") |
 
 Renewal colours: yellow ≤ 30 days, orange ≤ 7, red on the end date. MAM colours: green < 70 % of the limit, yellow 70–90 %, red ≥ 90 % or any risk.
