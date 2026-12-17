@@ -46,7 +46,7 @@ tests:
           - exp_labels: {severity: info, notify: digest, host: fastpi, kernel: "6.18.70+rpt-rpi-2712", subject: "fastpi kernel 6.18.70+rpt-rpi-2712"}
             exp_annotations:
               summary: "fastpi: reboot pending for kernel 6.18.70+rpt-rpi-2712"
-              description: "fastpi: reboot attended. beefy: activated at the next power-off or by kernel-reboot.timer (04:40, nobody streaming)."
+              description: "fastpi: fastpi-auto-reboot, Sunday 04:30 when idle. beefy: activated at the next power-off or by kernel-reboot.timer (04:40, nobody streaming)."
       - eval_time: 30m
         alertname: OsServicesRestartPending
         exp_alerts:

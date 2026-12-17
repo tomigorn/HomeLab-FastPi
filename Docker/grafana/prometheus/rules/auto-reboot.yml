@@ -1,0 +1,15 @@
+# fastpi-auto-reboot (Server/12-Auto-Reboot) reboots on Sundays 04:30 only when required and idle; this notices a reboot it keeps skipping.
+# fastpi_auto_reboot_pending_since_timestamp_seconds = time of /var/run/reboot-required at the last run (0 = none); os_updates_reboot_required (daily 05:15) keeps it honest after a reboot. Tests: tests/auto-reboot_test.yml
+groups:
+  - name: auto-reboot
+    rules:
+      - alert: AutoRebootPendingLong
+        expr: >-
+          os_updates_reboot_required{host="fastpi"} == 1
+          and on() (fastpi_auto_reboot_pending_since_timestamp_seconds > 0
+            and time() - fastpi_auto_reboot_pending_since_timestamp_seconds > 21 * 86400)
+        labels:
+          severity: warning
+        annotations:
+          summary: "fastpi: a required reboot has waited {{ with query \"time() - fastpi_auto_reboot_pending_since_timestamp_seconds\" }}{{ . | first | value | humanizeDuration }}{{ end }}, the automatic reboot keeps skipping (last: {{ with query \"fastpi_auto_reboot_last_result\" }}{{ (. | first).Labels.reason }}{{ end }})"
+          description: "journalctl -u fastpi-auto-reboot names each skip reason (Server/12-Auto-Reboot/README.md). Clear the reason before Sunday 04:30, or grant a one-off window: Server/12-Auto-Reboot/install.sh --once 'YYYY-MM-DD 04:30'."
