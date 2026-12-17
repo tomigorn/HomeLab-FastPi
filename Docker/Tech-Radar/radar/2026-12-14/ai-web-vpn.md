@@ -1,5 +1,5 @@
 ---
-title: "Web-VPN (gluetun for the AI)"
+title: "Web-VPN (gluetun for the AI)"
 ring: production
 quadrant: devops
 tags: [ai-server, ai, security, network]

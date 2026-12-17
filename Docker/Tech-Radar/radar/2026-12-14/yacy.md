@@ -1,5 +1,5 @@
 ---
-title: "YaCy (private index)"
+title: "YaCy (private index)"
 ring: production
 quadrant: services
 tags: [ai-server, ai]

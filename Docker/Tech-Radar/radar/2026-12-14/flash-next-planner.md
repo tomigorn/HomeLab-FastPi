@@ -1,5 +1,5 @@
 ---
-title: "Qwen3.8-Flash-Next (precise planner)"
+title: "Qwen3.8-Flash-Next (precise planner)"
 ring: production
 quadrant: services
 tags: [ai-server, ai]

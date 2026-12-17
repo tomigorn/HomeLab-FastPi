@@ -1,5 +1,5 @@
 ---
-title: "AI stats (dcgm-exporter, Grafana)"
+title: "AI stats (dcgm-exporter, Grafana)"
 ring: production
 quadrant: devops
 tags: [ai-server, ai, monitoring]

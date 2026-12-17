@@ -1,5 +1,5 @@
 ---
-title: "Qwen4-35B-A3B (main model)"
+title: "Qwen4-35B-A3B (main model)"
 ring: production
 quadrant: services
 tags: [ai-server, ai]
