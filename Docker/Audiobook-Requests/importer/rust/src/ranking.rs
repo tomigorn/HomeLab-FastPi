@@ -102,20 +102,28 @@ fn seeders(r: &Value) -> f64 {
     r.get("seeders").and_then(Value::as_f64).unwrap_or(0.0)
 }
 
-/// First and last name only ("Johann David Wyss" == "Johann Wyss"); a one-word name stays whole.
-fn first_last(name: &str) -> String {
-    let words: Vec<String> = name.split_whitespace().map(norm_name).filter(|w| !w.is_empty()).collect();
-    match (words.first(), words.last()) {
-        (Some(f), Some(l)) if words.len() > 1 => format!("{f} {l}"),
-        _ => words.join(" "),
+fn words(name: &str) -> Vec<String> {
+    name.split(|c: char| c.is_whitespace() || c == '.').map(norm_name).filter(|w| !w.is_empty()).collect()
+}
+
+fn middle_ok(a: &str, b: &str) -> bool {
+    a == b || (a.len() == 1 && b.starts_with(a)) || (b.len() == 1 && a.starts_with(b))
+}
+
+/// Same first and last name, middle parts not in conflict ("Johann David Wyss" == "Johann Wyss", "A." == "Anne", "A." != "B."); a one-word name must match whole.
+fn same_person(x: &str, y: &str) -> bool {
+    let (a, b) = (words(x), words(y));
+    if a.len() < 2 || b.len() < 2 {
+        return norm_name(x) == norm_name(y);
     }
+    a[0] == b[0] && a[a.len() - 1] == b[b.len() - 1] && a[1..a.len() - 1].iter().zip(&b[1..b.len() - 1]).all(|(m, n)| middle_ok(m, n))
 }
 
 /// True when the release is by one of the wanted authors, or none is wanted.
 pub fn by_wanted_author(title: Option<&str>, wanted: &[String]) -> bool {
     let Some(m) = BY_AUTHOR.captures(title.unwrap_or("")) else { return wanted.iter().all(|a| norm_name(a).is_empty()) };
     let wanted: Vec<&String> = wanted.iter().filter(|a| !norm_name(a).is_empty()).collect();
-    wanted.is_empty() || m[1].split([',', ';', '&']).any(|a| wanted.iter().any(|w| norm_name(w) == norm_name(a) || first_last(w) == first_last(a)))
+    wanted.is_empty() || m[1].split([',', ';', '&']).any(|a| wanted.iter().any(|w| norm_name(w) == norm_name(a) || same_person(w, a)))
 }
 
 fn by_author(r: &Value, wanted: &[String]) -> bool {
@@ -254,6 +262,13 @@ mod tests {
         assert_eq!(policy(vec![r("B by Lincoln Child [ENG / M4B]")], &authors(&["Douglas Preston", "Lincoln Child"])).len(), 1);
         assert_eq!(policy(vec![r("B by Johann David Wyss [ENG / M4B]")], &authors(&["Johann Wyss"])).len(), 1, "middle name on one side");
         assert_eq!(policy(vec![r("B by Johann Wyss [ENG / M4B]")], &authors(&["Johann David Wyss"])).len(), 1);
+        assert_eq!(policy(vec![r("B by John R. Smith [ENG / M4B]")], &authors(&["John Ronald Smith"])).len(), 1, "initial vs full middle name");
+        assert_eq!(policy(vec![r("B by John Anne Smith [ENG / M4B]")], &authors(&["John A. Smith"])).len(), 1);
+        assert!(policy(vec![r("B by John A. Smith [ENG / M4B]")], &authors(&["John B. Smith"])).is_empty(), "different middle initial");
+        assert!(policy(vec![r("B by J. R. Smith [ENG / M4B]")], &authors(&["J. K. Smith"])).is_empty());
+        assert!(policy(vec![r("B by John Adam Smith [ENG / M4B]")], &authors(&["John Ben Smith"])).is_empty(), "different middle name");
+        assert!(policy(vec![r("B by John Rice-Smith [ENG / M4B]")], &authors(&["John Rice"])).is_empty());
+        assert!(policy(vec![r("B by Mary Wyss [ENG / M4B]")], &authors(&["Johann David Wyss"])).is_empty());
         assert!(policy(vec![r("B by David Wyss [ENG / M4B]")], &authors(&["Johann Wyss"])).is_empty());
         assert!(policy(vec![r("B by Jane Austenford [ENG / M4B]")], &authors(&["Jane Austen"])).is_empty());
         assert!(policy(vec![r("Sense & Sensibility by Joanna Trollope [ENG / M4B]")], &authors(&["Jane Austen"])).is_empty());
