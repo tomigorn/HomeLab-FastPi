@@ -6,7 +6,7 @@ if want prowlarr prowlarr-gate qbittorrent; then
 fi
 if want prowlarr prowlarr-gate; then
   check mouse.prowlarr-gate '^403$' "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://10.24.32.2:9697/)"
-  check mouse.prowlarr-pin '3\.1\.0\.5799-ls170@sha256:2806c9b76381' "$(docker inspect -f '{{.Config.Image}}' prowlarr_mouse)"
+  check mouse.prowlarr-pin '^same lscr\.io/linuxserver/prowlarr:[0-9.]+-ls[0-9]+@sha256:[0-9a-f]{64}$' "$(pinned_image prowlarr_mouse)"
   check mouse.prowlarr-lo-guard '^000 ok$' "$(docker exec qbittorrent_mouse curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:9696/ping) $(docker exec prowlarr-gate wget -q -O /dev/null http://127.0.0.1:9696/ping && echo ok)"
 fi
 if want qbittorrent; then
@@ -42,7 +42,7 @@ if want port-updater qbittorrent gluetun; then
   check mouse.port-updater-login '^401$' "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8087/)"
 fi
 if want gluetun; then
-  check mouse.gluetun-pin ':v3\.41\.3$' "$(docker inspect -f '{{.Config.Image}}' gluetun_mouse)"
+  check mouse.gluetun-pin '^same qmcgaw/gluetun:v3\.[0-9]+\.[0-9]+$' "$(pinned_image gluetun_mouse)"
   # servers are private (mouse/.env, not in the public repo): the container must run exactly the .env list
   check mouse.gluetun-server '^SERVER_HOSTNAMES=as-in-env VPN_PORT_FORWARDING=on$' "$(e=$(sed -n 's/^SERVER_HOSTNAMES=//p' "$(dirname "${BASH_SOURCE[0]}")/../../mouse/.env" 2>/dev/null); l=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' gluetun_mouse | grep -E '^(SERVER_HOSTNAMES|VPN_PORT_FORWARDING)=' | sort | xargs); [[ -n $e ]] && l=${l/"SERVER_HOSTNAMES=$e "/SERVER_HOSTNAMES=as-in-env }; echo "$l")"
   check mouse.traefik-guard '^ok blocked$' "$(docker exec audiobook-importer /audiobook-importer --probe http://10.24.25.2:8080/ >/dev/null 2>&1 && echo ok) $(docker exec audiobookrequest python3 -c "import socket;s=socket.socket();s.settimeout(3);print('open' if s.connect_ex(('10.24.25.2',5010))==0 else 'blocked')" 2>/dev/null)"
@@ -78,7 +78,7 @@ if want samba; then
   check mouse.samba-lan-only '^none Yes required$' "$(sudo -n ss -Hlntup 2>&1 | grep -E 'smbd|nmbd|wsdd2|avahi-daemon' | awk '{print $5}' | grep -E '%(br-|docker|veth)|^172\.' | xargs | sed 's/^$/none/') $(docker exec samba testparm -s -v 2>/dev/null | sed -n 's/^[[:space:]]*server smb encrypt = //p;s/^[[:space:]]*bind interfaces only = //p' | xargs)"
 fi
 if want autoheal-mouse; then
-  check mouse.autoheal-pin '^willfarrell/autoheal:latest@sha256:4c7ed9f223b0' "$(docker inspect -f '{{.Config.Image}}' autoheal-mouse)"
+  check mouse.autoheal-pin '^same willfarrell/autoheal:latest@sha256:[0-9a-f]{64}$' "$(pinned_image autoheal-mouse)"
   # the image's own unhealthy query (entrypoint functions) through socket-proxy-autoheal -> array, same count as docker ps
   check mouse.autoheal-sees '^array ([0-9]+) \1$' "$(echo "$(docker exec autoheal-mouse sh -c 'eval "$(sed "/^if \[ \"\$1\" = \"autoheal\" \]/,\$d" /docker-entrypoint)" >/dev/null; get_container_info | jq -r "type, length"' 2>&1 | xargs) $(docker ps -q --filter label=autoheal-mouse=true --filter health=unhealthy | wc -l)")"
 fi
