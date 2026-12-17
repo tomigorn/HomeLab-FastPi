@@ -274,23 +274,26 @@ pub async fn step(app: &App, job: &mut Value, now: f64) -> Result<()> {
     Ok(())
 }
 
-pub async fn match_step(app: &App, job: &mut Value, now: f64) -> Result<()> {
+/// Returns the ABS item id once the job is matched (for the metadata passes after the import).
+pub async fn match_step(app: &App, job: &mut Value, now: f64) -> Result<Option<String>> {
     // Only after M4b-Auto-Merge is through (state done), so ABS never indexes the loose parts.
     if str_of(job.get("state")) != Some("done") || truthy(job.get("matched")) || app.abs.key().is_empty() || job.get("book").is_none() {
-        return Ok(());
+        return Ok(None);
     }
     let dest = str_of(job.get("dest")).unwrap_or("").to_string();
     if !truthy(job.get("scanned")) {
         app.abs.scan(&dest).await?;
         set(job, "scanned", json!(now));
-        return Ok(());
+        return Ok(None);
     }
-    if app.abs.match_job(job).await? {
+    if let Some(item) = app.abs.match_job(job).await? {
         set(job, "matched", json!(now));
+        set(job, "item", json!(item));
+        return Ok(Some(item));
     } else if now - number(job, "scanned") > app.cfg.match_give_up_hours * 3600.0 {
         set(job, "matched", json!("gave up: item never appeared in ABS"));
     }
-    Ok(())
+    Ok(None)
 }
 
 pub fn load_ledger(path: &Path) -> Result<Map<String, Value>> {
@@ -319,7 +322,9 @@ pub fn merge_jobs(current: &mut Map<String, Value>, before: &Map<String, Value>,
     }
 }
 
-pub async fn poll_once(app: &App) {
+/// One poll; returns the ABS items matched in it.
+pub async fn poll_once(app: &App) -> Vec<String> {
+    let mut matched = vec![];
     {
         let snapshot = {
             let _guard = app.jobs_lock.lock().await;
@@ -327,7 +332,7 @@ pub async fn poll_once(app: &App) {
                 Ok(j) => j,
                 Err(e) => {
                     log::error!("jobs: {e}");
-                    return;
+                    return matched;
                 }
             }
         };
@@ -366,9 +371,13 @@ pub async fn poll_once(app: &App) {
                 match_step(app, job, now()).await
             }
             .await;
-            if let Err(e) = result {
-                // one bad job must not stop the others
-                log::error!("{}: {e}", str_of(job.get("hash")).unwrap_or("unbound"));
+            match result {
+                Ok(Some(item)) => matched.push(item),
+                Ok(None) => {}
+                Err(e) => {
+                    // one bad job must not stop the others
+                    log::error!("{}: {e}", str_of(job.get("hash")).unwrap_or("unbound"));
+                }
             }
         }
         let _guard = app.jobs_lock.lock().await;
@@ -388,11 +397,21 @@ pub async fn poll_once(app: &App) {
     if let Err(e) = snapshot_quota(app).await {
         log::error!("quota snapshot: {e}");
     }
+    matched
 }
 
 pub async fn poll(app: std::sync::Arc<App>) {
     loop {
-        poll_once(&app).await;
+        let matched = poll_once(&app).await;
+        if !matched.is_empty() {
+            // outside lookups (Wikidata waits out throttling) never hold up the poll or the HTTP answers
+            let app = app.clone();
+            tokio::spawn(async move {
+                for item in matched {
+                    crate::metadata::after_import(&app, &item).await;
+                }
+            });
+        }
         tokio::time::sleep(std::time::Duration::from_secs(app.cfg.poll_seconds)).await;
     }
 }

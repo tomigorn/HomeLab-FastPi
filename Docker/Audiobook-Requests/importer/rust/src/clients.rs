@@ -284,13 +284,13 @@ impl Abs {
         Ok(None)
     }
 
-    /// Audible match (details + cover), then every author (image + description). Returns false until ABS has the item.
-    pub async fn match_job(&self, job: &Value) -> Result<bool> {
+    /// Audible match (details + cover), then every author (image + description). Returns the item id, None until ABS has the item.
+    pub async fn match_job(&self, job: &Value) -> Result<Option<String>> {
         let dest = str_of(job.get("dest")).unwrap_or("");
         let b = job.get("book").cloned().unwrap_or_else(|| json!({}));
         let authors: Vec<String> = b.get("authors").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
         let book = Book::new(str_of(b.get("title")).unwrap_or(""), authors, None, None, "EN");
-        let Some(item_id) = self.find_item(dest, &book.title).await? else { return Ok(false) };
+        let Some(item_id) = self.find_item(dest, &book.title).await? else { return Ok(None) };
         let region = str_of(job.get("region"));
         let result = self.post(&format!("/api/items/{item_id}/match"), &match_body(&book, str_of(job.get("asin")), region)).await?;
         if let Some(w) = result.get("warning").filter(|w| truthy(Some(w))) {
@@ -307,7 +307,7 @@ impl Abs {
             }
         }
         log::info!("ABS matched {dest}");
-        Ok(true)
+        Ok(Some(item_id))
     }
 
     async fn match_author(&self, author: &Value, region: Option<&str>) -> Result<()> {
