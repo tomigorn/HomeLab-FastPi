@@ -1,6 +1,6 @@
 # Navidrome customizations (Docker/CUSTOMIZATIONS.md "Navidrome").
 if want navidrome; then
-  check navidrome.version-pin '^navidrome/navidrome:0\.65\.0$' "$(docker inspect -f '{{.Config.Image}}' navidrome 2>&1)"
+  check navidrome.version-pin '^same navidrome/navidrome:[0-9]+\.[0-9]+\.[0-9]+$' "$(pinned_image navidrome)"
   check navidrome.extauth '^172\.24\.255\.3/32 X-authentik-username$' "$(docker exec navidrome sh -c 'echo $ND_EXTAUTH_TRUSTEDSOURCES $ND_EXTAUTH_USERHEADER' 2>&1)"
   # a forged user header from an untrusted source (the container's own network address) gets no login
   check navidrome.forged-header '"status":"failed"' "$(docker exec navidrome wget -qO- -T 5 --header 'X-authentik-username: admin' 'http://navidrome:4533/rest/ping.view?v=1.16.1&c=post-update-check&f=json' 2>&1 | head -c 200)"

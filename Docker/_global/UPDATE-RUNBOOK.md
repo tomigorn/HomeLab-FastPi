@@ -139,6 +139,8 @@ backups/
 The steps above, automated for the routine cases (first used for the 2026-10-17
 CVE round, 20 projects, 1 automatic rollback):
 
+Version-pin checks use `pinned_image <container>` (post-update-check.sh): the running image must equal the one compose names, so a deliberate bump needs no check edit, a lost pin still fails.
+
 ```bash
 _global/scripts/update-project.sh <compose-dir> snapshot        # BEFORE you edit a tag/digest in compose or .env
 # edit the image ref, then:

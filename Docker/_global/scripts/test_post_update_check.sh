@@ -186,5 +186,25 @@ export FAKE_NC="<footer>tower-waker $tw_ver</footer>"
 export FAKE_NC="<footer>v0.0.1</footer>"
 [[ $(real Tower-Waker tower-waker.version) == *FAIL* ]] && ok "tower-waker: other version fails" || bad "tower-waker: other version fails" "$(real Tower-Waker tower-waker.version)"
 
+# Version pins compare the running image with the one its compose file names, so a deliberate bump passes and a lost pin fails.
+mkdir -p "$T/fake2"; cp "$T/fake/curl" "$T/fake/sudo" "$T/fake/sleep" "$T/fake2/"
+cat > "$T/fake2/docker" <<'EOF2'
+#!/bin/sh
+case "$*" in
+  "inspect -f {{index .Config.Labels"*) echo "/w /w/docker-compose.yaml $FAKE_SVC" ;;
+  "inspect -f {{.Config.Image}} "*) echo "$FAKE_RUN" ;;
+  compose*config*) printf '{"services":{"%s":{"image":"%s"}}}' "$FAKE_SVC" "$FAKE_WANT" ;;
+  *) exit 1 ;;
+esac
+EOF2
+chmod +x "$T/fake2/docker"
+pin() { PATH="$T/fake2:$PATH" POST_UPDATE_DIR="$HERE/../post-update.d" "$S" "$1" </dev/null 2>&1 | grep -E "^  (PASS|FAIL) $2 "; }
+export FAKE_SVC=traefik FAKE_RUN=traefik:v3.9.1 FAKE_WANT=traefik:v3.9.1
+[[ $(pin Traefik traefik.version-pin) == *PASS* ]] && ok "pin: bumped tag in compose and running passes" || bad "pin: bumped tag in compose and running passes" "$(pin Traefik traefik.version-pin)"
+export FAKE_RUN=traefik:v3.8.0
+[[ $(pin Traefik traefik.version-pin) == *FAIL* ]] && ok "pin: running differs from compose fails" || bad "pin: running differs from compose fails" "$(pin Traefik traefik.version-pin)"
+export FAKE_RUN=traefik:latest FAKE_WANT=traefik:latest
+[[ $(pin Traefik traefik.version-pin) == *FAIL* ]] && ok "pin: unpinned tag fails" || bad "pin: unpinned tag fails" "$(pin Traefik traefik.version-pin)"
+
 echo "$PASS passed, $FAIL failed"
 [[ $FAIL == 0 ]]

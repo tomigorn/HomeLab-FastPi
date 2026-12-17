@@ -17,6 +17,14 @@ PASS=0; FAILED=()
 check() { # check <id> <expected-regex> <actual>
   if [[ $3 =~ $2 ]]; then printf '  PASS %-34s %s\n' "$1" "${3:0:70}"; PASS=$((PASS+1))
   else printf '  FAIL %-34s got: %s\n' "$1" "${3:0:70}"; FAILED+=("$1"); fi; }
+pinned_image() { # pinned_image <container>: "same <image>" when it runs the image its compose files name, else both
+  local wd files svc run want f args=()
+  read -r wd files svc < <(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}} {{index .Config.Labels "com.docker.compose.project.config_files"}} {{index .Config.Labels "com.docker.compose.service"}}' "$1" 2>/dev/null)
+  [[ -n $svc ]] || { echo "no compose container $1"; return; }
+  for f in ${files//,/ }; do args+=(-f "$f"); done
+  run=$(docker inspect -f '{{.Config.Image}}' "$1" 2>/dev/null)
+  want=$(docker compose --project-directory "$wd" "${args[@]}" config --format json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"][sys.argv[1]]["image"])' "$svc" 2>/dev/null)
+  [[ -n $run && $run == "$want" ]] && echo "same $run" || echo "running ${run:-?} compose ${want:-?}"; }
 want() { # want <service...>: true when SERVICES is empty or names one of them
   [[ -z ${SERVICES:-} ]] && return 0
   local s w; for w in "$@"; do for s in $SERVICES; do [[ $s == "$w" ]] && return 0; done; done; return 1; }
