@@ -238,9 +238,13 @@ impl Abs {
     }
 
     pub async fn post(&self, path: &str, body: &Value) -> Result<Value> {
+        self.send(Method::POST, path, body).await
+    }
+
+    pub async fn send(&self, method: Method, path: &str, body: &Value) -> Result<Value> {
         let mut h = self.auth();
         h.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-        fetch_json(&self.client, Method::POST, &format!("{}{}", self.cfg.abs_url, path), h, Some(Bytes::from(serde_json::to_vec(body)?)), DEFAULT_TIMEOUT).await
+        fetch_json(&self.client, method, &format!("{}{}", self.cfg.abs_url, path), h, Some(Bytes::from(serde_json::to_vec(body)?)), DEFAULT_TIMEOUT).await
     }
 
     pub async fn libraries(&self) -> Result<Vec<Value>> {

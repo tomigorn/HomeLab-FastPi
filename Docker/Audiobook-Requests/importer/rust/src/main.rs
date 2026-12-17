@@ -4,6 +4,7 @@ mod authors;
 mod catchup;
 mod clients;
 mod config;
+mod covers;
 mod fields;
 mod http;
 mod library;
@@ -84,6 +85,7 @@ async fn run_command(app: &app::App, args: &[String]) -> Option<i32> {
     let report = match args.first().map(String::as_str) {
         Some("--author-photos") => metadata::author_photos(app, apply).await,
         Some("--catch-up") => metadata::catch_up(app, apply).await,
+        Some("--series-covers") => metadata::series_covers(app, apply).await,
         _ => return None,
     };
     match report {
