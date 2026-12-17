@@ -22,6 +22,7 @@ cat runs/failures.json                           # what is parked, and why
 ./tests/test_find_books.py                       # crash-state classification
 ./tests/test_decode_verdict.py                   # the output decode gate
 ./tests/test_failure_ledger.py                   # parking and expiry rules
+./tests/test_embedded_cover.py                   # undecodable embedded cover is dropped (needs ffmpeg)
 ```
 
 Progress is visible at **http://192.168.1.2:8099/** (LAN only) while a run is
@@ -34,7 +35,7 @@ half-promoted state is *never* re-merged — see "Crash safety" below.
 ## What happens to each book
 
 1. fastpi rsyncs the book's audio files and cover to `beefy:~/m4b-work/staging/`.
-2. beefy concatenates them into one `.m4b`, cover art attached, `+faststart` so
+2. beefy concatenates them into one `.m4b`, cover art attached (an embedded picture ffmpeg cannot decode is dropped: the book merges without art), `+faststart` so
    the moov atom is at the front (better for streaming). Chapters come from the
    sources' **own embedded chapter tables** where they have them, expanded onto
    the merged timeline; a source that declares none becomes one chapter titled

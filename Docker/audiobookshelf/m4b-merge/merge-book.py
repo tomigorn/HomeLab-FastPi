@@ -143,7 +143,10 @@ def embedded_cover(path, dest):
     r = run([FFMPEG, "-nostdin", "-v", "error", "-y", "-i", path,
              "-map", "0:v:0", "-frames:v", "1", "-c:v", "copy", dest])
     if r.returncode == 0 and os.path.exists(dest) and os.path.getsize(dest) > 0:
-        return dest
+        # an APIC frame can claim image/jpeg and hold no image; ffmpeg then refuses the whole merge
+        d = run([FFMPEG, "-nostdin", "-v", "error", "-i", dest, "-frames:v", "1", "-f", "null", "-"])
+        if d.returncode == 0 and not d.stderr.strip():
+            return dest
     try:
         os.remove(dest)
     except OSError:
