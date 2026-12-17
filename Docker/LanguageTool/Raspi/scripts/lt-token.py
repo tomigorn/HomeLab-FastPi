@@ -15,16 +15,30 @@ import tempfile
 import time
 
 FILE = os.environ.get("LT_TOKEN_FILE", "/home/pi/Projects/Docker/Traefik/traefik/dynamic/languagetool-token.yml")
-HOST = os.environ.get("LT_HOST", "lang-tool.ddns.net")
 BACKUP_DIR = os.environ.get("LT_BACKUP_DIR", "/home/pi/backups/languagetool-token")
 LABEL_RE = re.compile(r"^[A-Za-z0-9]+(-[A-Za-z0-9]+)+$")
 MW_HEADER = "\n  middlewares:\n"
 
 
-def router(label, token):
+def host():
+    """LT_HOST, else HOME_DDNS from Docker/DDNS/.env (the home DDNS name is not in this public repo)."""
+    if os.environ.get("LT_HOST"):
+        return os.environ["LT_HOST"]
+    path = os.environ.get("HOME_DDNS_ENV", "/home/pi/Projects/Docker/DDNS/.env")
+    try:
+        with open(path) as f:
+            for line in f:
+                if line.startswith("HOME_DDNS=") and line.split("=", 1)[1].strip():
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    raise SystemExit(f"HOME_DDNS not set: add it to {path} or set LT_HOST")
+
+
+def router(label, token, host):
     return f"""
     languagetool-token-{label}:
-      rule: "Host(`{HOST}`) && PathPrefix(`/lt-{token}`)"
+      rule: "Host(`{host}`) && PathPrefix(`/lt-{token}`)"
       entryPoints: ["langtool"]
       priority: 5
       service: languagetool
@@ -82,10 +96,11 @@ def add(label):
         raise SystemExit(f"{label} already has a link (remove it first to replace it)")
     if MW_HEADER not in text:
         raise SystemExit(f"{FILE}: no 'middlewares:' section found")
+    h = host()
     token = secrets.token_hex(32)
-    text = text.replace(MW_HEADER, router(label, token) + MW_HEADER, 1).rstrip("\n") + "\n" + middleware(label, token)
+    text = text.replace(MW_HEADER, router(label, token, h) + MW_HEADER, 1).rstrip("\n") + "\n" + middleware(label, token)
     _write(text)
-    return f"https://{HOST}/lt-{token}"
+    return f"https://{h}/lt-{token}"
 
 
 def remove(label):

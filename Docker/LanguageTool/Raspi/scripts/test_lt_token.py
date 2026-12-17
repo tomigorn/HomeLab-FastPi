@@ -10,7 +10,7 @@ from pathlib import Path
 BASE = """http:
   routers:
     languagetool-token-Anna-Laptop:
-      rule: "Host(`lang-tool.ddns.net`) && PathPrefix(`/lt-aaaa`)"
+      rule: "Host(`lt.example.net`) && PathPrefix(`/lt-aaaa`)"
       entryPoints: ["langtool"]
       priority: 5
       service: languagetool
@@ -31,6 +31,7 @@ BASE = """http:
 def load(path):
     os.environ["LT_TOKEN_FILE"] = str(path)
     os.environ["LT_BACKUP_DIR"] = str(path.parent / "backups")
+    os.environ["LT_HOST"] = "lt.example.net"
     spec = importlib.util.spec_from_file_location("lt", Path(__file__).parent / "lt-token.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -50,7 +51,7 @@ class LtToken(unittest.TestCase):
 
     def test_add_prints_url_and_adds_router_and_middleware(self):
         url = self.lt.add("Filip-LinuxLaptop")
-        m = re.fullmatch(r"https://lang-tool\.ddns\.net/lt-([0-9a-f]{64})", url)
+        m = re.fullmatch(r"https://lt\.example\.net/lt-([0-9a-f]{64})", url)
         self.assertTrue(m)
         text = self.file.read_text()
         self.assertEqual(self.lt.labels(text), ["Anna-Laptop", "Filip-LinuxLaptop"])
@@ -112,6 +113,31 @@ class LtToken(unittest.TestCase):
             self.lt.os.replace = real_replace
         self.assertEqual(sorted(p.name for p in Path(self.dir.name).iterdir()), ["backups", "languagetool-token.yml"])
         self.assertEqual(self.file.read_text(), BASE)
+
+    def test_add_without_home_ddns_refuses_and_leaves_the_file(self):
+        os.environ.pop("LT_HOST")
+        os.environ["HOME_DDNS_ENV"] = str(Path(self.dir.name) / "missing.env")
+        try:
+            with self.assertRaises(SystemExit) as e:
+                self.lt.add("Filip-LinuxLaptop")
+        finally:
+            os.environ.pop("HOME_DDNS_ENV")
+            os.environ["LT_HOST"] = "lt.example.net"
+        self.assertIn("HOME_DDNS", str(e.exception))
+        self.assertEqual(self.file.read_text(), BASE)
+
+    def test_host_comes_from_the_ddns_env_file(self):
+        os.environ.pop("LT_HOST")
+        env = Path(self.dir.name) / "ddns.env"
+        env.write_text("NOIP_HOSTNAMES=a,b\nHOME_DDNS=home.example.net\n")
+        os.environ["HOME_DDNS_ENV"] = str(env)
+        try:
+            url = self.lt.add("Filip-LinuxLaptop")
+        finally:
+            os.environ.pop("HOME_DDNS_ENV")
+            os.environ["LT_HOST"] = "lt.example.net"
+        self.assertTrue(url.startswith("https://home.example.net/lt-"))
+        self.assertIn("Host(`home.example.net`) && PathPrefix(`/lt-", self.file.read_text())
 
     def test_tokens_are_unique(self):
         a = self.lt.add("Filip-LinuxLaptop")
