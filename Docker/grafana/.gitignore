@@ -8,3 +8,6 @@ alertmanager/alertmanager.yml
 !alertmanager/alertmanager.yml.example
 alertmanager/secrets/
 .grafana-backup-*/
+
+# Prometheus file_sd targets that name the home DDNS host; template: prometheus/targets/*.json.example
+prometheus/targets/*.json

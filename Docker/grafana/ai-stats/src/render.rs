@@ -88,6 +88,11 @@ pub fn influx_last(csv: &str) -> Option<f64> {
 }
 
 /// Web-VPN status (ai-server :9401/status, incl. the YaCy index) as metrics; no answer = status_up 0. Paused = no tunnel key on fastpi (waiting for the owner's key): a known state, not an outage.
+/// Value of `key` in a dotenv text (`KEY=value` lines); None when missing or empty.
+pub fn env_value(text: &str, key: &str) -> Option<String> {
+    text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix('=')).map(str::trim).filter(|v| !v.is_empty()).map(String::from)
+}
+
 pub fn webvpn_lines(status: Option<&str>, home_ip: Option<&str>, paused: bool) -> Vec<String> {
     let m = |name: &str, v: bool| format!("ai_webvpn_{name}{{scope=\"ai\"}} {}", v as u8);
     let mut out = vec![m("paused", paused)];
@@ -181,10 +186,18 @@ mod tests {
     }
 
     #[test]
+    fn env_value_reads_a_dotenv_key() {
+        let t = "# HOME_DDNS=old\nNOIP_HOSTNAMES=a,b\nHOME_DDNS=home.example.net\n";
+        assert_eq!(env_value(t, "HOME_DDNS").as_deref(), Some("home.example.net"));
+        assert_eq!(env_value("HOME_DDNS=\n", "HOME_DDNS"), None);
+        assert_eq!(env_value("HOME_DDNS_X=a\n", "HOME_DDNS"), None);
+    }
+
+    #[test]
     fn webvpn_up_with_vpn_exit() {
         let s = r#"{"exit_ip":"79.135.104.15","searxng":true,"tunnel":true}"#;
         assert_eq!(
-            webvpn_lines(Some(s), Some("84.226.182.197"), false),
+            webvpn_lines(Some(s), Some("203.0.113.7"), false),
             vec![
                 "ai_webvpn_paused{scope=\"ai\"} 0",
                 "ai_webvpn_status_up{scope=\"ai\"} 1",
@@ -197,14 +210,14 @@ mod tests {
 
     #[test]
     fn webvpn_exit_on_home_ip_is_flagged() {
-        let s = r#"{"exit_ip":"84.226.182.197","searxng":true,"tunnel":true}"#;
-        assert!(webvpn_lines(Some(s), Some("84.226.182.197"), false).contains(&"ai_webvpn_exit_is_home{scope=\"ai\"} 1".to_string()));
+        let s = r#"{"exit_ip":"203.0.113.7","searxng":true,"tunnel":true}"#;
+        assert!(webvpn_lines(Some(s), Some("203.0.113.7"), false).contains(&"ai_webvpn_exit_is_home{scope=\"ai\"} 1".to_string()));
     }
 
     #[test]
     fn webvpn_tunnel_without_exit_ip_is_down() {
         let s = r#"{"exit_ip":"","searxng":false,"tunnel":true}"#;
-        let l = webvpn_lines(Some(s), Some("84.226.182.197"), false);
+        let l = webvpn_lines(Some(s), Some("203.0.113.7"), false);
         assert!(l.contains(&"ai_webvpn_tunnel_up{scope=\"ai\"} 0".to_string()));
         assert!(l.contains(&"ai_webvpn_searxng_up{scope=\"ai\"} 0".to_string()));
         assert!(!l.iter().any(|x| x.starts_with("ai_webvpn_exit_is_home")));
