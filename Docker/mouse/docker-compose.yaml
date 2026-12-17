@@ -210,19 +210,20 @@ services:
     devices:
       - /dev/net/tun:/dev/net/tun
     environment:
-      - VPN_SERVICE_PROVIDER=<vpn-provider>
+      # Provider, country and servers are in .env (gitignored; placeholders in .env.example).
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER:?set in .env}
       - VPN_TYPE=wireguard
-      # VPN provider WireGuard config "fastpi.mouse" (created 2026-10-24, NAT-PMP on, CH P2P). Its client public key is
-      # XPxVUo+9Ia5VpXjSPThQAM9IfZhRJk0SXTizAa5ZYiU= ; VPN provider's list shows the SERVER key ([Peer] PublicKey), not this one.
+      # The provider's WireGuard config "fastpi.mouse" (created 2026-10-24, NAT-PMP on, P2P). Its client public key is
+      # XPxVUo+9Ia5VpXjSPThQAM9IfZhRJk0SXTizAa5ZYiU= ; the provider's list shows the SERVER key ([Peer] PublicKey), not this one.
       # Check: sudo cat secrets/wireguard_private_key | wg pubkey
       - WIREGUARD_PRIVATE_KEY_SECRETFILE=/run/secrets/wireguard_private_key
-      - SERVER_COUNTRIES=Switzerland
-      # MAM's session is ASN-locked. the VPN provider's Swiss port-forwarding servers sit
-      # on two ASNs (<vpn-org> <vpn-asn> and Datacamp AS212238); landing on the
-      # other one gives "Invalid session - ASN mismatch" (2026-10-17). Only CH port-forwarding
-      # servers on VPN provider's own ASN, exits checked <vpn-asn> (2026-12-17); gluetun picks one per
-      # connection and another after a failed health check (<server> stopped answering once).
-      - SERVER_HOSTNAMES=<server>,<server>,<server>
+      - SERVER_COUNTRIES=${SERVER_COUNTRIES:?set in .env}
+      # MAM's session is ASN-locked. The provider's port-forwarding servers in that country sit
+      # on two ASNs (its own and a hosting partner's); landing on the
+      # other one gives "Invalid session - ASN mismatch" (2026-10-17). Only port-forwarding
+      # servers on the provider's own ASN, exits checked (2026-12-17); gluetun picks one per
+      # connection and another after a failed health check (one server stopped answering once).
+      - SERVER_HOSTNAMES=${SERVER_HOSTNAMES:?set in .env}
       - TZ=Europe/Zurich
       - VPN_PORT_FORWARDING=on
       - WIREGUARD_PERSISTENT_KEEPALIVE_INTERVAL=25s

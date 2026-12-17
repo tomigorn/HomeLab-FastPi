@@ -215,8 +215,10 @@ check "gluetun_mouse version"      'v3\.41\.3' "$(docker inspect -f '{{.Config.I
 q=$(docker exec qbittorrent_mouse wget -qO- -T 8 https://ifconfig.me/ip 2>/dev/null)
 if [[ -n $q && $q != "$HOME_IP" ]]; then ok "qbittorrent egress via VPN" "$q"; else bad "qbittorrent egress via VPN" "got: ${q:-none} (home $HOME_IP)"; fi
 # no egress: ipinfo.io//org would describe the host's own IP and read like a leak
-if [[ -n $q ]]; then check "qbittorrent on Proton ASN"  'AS209103' "$(curl -s -m 8 "https://ipinfo.io/$q/org")"
-else bad "qbittorrent on Proton ASN" "no VPN egress to look up"; fi
+# expected exit org (the VPN provider's ASN) is private: Docker/mouse/.env VPN_EXPECTED_ORG
+vorg=${VPN_EXPECTED_ORG:-$(sed -n 's/^VPN_EXPECTED_ORG=//p' /home/pi/Projects/Docker/mouse/.env 2>/dev/null)}
+if [[ -n $q ]]; then check "qbittorrent on VPN provider ASN"  "${vorg:-VPN_EXPECTED_ORG-unset}" "$(curl -s -m 8 "https://ipinfo.io/$q/org")"
+else bad "qbittorrent on VPN provider ASN" "no VPN egress to look up"; fi
 # SABnzbd shares gluetun_mouse since 2026-10-24 (Docker/nzb retired).
 check "sabnzbd egress via VPN"     "^${q:-none}\$" "$(docker exec sabnzbd curl -s -m 8 https://ifconfig.me/ip 2>/dev/null)"
 check "port-updater in sync"       'Port (OK|updated)' "$(docker logs --since 30m port_updater 2>&1 | grep -E 'Port (OK|updated)' | tail -1)"
