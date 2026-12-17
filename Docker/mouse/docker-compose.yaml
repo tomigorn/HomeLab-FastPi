@@ -210,19 +210,19 @@ services:
     devices:
       - /dev/net/tun:/dev/net/tun
     environment:
-      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_SERVICE_PROVIDER=<vpn-provider>
       - VPN_TYPE=wireguard
-      # Proton WireGuard config "fastpi.mouse" (created 2026-10-24, NAT-PMP on, CH P2P). Its client public key is
-      # XPxVUo+9Ia5VpXjSPThQAM9IfZhRJk0SXTizAa5ZYiU= ; Proton's list shows the SERVER key ([Peer] PublicKey), not this one.
+      # VPN provider WireGuard config "fastpi.mouse" (created 2026-10-24, NAT-PMP on, CH P2P). Its client public key is
+      # XPxVUo+9Ia5VpXjSPThQAM9IfZhRJk0SXTizAa5ZYiU= ; VPN provider's list shows the SERVER key ([Peer] PublicKey), not this one.
       # Check: sudo cat secrets/wireguard_private_key | wg pubkey
       - WIREGUARD_PRIVATE_KEY_SECRETFILE=/run/secrets/wireguard_private_key
       - SERVER_COUNTRIES=Switzerland
-      # MAM's session is ASN-locked. ProtonVPN's Swiss port-forwarding servers sit
-      # on two ASNs (Proton AG AS209103 and Datacamp AS212238); landing on the
-      # other one gives "Invalid session - ASN mismatch" (2026-10-17). node-ch-07
-      # is the only CH port-forwarding server on Proton's own ASN. If it is ever
-      # retired: drop this line and re-create the MAM session for the new ASN.
-      - SERVER_HOSTNAMES=node-ch-07.protonvpn.net
+      # MAM's session is ASN-locked. the VPN provider's Swiss port-forwarding servers sit
+      # on two ASNs (<vpn-org> <vpn-asn> and Datacamp AS212238); landing on the
+      # other one gives "Invalid session - ASN mismatch" (2026-10-17). Only CH port-forwarding
+      # servers on VPN provider's own ASN, exits checked <vpn-asn> (2026-12-17); gluetun picks one per
+      # connection and another after a failed health check (<server> stopped answering once).
+      - SERVER_HOSTNAMES=<server>,<server>,<server>
       - TZ=Europe/Zurich
       - VPN_PORT_FORWARDING=on
       - WIREGUARD_PERSISTENT_KEEPALIVE_INTERVAL=25s
@@ -239,7 +239,7 @@ services:
       # port_updater talks to it inside mouse_network (10.24.32.2:8080), not via this port.
       - "127.0.0.1:8085:8080"
       # # torrent listening port (TCP/UDP)
-      # # unfortunately we can't choose the port. ProtonVPN assigns a random port on each connection, so we need to expose the default torrent port and let the port updater container handle the dynamic forwarding.
+      # # unfortunately we can't choose the port. the VPN provider assigns a random port on each connection, so we need to expose the default torrent port and let the port updater container handle the dynamic forwarding.
       # - "43210:43210"
       # - "43210:43210/udp"
       # mousehole port - localhost only (2026-10-19): ssh -L 5010:127.0.0.1:5010 fastpi
