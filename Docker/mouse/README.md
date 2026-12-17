@@ -29,7 +29,7 @@ Host network, but smbd/nmbd, wsdd2 (Windows discovery) and avahi (`_smb._tcp`, F
 - Traefik reaches gluetun over `traefik_mouse` (internal, Traefik `10.24.25.3`, gluetun `10.24.25.2`). Routes: `Traefik/traefik/dynamic/{qbittorrent,sabnzbd,prowlarr}-audiobooks.yml`.
 - gluetun allow-list by address (`gluetun/post-rules.txt`, plain INPUT rules, no custom chain: gluetun crashes parsing a jump to one): Traefik → 8080/8081/9697, importer `.5` → 8080/9697, host `.1` → 8080 (abr-bar-usage); everything else from `traefik_mouse` dropped. Counters: `docker exec gluetun_mouse iptables -L INPUT -n -v --line-numbers`.
 - qBittorrent: auth bypass only for `10.24.25.3/32` (Options → WebUI), reverse-proxy support off.
-- `sabnzbd.ini` (edit only while stopped): `local_ranges = 10.24.32.0/24, 192.168.1.0/24, 10.24.25.3/32, 10.24.5.5/32`, `host_whitelist` += `sabnzbd-audiobooks.holy-grail.ch`, `[misc]` username/password set (SABnzbd login in front of the UI as a second layer; values only in the file).
+- `sabnzbd.ini` (edit only while stopped): `local_ranges = 10.24.32.0/24, 192.168.1.0/24, 10.24.25.3/32, 10.24.5.5/32`, `host_whitelist` += `sabnzbd-audiobooks.holy-grail.ch`, `xff_trusted_hosts = 10.24.25.3/32` (5.2.0+: X-Forwarded-For only from Traefik) with `verify_xff_header = 1`, `[misc]` username/password set (SABnzbd login in front of the UI as a second layer; values only in the file).
 
 ## Prowlarr (audiobooks)
 Indexer for AudioBookRequest (`Docker/Audiobook-Requests`), container `prowlarr_mouse` in gluetun's netns (MAM sees the VPN IP), uid 65054, listens on `127.0.0.1:9696` only, auth External (Holy Grail).
