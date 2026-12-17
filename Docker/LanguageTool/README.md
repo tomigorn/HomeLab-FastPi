@@ -23,7 +23,7 @@ Two layers:
 
 | Where | URL                                    | When used                    |
 |-------|----------------------------------------|------------------------------|
-| Pi    | `https://lang-tool.ddns.net/lt-<TOKEN>` | phone, work laptop, anywhere (personal token) |
+| Pi    | `https://<HOME_DDNS>/lt-<TOKEN>` | phone, work laptop, anywhere (personal token) |
 | Mac   | `http://localhost:8010`                | browser extension on the Mac |
 
 Read `REVIEW.md` first — it explains what changed from the original plan
@@ -37,17 +37,18 @@ back.
 ### 1. Create a link for a new person (on fastpi)
 
 One link per person and device; the label is `Person-Device` or `Person-Device-Client`.
+The host `<HOME_DDNS>` is the home DDNS name: `HOME_DDNS` in the gitignored `Docker/DDNS/.env` (or `LT_HOST`); `add` refuses without it.
 
 ```bash
 cd ~/Projects/Docker/LanguageTool/Raspi/scripts
-./lt-token.py add Filip-LinuxLaptop     # prints the link once: https://lang-tool.ddns.net/lt-<64 hex>
+./lt-token.py add Filip-LinuxLaptop     # prints the link once: https://<HOME_DDNS>/lt-<64 hex>
 ./lt-token.py list                      # labels only, never the links
 ./lt-token.py remove Filip-LinuxLaptop  # revoke
 ./lt-token.py quiet                     # access log off for routers made before 2026-10-28 (new ones get it); keeps the file 0640 group 65026 so Traefik can read it (sudo chgrp)
 ```
 
 - Traefik picks the change up by itself (no restart); a backup of the old file goes to `~/backups/languagetool-token/` (mode 600, outside the repo).
-- Test the new link: `curl -s -o /dev/null -w '%{http_code}\n' https://lang-tool.ddns.net/lt-<token>/check --data 'language=en-GB&text=This is a tset.'` → `200`.
+- Test the new link: `curl -s -o /dev/null -w '%{http_code}\n' https://<HOME_DDNS>/lt-<token>/check --data 'language=en-GB&text=This is a tset.'` → `200`.
 - Send the link privately (it is the password). Never commit it: it lives only in the gitignored `Traefik/traefik/dynamic/languagetool-token.yml`.
 - Tests: `python3 Raspi/scripts/test_lt_token.py`.
 
@@ -312,4 +313,4 @@ Everything except secrets and re-downloadables lives in the
 (`scripts/download-ngrams.sh`) and Hunspell dicts (`Vale/download-dicts.sh`)
 are re-downloadable and gitignored. The image tag is pinned, so a rebuild
 is byte-identical.
-Access tokens (one per person and device): `Traefik/traefik/dynamic/languagetool-token.yml` (gitignored). Basic-auth was retired with the move to `lang-tool.ddns.net` (2026-08-24).
+Access tokens (one per person and device): `Traefik/traefik/dynamic/languagetool-token.yml` (gitignored). Basic-auth was retired with the move to the home DDNS name (2026-08-24).
