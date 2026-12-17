@@ -1,0 +1,88 @@
+# promtool test rules tests/tower-updates_test.yml  (README "Run the rule tests")
+rule_files:
+  - ../rules/tower-updates.yml
+evaluation_interval: 1m
+tests:
+  - name: a rolled-back tower update pages (Telegram + email) for a day after the run, then stops
+    interval: 1h
+    input_series:
+      - series: 'auto_update_result{host="tower",project="cup-agent",tier="auto",ref="alpine/socat:latest",result="rolled_back",from="aaa",to="bbb",reason="forced (rollback drill)",command=""}'
+        values: '1x30'
+      - series: 'auto_update_last_run_timestamp_seconds{host="tower"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TowerUpdateFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, host: tower, project: cup-agent, ref: "alpine/socat:latest", result: rolled_back, reason: "forced (rollback drill)"}
+            exp_annotations:
+              summary: "tower cup-agent: update rolled_back"
+              description: "alpine/socat:latest (aaa → bbb): forced (rollback drill). The old version runs again (rolled_back) or nothing changed (error). Log: journalctl --user -u tower-update.service (or tower-maintenance.service) on fastpi; check: bin/tower-post-update-check.sh cup-agent (HomeLab-Unraid-Tower)."
+      - eval_time: 25h
+        alertname: TowerUpdateFailed
+        exp_alerts: []
+
+  - name: an error that is only an unreachable registry stays quiet, a failed backup pages
+    interval: 1h
+    input_series:
+      - series: 'auto_update_result{host="tower",project="cup-agent",tier="auto",ref="x:1",result="error",from="",to="",reason="registry or tower did not answer",command=""}'
+        values: '1x3'
+      - series: 'auto_update_result{host="tower",project="nextcloud",tier="auto",ref="nextcloud:stable-apache",result="error",from="a",to="b",reason="backup failed, nothing changed",command="bin/tower-nextcloud-backup.sh pre-update"}'
+        values: '1x3'
+      - series: 'auto_update_last_run_timestamp_seconds{host="tower"}'
+        values: '0x3'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TowerUpdateFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, host: tower, project: nextcloud, ref: "nextcloud:stable-apache", result: error, reason: "backup failed, nothing changed"}
+            exp_annotations:
+              summary: "tower nextcloud: update error"
+              description: "nextcloud:stable-apache (a → b): backup failed, nothing changed. The old version runs again (rolled_back) or nothing changed (error). Log: journalctl --user -u tower-update.service (or tower-maintenance.service) on fastpi; check: bin/tower-post-update-check.sh nextcloud (HomeLab-Unraid-Tower)."
+
+  - name: other hosts and updated rows never page here
+    interval: 1h
+    input_series:
+      - series: 'auto_update_result{host="fastpi",project="x",tier="auto",ref="x:1",result="rolled_back",from="a",to="b",reason="",command=""}'
+        values: '1x3'
+      - series: 'auto_update_result{host="tower",project="cup-agent",tier="auto",ref="x:1",result="updated",from="a",to="b",reason="",command=""}'
+        values: '1x3'
+      - series: 'auto_update_last_run_timestamp_seconds{host="tower"}'
+        values: '0x3'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TowerUpdateFailed
+        exp_alerts: []
+
+  - name: a failed Unraid OS update or verification pages for a day
+    interval: 1h
+    input_series:
+      - series: 'tower_os_update_result{result="verify_failed",from="7.4.1",to="7.4.2",reason="btrfs device stats not 0"}'
+        values: '1x30'
+      - series: 'tower_os_update_last_run_timestamp_seconds'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TowerOsUpdateFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, result: verify_failed, from: "7.4.1", to: "7.4.2", reason: "btrfs device stats not 0"}
+            exp_annotations:
+              summary: "tower Unraid OS update: verify_failed"
+              description: "7.4.1 → 7.4.2: btrfs device stats not 0. Log: ~/.local/state/tower-os-update/last.log on fastpi; rollback: /boot/previous (Unraid Tools, Update OS, Restore) or the boot.tar in ~/backups/tower-flash/ (tower host rules)."
+      - eval_time: 25h
+        alertname: TowerOsUpdateFailed
+        exp_alerts: []
+
+  - name: an applied, verified OS update and a check run stay quiet
+    interval: 1h
+    input_series:
+      - series: 'tower_os_update_result{result="updated",from="7.4.1",to="7.4.2",reason=""}'
+        values: '1x3'
+      - series: 'tower_os_update_result{result="major_held",from="7.4.1",to="8.0.0",reason="major: by hand"}'
+        values: '1x3'
+      - series: 'tower_os_update_last_run_timestamp_seconds'
+        values: '0x3'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TowerOsUpdateFailed
+        exp_alerts: []

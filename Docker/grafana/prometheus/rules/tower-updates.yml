@@ -1,0 +1,29 @@
+groups:
+  - name: tower-updates
+    rules:
+      # tower's updater (HomeLab-Unraid-Tower bin/tower-update.sh, weekly maintenance and the nightly timer) rolled an update back or could not apply it (failed backup, copy, load): Telegram + email (severity critical). A registry that did not answer is no failure. Only for a day after the run: the file stays until tower's next run, which may be a week later. rollback_failed is AutoUpdateRollbackFailed (auto-updates.yml).
+      - alert: TowerUpdateFailed
+        expr: |-
+          max by (host, project, ref, result, reason) (
+            auto_update_result{host="tower",result="rolled_back"} == 1
+            or auto_update_result{host="tower",result="error",reason!="registry or tower did not answer"} == 1
+          )
+            and on(host) (time() - auto_update_last_run_timestamp_seconds{host="tower"} < 86400)
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "tower {{ $labels.project }}: update {{ $labels.result }}"
+          description: '{{ $labels.ref }} ({{ with query (printf `max(auto_update_result{host="tower",ref=%q,result=%q}) by (from, to)` $labels.ref $labels.result) }}{{ (. | first).Labels.from }} → {{ (. | first).Labels.to }}{{ end }}): {{ $labels.reason }}. The old version runs again (rolled_back) or nothing changed (error). Log: journalctl --user -u tower-update.service (or tower-maintenance.service) on fastpi; check: bin/tower-post-update-check.sh {{ $labels.project }} (HomeLab-Unraid-Tower).'
+
+      # Unraid OS patch/minor update in the weekly maintenance (HomeLab-Unraid-Tower bin/tower-os-update.sh): the update, the reboot or the functional verification after it failed. Only for a day after the run.
+      - alert: TowerOsUpdateFailed
+        expr: |-
+          tower_os_update_result{result=~"error|verify_failed|rolled_back"} == 1
+            and on() (time() - tower_os_update_last_run_timestamp_seconds < 86400)
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "tower Unraid OS update: {{ $labels.result }}"
+          description: "{{ $labels.from }} → {{ $labels.to }}: {{ $labels.reason }}. Log: ~/.local/state/tower-os-update/last.log on fastpi; rollback: /boot/previous (Unraid Tools, Update OS, Restore) or the boot.tar in ~/backups/tower-flash/ (tower host rules)."

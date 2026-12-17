@@ -5,7 +5,7 @@ groups:
       - alert: TowerMaintenanceStale
         expr: time() - tower_maintenance_last_success_timestamp_seconds > 8 * 86400
         labels:
-          severity: warning
+          severity: critical
         annotations:
           summary: "tower weekly maintenance has not succeeded for {{ $value | humanizeDuration }}"
           description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
@@ -15,7 +15,19 @@ groups:
         expr: absent(tower_maintenance_last_success_timestamp_seconds)
         for: 8d
         labels:
-          severity: warning
+          severity: critical
         annotations:
           summary: "tower weekly maintenance has never reported"
           description: "No tower_maintenance.prom on fastpi: install tower-maintenance.timer (Docker/Tower-Waker/README.md, Weekly maintenance)."
+
+      # A run that ended with a step not done (wake, backups, updater, OS update with its verification): Telegram + email. The script's own notify.sh line is Telegram only. Only for a day after the run.
+      - alert: TowerMaintenanceFailed
+        expr: |-
+          tower_maintenance_last_result == 0
+            and on(instance, job) (time() - tower_maintenance_last_run_timestamp_seconds < 86400)
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "tower weekly maintenance failed: {{ range $i, $s := printf `tower_maintenance_step_ok{instance=%q,job=%q} == 0` $labels.instance $labels.job | query | sortByLabel \"step\" }}{{ if $i }} {{ end }}{{ $s.Labels.step }}{{ end }}"
+          description: "journalctl --user -u tower-maintenance.service on fastpi (logs in ~/.local/state/tower-maintenance/). tower's updates, backups or the OS update did not all report done."

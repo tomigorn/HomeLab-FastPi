@@ -19,7 +19,7 @@ tests:
       - eval_time: 8d1h
         alertname: TowerMaintenanceStale
         exp_alerts:
-          - exp_labels: {severity: warning, instance: "node-exporter:9100", job: raspberry-pi}
+          - exp_labels: {severity: critical, instance: "node-exporter:9100", job: raspberry-pi}
             exp_annotations:
               summary: "tower weekly maintenance has not succeeded for 8d 1h 0m 0s"
               description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
@@ -38,7 +38,7 @@ tests:
       - eval_time: 9d
         alertname: TowerMaintenanceStale
         exp_alerts:
-          - exp_labels: {severity: warning, instance: "node-exporter:9100", job: raspberry-pi}
+          - exp_labels: {severity: critical, instance: "node-exporter:9100", job: raspberry-pi}
             exp_annotations:
               summary: "tower weekly maintenance has not succeeded for 9d 0h 0m 0s"
               description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
@@ -52,7 +52,7 @@ tests:
       - eval_time: 8d2h
         alertname: TowerMaintenanceStale
         exp_alerts:
-          - exp_labels: {severity: warning, instance: "node-exporter:9100", job: raspberry-pi}
+          - exp_labels: {severity: critical, instance: "node-exporter:9100", job: raspberry-pi}
             exp_annotations:
               summary: "tower weekly maintenance has not succeeded for 8d 2h 0m 0s"
               description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
@@ -72,7 +72,42 @@ tests:
       - eval_time: 8d2h
         alertname: TowerMaintenanceNeverRan
         exp_alerts:
-          - exp_labels: {severity: warning}
+          - exp_labels: {severity: critical}
             exp_annotations:
               summary: "tower weekly maintenance has never reported"
               description: "No tower_maintenance.prom on fastpi: install tower-maintenance.timer (Docker/Tower-Waker/README.md, Weekly maintenance)."
+
+  - name: a failed weekly run (a step not done, e.g. OS verification) pages for a day after the run
+    interval: 1h
+    input_series:
+      - series: 'tower_maintenance_last_result{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x30'
+      - series: 'tower_maintenance_last_run_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x30'
+      - series: 'tower_maintenance_step_ok{instance="node-exporter:9100",job="raspberry-pi",step="os"}'
+        values: '0x30'
+      - series: 'tower_maintenance_step_ok{instance="node-exporter:9100",job="raspberry-pi",step="wake"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TowerMaintenanceFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, instance: "node-exporter:9100", job: raspberry-pi}
+            exp_annotations:
+              summary: "tower weekly maintenance failed: os"
+              description: "journalctl --user -u tower-maintenance.service on fastpi (logs in ~/.local/state/tower-maintenance/). tower's updates, backups or the OS update did not all report done."
+      - eval_time: 25h
+        alertname: TowerMaintenanceFailed
+        exp_alerts: []
+
+  - name: a successful run stays quiet
+    interval: 1h
+    input_series:
+      - series: 'tower_maintenance_last_result{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '1x3'
+      - series: 'tower_maintenance_last_run_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x3'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TowerMaintenanceFailed
+        exp_alerts: []
