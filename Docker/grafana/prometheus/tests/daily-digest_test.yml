@@ -149,7 +149,7 @@ tests:
         values: '_x750 583200x1800'
       - series: 'subscription_expiry_timestamp_seconds{name="Old & Gone",kind="indexer"}'
         values: '_x750 45000x1800'
-      - series: 'subscription_expiry_timestamp_seconds{name="ProtonVPN Plus",kind="VPN"}'
+      - series: 'subscription_expiry_timestamp_seconds{name="VPN Plus",kind="VPN"}'
         values: '_x750 7927200x1800'
       - series: 'ALERTS{alertstate="firing",alertname="SmartPendingSectors",severity="warning",host="fastpi",disk="seagate-red"}'
         values: '_x750 1x1800'

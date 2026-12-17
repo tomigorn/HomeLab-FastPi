@@ -50,5 +50,5 @@ groups:
         annotations:
           summary: "Web-VPN paused: waiting for its own WireGuard key"
           description: >-
-            Web search of the uncensored model is off (fail closed) until the tunnel has its own ProtonVPN WireGuard key:
+            Web search of the uncensored model is off (fail closed) until the tunnel has its own VPN WireGuard key:
             HomeLab-AI-Server Docker/Web-VPN/README.md, section Key.

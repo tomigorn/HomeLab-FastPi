@@ -195,7 +195,7 @@ mod tests {
 
     #[test]
     fn webvpn_up_with_vpn_exit() {
-        let s = r#"{"exit_ip":"79.135.104.15","searxng":true,"tunnel":true}"#;
+        let s = r#"{"exit_ip":"203.0.113.15","searxng":true,"tunnel":true}"#;
         assert_eq!(
             webvpn_lines(Some(s), Some("203.0.113.7"), false),
             vec![
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn webvpn_yacy_index_and_crawler() {
-        let s = r#"{"exit_ip":"79.135.104.15","searxng":true,"tunnel":true,"yacy":{"up":true,"docs":1234,"crawl_queue":17,"crawl_paused":false}}"#;
+        let s = r#"{"exit_ip":"203.0.113.15","searxng":true,"tunnel":true,"yacy":{"up":true,"docs":1234,"crawl_queue":17,"crawl_paused":false}}"#;
         let l = webvpn_lines(Some(s), None, false);
         for want in ["ai_webvpn_yacy_up{scope=\"ai\"} 1", "ai_webvpn_yacy_docs{scope=\"ai\"} 1234", "ai_webvpn_yacy_crawl_queue{scope=\"ai\"} 17", "ai_webvpn_yacy_crawl_paused{scope=\"ai\"} 0"] {
             assert!(l.contains(&want.to_string()), "{want} missing in {l:?}");
@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn webvpn_unknown_home_ip_gives_no_home_verdict() {
-        let s = r#"{"exit_ip":"79.135.104.15","searxng":true,"tunnel":true}"#;
+        let s = r#"{"exit_ip":"203.0.113.15","searxng":true,"tunnel":true}"#;
         assert!(!webvpn_lines(Some(s), None, false).iter().any(|x| x.starts_with("ai_webvpn_exit_is_home")));
     }
 }
