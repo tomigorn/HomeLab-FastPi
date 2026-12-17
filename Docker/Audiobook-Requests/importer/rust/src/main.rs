@@ -1,6 +1,7 @@
 //! Copies finished AudioBookRequest downloads (qBittorrent category abr) into the Audiobookshelf library, then scans it.
 mod app;
 mod authors;
+mod catchup;
 mod clients;
 mod config;
 mod fields;
@@ -82,6 +83,7 @@ async fn run_command(app: &app::App, args: &[String]) -> Option<i32> {
     let apply = args.iter().any(|a| a == "--apply");
     let report = match args.first().map(String::as_str) {
         Some("--author-photos") => metadata::author_photos(app, apply).await,
+        Some("--catch-up") => metadata::catch_up(app, apply).await,
         _ => return None,
     };
     match report {
