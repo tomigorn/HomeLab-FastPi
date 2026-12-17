@@ -4,6 +4,8 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 17 December 2026
 
+**Tracker Discover: book covers.** The **Coming soon** row under Books now shows real covers for most upcoming books, and entries that are not real books (no ISBN, old reprints) are gone. A few new books have no cover anywhere yet and keep a grey box until one appears. [Discover covers](apps/tracker.md#discover)
+
 <!-- only: ai-users -->
 **AI chat: privacy page more complete.** It now names the web search engine for copyright-removed content (Yandex, through the VPN), the login alerts and the attack protection, and gives the log timings more honestly (about a week, 10 minutes). [Privacy](ai/privacy.md)
 <!-- /only -->
