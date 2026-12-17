@@ -2,6 +2,7 @@ import copy
 import html
 import json
 import os
+import re
 
 import drawings
 
@@ -22,12 +23,24 @@ h1{font-size:1.4rem;margin:0 0 1.2rem;letter-spacing:.04em}
 dl.spec{display:none;margin:0;padding:12px 16px 16px;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.9rem}
 dl.spec dt{color:#9cc3ff}
 dl.spec dd{margin:0;overflow-wrap:break-word}
+dl.spec .s{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+dl.spec .h{white-space:nowrap}
 @media (max-width:720px){
 .art .sub{display:none}
 .art .t{font-size:38px}
 dl.spec{display:grid}
 }
 """
+
+
+def dd(v):
+    segs, out = re.split(rf"(?:{drawings.NB}· | \+ )", v), []
+    seps = re.findall(rf"{drawings.NB}· | \+ ", v)
+    for i, seg in enumerate(segs):
+        t = drawings.glue(seg.replace(drawings.NB, " "))
+        t = " ".join(f'<span class="h">{e(w)}</span>' if "-" in w else e(w) for w in t.split(" "))
+        out.append(f'<span class="s">{t}{drawings.NB + seps[i].strip() if i < len(seps) else ""}</span>')
+    return " ".join(out)
 
 
 def spec_rows(m):
@@ -54,7 +67,7 @@ def merge_parts(specs, parts):
 def card(m, uid):
     notes = " (from notes)" if m.get("source") == "notes" else ""
     meta = f'{e(m["role"])} · {e(m["os"])} · as of {e(m["collected"])}{notes}'
-    dl = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in spec_rows(m))
+    dl = "".join(f"<dt>{e(k)}</dt><dd>{dd(v)}</dd>" for k, v in spec_rows(m))
     return (f'<section class="card" id="{e(m["name"])}"><div class="head"><h2>{e(m["name"])}</h2><div class="meta">{meta}</div></div>'
             f'{drawings.draw(m, uid)}<dl class="spec">{dl}</dl></section>')
 
