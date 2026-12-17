@@ -45,6 +45,14 @@ class ContentTest(unittest.TestCase):
                 self.assertIsNone(IPV4.search(text))
                 self.assertIsNone(MAIL.search(text))
 
+    def test_title_parenthesis_does_not_wrap(self):
+        # owner 2026-12-17: a title breaks only before "(", never inside it; spaces inside the parentheses are non-breaking
+        for p in items():
+            title = parse(p)[1]["title"]
+            for inner in re.findall(r"\(([^)]*)\)", title):
+                with self.subTest(item=str(p.relative_to(ROOT))):
+                    self.assertNotIn(" ", inner, f"plain space inside parentheses of {title!r}")
+
     def test_readable_shape(self):
         # docs/specs/tech-radar-readable.md: one summary line, up to 6 labelled bullets, a Links line last where a link fits; no dates, paths or ports
         for p in items():

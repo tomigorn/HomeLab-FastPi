@@ -1,2 +1,8 @@
 /* No imprint link in the footer */
 footer a[target="_blank"] { display: none; }
+
+/* Ring columns: upstream gives each ring an equal quarter (flex-basis) plus a 30px gap, so long titles wrap in narrow columns. From 1200px every column is at least as wide as its longest title and the rest is shared; below that the upstream layout (equal columns, stacked on phones) stays */
+@media (min-width: 1200px) {
+  [class*="RingList_rings"][class*="RingList_rings"] { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: 20px; }
+  [class*="RingList_ring__"] { min-width: 0; }
+}
