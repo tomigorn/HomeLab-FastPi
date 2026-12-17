@@ -178,5 +178,26 @@ class StickyHeader(unittest.TestCase):
         self.assertGreater(header, tiles)
 
 
+class CaptionFits(unittest.TestCase):
+    """The tile caption is a fixed two-line box (2.4rem, ~22 characters per line): a wake note takes line 2."""
+    @classmethod
+    def setUpClass(cls):
+        ns = {}
+        for n in ast.parse(SOURCE).body:
+            if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("BEEFY", "TOWER", "AI_SERVER", "APPS"):
+                exec(compile(ast.Module([n], []), "dashboard-look.py", "exec"), ns)
+        cls.apps = ns["APPS"]
+
+    def test_description_with_a_wake_note_is_one_line(self):
+        for slug, (_, desc, _icon) in self.apps.items():
+            lines = desc.split("\n")
+            if len(lines) > 1:
+                self.assertLessEqual(len(lines[0]), 24, f"{slug}: {lines[0]!r}")
+
+    def test_description_is_short(self):
+        for slug, (_, desc, _icon) in self.apps.items():
+            self.assertLessEqual(len(desc.split("\n")[0]), 30, f"{slug}: {desc!r}")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
