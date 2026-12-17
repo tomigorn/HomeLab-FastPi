@@ -1,0 +1,14 @@
+[Unit]
+Description=fastpi boot check after an automatic reboot: edge checks, SSO canary login, DNS, public path, Telegram summary
+Documentation=file:///home/pi/Projects/Server/12-Auto-Reboot/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/home/pi/Projects/Server/12-Auto-Reboot/fastpi-boot-check.sh
+TimeoutStartSec=1500
+
+[Install]
+WantedBy=multi-user.target

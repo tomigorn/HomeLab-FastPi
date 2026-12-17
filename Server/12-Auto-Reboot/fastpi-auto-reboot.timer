@@ -1,0 +1,10 @@
+[Unit]
+Description=fastpi automatic reboot window: Sunday 04:30, reboots only when required and idle
+Documentation=file:///home/pi/Projects/Server/12-Auto-Reboot/README.md
+
+[Timer]
+OnCalendar=Sun *-*-* 04:30:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target
