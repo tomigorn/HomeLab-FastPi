@@ -275,7 +275,7 @@ pub async fn step(app: &App, job: &mut Value, now: f64) -> Result<()> {
 }
 
 /// Returns the ABS item id once the job is matched (for the metadata passes after the import).
-pub async fn match_step(app: &App, job: &mut Value, now: f64) -> Result<Option<String>> {
+pub async fn match_step(app: &App, job: &mut Value, now: f64) -> Result<Option<crate::metadata::Matched>> {
     // Only after M4b-Auto-Merge is through (state done), so ABS never indexes the loose parts.
     if str_of(job.get("state")) != Some("done") || truthy(job.get("matched")) || app.abs.key().is_empty() || job.get("book").is_none() {
         return Ok(None);
@@ -286,10 +286,11 @@ pub async fn match_step(app: &App, job: &mut Value, now: f64) -> Result<Option<S
         set(job, "scanned", json!(now));
         return Ok(None);
     }
-    if let Some(item) = app.abs.match_job(job).await? {
+    let narrator_ok = crate::metadata::release_narrator(&app.cfg, str_of(job.get("hash")).unwrap_or(""));
+    if let Some(m) = crate::metadata::match_item(app, job, narrator_ok).await? {
         set(job, "matched", json!(now));
-        set(job, "item", json!(item));
-        return Ok(Some(item));
+        set(job, "item", json!(m.item));
+        return Ok(Some(m));
     } else if now - number(job, "scanned") > app.cfg.match_give_up_hours * 3600.0 {
         set(job, "matched", json!("gave up: item never appeared in ABS"));
     }
@@ -323,7 +324,7 @@ pub fn merge_jobs(current: &mut Map<String, Value>, before: &Map<String, Value>,
 }
 
 /// One poll; returns the ABS items matched in it.
-pub async fn poll_once(app: &App) -> Vec<String> {
+pub async fn poll_once(app: &App) -> Vec<crate::metadata::Matched> {
     let mut matched = vec![];
     {
         let snapshot = {
@@ -407,8 +408,8 @@ pub async fn poll(app: std::sync::Arc<App>) {
             // outside lookups (Wikidata waits out throttling) never hold up the poll or the HTTP answers
             let app = app.clone();
             tokio::spawn(async move {
-                for item in matched {
-                    crate::metadata::after_import(&app, &item).await;
+                for m in matched {
+                    crate::metadata::after_import(&app, &m).await;
                 }
             });
         }
