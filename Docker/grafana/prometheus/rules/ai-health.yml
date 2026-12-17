@@ -89,3 +89,16 @@ groups:
           description: >-
             rasdaemon logged an uncorrected memory error or a machine-check exception on ai-server (the box can reset under load). Stop GPU and RAM stress.
             <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -30'</code>.
+
+      - alert: AiChatBackupOld
+        expr: |-
+          (time() - max(ai_health_chat_backup_last_success_timestamp_seconds) > 129600)
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI chat backup older than 36 h"
+          description: >-
+            The nightly encrypted copy of Open WebUI's chat data (04:30 UTC) has not succeeded for over 36 h (a value of 0 = never). Usual causes: /srv/bulk locked (Tang), the new copy failed its check.
+            <code>ssh ai-server-direct 'systemctl status ai-webui-backup.service ai-webui-backup.timer; findmnt /srv/bulk'</code> (output of the unit only, never the data).

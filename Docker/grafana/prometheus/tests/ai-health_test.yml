@@ -136,3 +136,30 @@ tests:
             exp_annotations:
               summary: "ai-server health file stale"
               description: "ai-server answers but ai-health has not written /run/ai-health.prom for over 15 min: Open WebUI, mount and ECC alerts are blind. <code>ssh ai-server-direct 'systemctl status ai-health.timer ai-health.service'</code>"
+
+  - name: chat backup alert
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x3000'
+      - series: 'ai_health_chat_backup_last_success_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+0x3000'
+    alert_rule_test:
+      - {eval_time: 35h, alertname: AiChatBackupOld, exp_alerts: []}
+      - eval_time: 37h
+        alertname: AiChatBackupOld
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "AI chat backup older than 36 h"
+              description: "The nightly encrypted copy of Open WebUI's chat data (04:30 UTC) has not succeeded for over 36 h (a value of 0 = never). Usual causes: /srv/bulk locked (Tang), the new copy failed its check. <code>ssh ai-server-direct 'systemctl status ai-webui-backup.service ai-webui-backup.timer; findmnt /srv/bulk'</code> (output of the unit only, never the data)."
+
+  - name: chat backup fresh
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x3000'
+      - series: 'ai_health_chat_backup_last_success_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x3000'
+    alert_rule_test:
+      - {eval_time: 40h, alertname: AiChatBackupOld, exp_alerts: []}

@@ -36,7 +36,7 @@ Chats with the uncensored model are **deleted permanently 7 days after their las
 
 - The encryption protects a stolen or thrown-away disk. While the AI machine runs, whoever has full control of it (the owner) could still read the stored data.
 - File names of deleted uploads can stay in the file system's journal on the encrypted disk until it is overwritten in turn; the content is gone.
-- There are no backups of the chats.
+- One encrypted backup copy, replaced nightly; a deleted chat is gone from it within a day.
 - A link you paste into a chat (any model) is checked once from our home address, then loaded through the VPN. Without a working VPN, the page is not loaded.
 
 ## For private things
