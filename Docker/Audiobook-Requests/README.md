@@ -149,25 +149,25 @@ Caveat: the match uses the requested Audible edition; the MAM upload can be anot
 
 ### After the match ([spec](../../docs/specs/audiobook-metadata.md))
 
-In the background after each import's match (never holds up the poll or `/owned`):
-
 | Step | Rule |
 |---|---|
-| field state | `data/metadata.json`: a fingerprint of every field (title, subtitle, authors, narrators, series, year, publisher, language, genres, tags, description, ISBN, ASIN, cover = path + size + time) as the importer left it; a later pass replaces only fields still unchanged, a hand edit is kept |
-| author photo | Audible first (as above); none → Wikidata portrait (P18), then the Wikipedia article's image, both only CC0 / public domain / CC BY / CC BY-SA (Commons licence field; NC, ND, fair use refused), then Open Library. Only a confirmed person: same name (case, accents ignored) + one of their books in our library found as their work (Wikidata P800/P50, Open Library works), or the birth year after "born" in the author's description; two confirmed Wikidata people = none. Source, licence and artist kept in `data/metadata.json` |
-| series cover | series line = publisher of most other volumes (tie: the lowest number); a volume from another publisher gets the same book's Audible edition of that line, else the available cover clearly more similar (colour layout + shape, margin 0.05) to the line's covers; written as `series-cover.jpg` beside the book (own `cover.jpg` stays), item rescan, `PATCH /api/items/<id>/cover`; a cover changed by hand is kept |
+| first match | ABS's Audible match with overrides (above), then every field's fingerprint → `data/metadata.json` (title, subtitle, authors, narrators, series, year, publisher, language, genres, tags, description, ISBN, ASIN, cover = path + size + time; file lock, an unreadable file stops the pass instead of starting empty) |
+| release narrator | at search time the pass-through knows which releases are the requested narrator's (narrator search); the grabbed one is kept per info hash in `data/narrators.json`. Another narrator's release: match without the edition's cover (`overrideCover` false), the file's narrator put back afterwards |
+| later match | an item with a fingerprint is never matched with overrides again: `PATCH /api/items/<id>/media` with only fields still as we left them or empty; a field changed by hand is kept, never the cover, never the narrator of another narrator's release; only the written fields are re-fingerprinted |
+| author photo | Audible first (above); none → Wikidata portrait (P18), then the Wikipedia article's image, both only CC0 / public domain / CC BY / CC BY-SA (Commons licence field; NC, ND, fair use refused). Only a confirmed person: the author's name is a Wikidata **label** of that person (an alias = pen name does not count) + one of our books as their work (P800/P50) or the birth year after "born" in the description; two confirmed people = none. Open Library photos state no licence: listed, not used. Source, licence and artist in `data/metadata.json` |
+| series cover | line = publisher most volumes come from, this one included (tie: the lowest number); a volume from another publisher gets the same book's Audible edition of that line (same format, abridged or not; our narrator's edition first; images only from `m.media-amazon.com`), else a cover clearly more similar (colour layout + shape, margin 0.05) than its own; only when its cover is the one we recorded (not changed by hand, not an old unrecorded book); written as `series-cover.jpg` (temp file + rename, own `cover.jpg` stays), item rescan, `PATCH /api/items/<id>/cover`; a run that stopped half way is repeated |
 
-Outside sources: one User-Agent (`HomelabAudiobookImporter/…`, no personal data), 1 request/s per host (Audible 3/s), 429/503 waited out (Retry-After, twice), JSON cached 30 days (Audible search 7) in `data/web-cache/`; a failed or busy source stops the lookup (a lower source is never used instead), the next pass asks again.
+All of it runs in the background after each import (never holds up the poll or `/owned`). Outside sources: one User-Agent (`HomelabAudiobookImporter/…`, no personal data), 1 request/s per host (Audible 3/s), 429/503 waited out (Retry-After, twice), JSON cached 30 days (Audible search 7) in `data/web-cache/`; a failed or busy source stops the lookup (a lower source is never used instead), the next pass asks again.
 
-By hand (dry run unless `--apply`, report on stdout):
+By hand (dry run unless `--apply`; the dry run checks what `--apply` would refuse; report on stdout):
 
 | Command (fastpi, `~/Projects/Docker/Audiobook-Requests`) | Does |
 |---|---|
 | `docker exec audiobook-importer /audiobook-importer --author-photos [--apply]` | every author without a picture: source, confirming fact, licence |
-| `bash scripts/metadata-catchup.sh [--apply] [report.md]` | books without ASIN: certain = same title + author, language, our narrator (if known), length ±2 % (≥ ±3 min), one recording → ABS match by ASIN, empty fields only (`overrideDetails` false); the rest listed; note in the 19:00 Telegram digest |
-| `docker exec audiobook-importer /audiobook-importer --series-covers [--apply]` | every series volume off its line, with the chosen cover |
+| `bash scripts/metadata-catchup.sh [--apply] [report.md]` | books without ASIN: certain = same title + author, language, format, our narrator (if known), length ±1 % (narrator unknown ±0.5 %, ≥ ±3 min), one recording (same narrator > 2 min apart = two) → `PATCH` of the empty fields from that edition, read back (ABS must show that ASIN, else "not applied", nothing recorded); the rest listed; note in the 19:00 Telegram digest |
+| `docker exec audiobook-importer /audiobook-importer --series-covers [--apply]` | every series volume off its line, with the chosen cover and what apply would do |
 
-Author photos need the ABS permission **upload** for the importer's user (`POST /api/authors/<id>/image`, also `POST /api/items/<id>/cover`); without it the photo is found and logged, not applied.
+ABS permissions: field writes, the item rescan and `PATCH …/cover` need only **update** (the importer's user has it). Author photos need **upload** (`POST /api/authors/<id>/image`), which the importer's user does not have (`abs.user-importer`): photos are found and logged, not applied.
 
 ## Setup (config as code)
 
