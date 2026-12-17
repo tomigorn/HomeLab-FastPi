@@ -62,4 +62,4 @@ docker logs ai-server-waker | grep -E 'sent WoL|stage:|power-cycle|wake failed'
 
 - The llama key is never logged; after a key change: `sudo install -o 65070 -g 65070 -m 400 ~/HomeLab-AI-Server/Docker/Llama-Cpp/secrets/api-keys secrets/llama-api-key`.
 - Out-of-band wake: `wakeonlan -i 192.168.1.255 0c:c4:7a:97:a0:e3`; after a power cut only the plug helps (Home Assistant, `switch.ai_socket` off ≥ 60 s, on).
-- Traefik reaches the gate only once `9003` is in `TRAEFIK_BACKENDS` of `_global/scripts/host-input-guard.sh` (firewall change, owner's yes); then add `ai-wake` after `authentik@file` in `dynamic/ai.yml`.
+- Traefik reaches the gate because `9003` is in `TRAEFIK_BACKENDS` of `_global/scripts/host-input-guard.sh`; `ai-wake` sits after `authentik@file` in `dynamic/ai.yml` and `ai-direct.yml` (live since 2026-12-14). The idle off on ai-server is not armed yet (`DRY_RUN=1`).

@@ -49,7 +49,7 @@ Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%
 |---|---|---|---|
 | LanguageTool | `lang-tool.ddns.net` | `langtool` | per-person token URL |
 | WG-Chores (old v1 URL) | `wg-aemtli.ddns.net` (`dynamic/wg-chores.yml`) | `langtool` | permanent redirect to `wg-chores.holy-grail.ch` (v2) since 2026-11-15; v1 containers stopped, data kept |
-| AI chat (direct) | `ai.holy-grail.ch` (`dynamic/ai-direct.yml`) | `langtool` | Authentik forward auth (`ai-users`), see below |
+| AI chat (direct) | `ai.holy-grail.ch` (`dynamic/ai-direct.yml`) | `langtool` | Authentik forward auth (`ai-users`), then the wake gate `ai-wake` (AI-Server-Waker `:9003`; not on `/ai-status`), see below |
 | SSO login (direct) | `sso.holy-grail.ch` (`dynamic/sso-direct.yml`; LAN/VPN: `sso.yml` on `websecure`) | `langtool` | Authentik for every app; AppSec WAF, open worldwide (impossible-travel check in Authentik), see below |
 | AI coding API | `ai-api.holy-grail.ch` (`dynamic/ai-api.yml`, name only in AdGuard) | `websecure`, `local-networks` | llama bearer key |
 
@@ -246,7 +246,7 @@ Runs from the system `logrotate.timer`. The file is not created by logrotate (`n
 
 ## Access log masking (AI routers)
 
-Privacy (review 2026-12-14 #9): lines of routers `ai@file` and `ai-*@file` lose their identifiers once CrowdSec has read them.
+Privacy (review 2026-12-14 #9): lines of routers `ai@file` and `ai-*@file` lose their identifiers once CrowdSec has read them. The whole access log is kept 7 days (`logrotate/traefik`, `rotate 7`).
 
 | Masked | Becomes |
 |---|---|
