@@ -3,6 +3,7 @@
 use crate::app::App;
 use crate::authors::{find_photo, same_name, Author, Outcome, Photo};
 use crate::catchup::{self, Verdict};
+use crate::covers::{self, features, Candidate, Choice, Features};
 use crate::clients::http_status;
 use crate::fields;
 use crate::library::book_library_ids;
@@ -119,7 +120,10 @@ pub async fn author_photos(app: &App, apply: bool) -> Result<String> {
 pub async fn after_import(app: &App, item_id: &str) {
     let source = "audible match after import";
     match remember_item(app, item_id, source).await {
-        Ok(item) => after_match_authors(app, &item).await,
+        Ok(item) => {
+            after_import_cover(app, item_id).await;
+            after_match_authors(app, &item).await;
+        }
         Err(e) => log::warn!("metadata state for {item_id}: {e}"),
     }
 }
@@ -276,10 +280,193 @@ pub async fn catch_up(app: &App, apply: bool) -> Result<String> {
     Ok(out)
 }
 
+/// A series of an ABS item from the minified listing ("Name #2, Other #1") as (name, number).
+pub fn item_series(item: &Value) -> Vec<(String, f64)> {
+    str_of(item.pointer("/media/metadata/seriesName"))
+        .unwrap_or("")
+        .split(", ")
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| match s.rsplit_once(" #") {
+            Some((name, n)) => (name.trim().to_string(), n.trim().parse().unwrap_or(f64::INFINITY)),
+            None => (s.trim().to_string(), f64::INFINITY),
+        })
+        .collect()
+}
+
+fn publisher_of(item: &Value) -> String {
+    str_of(item.pointer("/media/metadata/publisher")).unwrap_or("").to_string()
+}
+
+pub struct CoverPlan {
+    pub series: String,
+    pub line: Option<String>,
+    pub choice: Choice,
+    pub candidates: Vec<Candidate>,
+    pub big: Vec<String>,
+}
+
+impl CoverPlan {
+    pub fn chosen(&self) -> Option<(&Candidate, &str)> {
+        match &self.choice {
+            Choice::Switch { index, .. } => self.candidates.get(*index).map(|c| (c, self.big[*index].as_str())),
+            Choice::Keep(_) => None,
+        }
+    }
+
+    pub fn reason(&self) -> &str {
+        match &self.choice {
+            Choice::Switch { reason, .. } | Choice::Keep(reason) => reason,
+        }
+    }
+}
+
+async fn cover_features(app: &App, item_id: &str) -> Option<Features> {
+    app.abs.cover(item_id).await.ok().and_then(|(_, b)| features(&b))
+}
+
+/// The series cover decision for one item (minified) of a library listing; None when the item is in no series with other volumes.
+pub async fn cover_plan(app: &App, libs: &[Value], items: &[Value], item: &Value) -> Result<Option<CoverPlan>> {
+    let Some((series, _)) = item_series(item).into_iter().next() else { return Ok(None) };
+    let id = str_of(item.get("id")).unwrap_or("");
+    let others: Vec<&Value> = items.iter().filter(|o| str_of(o.get("id")) != Some(id) && item_series(o).iter().any(|(n, _)| *n == series)).collect();
+    if others.is_empty() {
+        return Ok(None);
+    }
+    let volumes: Vec<(String, f64)> = others.iter().map(|o| (publisher_of(o), item_series(o).into_iter().find(|(n, _)| *n == series).map(|s| s.1).unwrap_or(f64::INFINITY))).collect();
+    let line = covers::series_line(&volumes);
+    let own_pub = publisher_of(item);
+    if line.is_none() || line.as_deref() == Some(catchup::publisher_key(&own_pub).as_str()) {
+        let choice = covers::choose(&own_pub, None, line.as_deref(), &[], &[]);
+        return Ok(Some(CoverPlan { series, line, choice, candidates: vec![], big: vec![] }));
+    }
+    let mut line_covers = vec![];
+    for o in others.iter().filter(|o| line.as_deref() == Some(catchup::publisher_key(&publisher_of(o)).as_str())) {
+        if let Some(f) = cover_features(app, str_of(o.get("id")).unwrap_or("")).await {
+            line_covers.push(f);
+        }
+    }
+    let lang = crate::owned::item_language(item, libs);
+    let own_asin = str_of(item.pointer("/media/metadata/asin")).unwrap_or("").to_string();
+    let (title, author) = catchup::search_query(item);
+    let mut candidates = vec![];
+    let mut big = vec![];
+    for region in catch_up_regions(&lang) {
+        for p in audible_search(app, region, &title, &author).await? {
+            let same = crate::owned::Wanted::from_product(&p).is_some_and(|w| w.language == lang && crate::owned::same_book(&w, item));
+            let asin = str_of(p.get("asin")).unwrap_or("").to_string();
+            let small = str_of(p.pointer("/product_images/500")).map(String::from);
+            if !same || asin == own_asin || candidates.iter().any(|c: &Candidate| c.asin == asin) {
+                continue;
+            }
+            let Some(small) = small else { continue };
+            let feat = app.web.image(&small).await.ok().and_then(|b| features(&b));
+            big.push(str_of(p.pointer("/product_images/1024")).map(String::from).unwrap_or_else(|| small.clone()));
+            candidates.push(Candidate { asin, publisher: str_of(p.get("publisher_name")).unwrap_or("").to_string(), url: small, features: feat });
+        }
+    }
+    let own = cover_features(app, id).await;
+    let choice = covers::choose(&own_pub, own.as_ref(), line.as_deref(), &line_covers, &candidates);
+    Ok(Some(CoverPlan { series, line, choice, candidates, big }))
+}
+
+pub const SERIES_COVER: &str = "series-cover.jpg";
+
+/// Writes the chosen cover as series-cover.jpg next to the book (the edition's own cover.jpg stays), rescans the item, points ABS at it.
+/// Only when the cover is still the one we last recorded (a cover changed by hand is kept).
+pub async fn apply_cover(app: &App, item: &Value, url: &str) -> Result<String> {
+    let id = str_of(item.get("id")).unwrap_or("");
+    let full = app.abs.get(&format!("/api/items/{id}?expanded=1"), crate::clients::DEFAULT_TIMEOUT).await?;
+    let cover_path = str_of(full.pointer("/media/coverPath")).unwrap_or("").to_string();
+    let state = fields::load_state(&app.cfg.metadata_state)?;
+    let last = fields::last_fields(&state, id).and_then(|l| str_of(l.get("cover")).map(String::from));
+    if last.as_deref() != Some(fields::fingerprint(&json!(cover_stamp(&app.cfg, &cover_path))).as_str()) {
+        return Ok("kept: cover changed by hand (or never recorded by us)".into());
+    }
+    let item_path = str_of(full.get("path")).unwrap_or("");
+    let Some(rel) = item_path.strip_prefix(&format!("{}/", app.cfg.abs_folder.trim_end_matches('/'))) else { return Ok(format!("kept: {item_path} is outside the library")) };
+    let target = app.cfg.library.join(rel).join(SERIES_COVER);
+    if target.exists() {
+        return Ok(format!("kept: {SERIES_COVER} already there"));
+    }
+    let bytes = app.web.image(url).await?;
+    if features(&bytes).is_none() {
+        return Ok("kept: the chosen cover is no readable image".into());
+    }
+    std::fs::write(&target, &bytes)?;
+    app.abs.post(&format!("/api/items/{id}/scan"), &json!({})).await?;
+    app.abs.send(reqwest::Method::PATCH, &format!("/api/items/{id}/cover"), &json!({"cover": format!("{item_path}/{SERIES_COVER}")})).await?;
+    remember_item(app, id, "series cover").await?;
+    Ok("applied".into())
+}
+
+fn cover_line(item: &Value, plan: &CoverPlan, result: &str) -> String {
+    let chosen = plan.chosen().map(|(c, _)| format!("{} ({}) {}", c.asin, c.publisher, c.url)).unwrap_or_else(|| "–".into());
+    format!("| {} | {} | {} | {} | {} | {chosen} | {result} |", plan.series, str_of(item.pointer("/media/metadata/title")).unwrap_or(""), publisher_of(item),
+        plan.line.as_deref().unwrap_or("–"), plan.reason())
+}
+
+/// After an import's match: the series cover for the new volume (applied when it does not fit the volumes already there).
+pub async fn after_import_cover(app: &App, item_id: &str) {
+    let result = async {
+        let libs = app.abs.libraries().await?;
+        for lib in book_library_ids(&libs) {
+            let items = app.abs.items(&lib).await?;
+            let Some(item) = items.iter().find(|i| str_of(i.get("id")) == Some(item_id)) else { continue };
+            let Some(plan) = cover_plan(app, &libs, &items, item).await? else { return Ok::<String, crate::util::Error>("in no series with other volumes".into()) };
+            let result = match plan.chosen() {
+                Some((_, big)) => apply_cover(app, item, big).await?,
+                None => "kept".into(),
+            };
+            return Ok(cover_line(item, &plan, &result));
+        }
+        Ok("item not found".into())
+    }
+    .await;
+    match result {
+        Ok(line) => log::info!("series cover {item_id}: {line}"),
+        Err(e) => log::warn!("series cover {item_id}: {e}"),
+    }
+}
+
+/// `--series-covers [--apply]`: every volume of a series with other volumes; the ones off the series line with their choice.
+pub async fn series_covers(app: &App, apply: bool) -> Result<String> {
+    let libs = app.abs.libraries().await?;
+    let (mut fit, mut rows) = (0, vec![]);
+    for lib in book_library_ids(&libs) {
+        let items = app.abs.items(&lib).await?;
+        for item in &items {
+            let Some(plan) = cover_plan(app, &libs, &items, item).await? else { continue };
+            if plan.candidates.is_empty() && matches!(plan.choice, Choice::Keep(_)) && plan.reason().starts_with("fits") {
+                fit += 1;
+                continue;
+            }
+            let result = match (plan.chosen(), apply) {
+                (Some((_, big)), true) => apply_cover(app, item, big).await.unwrap_or_else(|e| format!("not applied: {e}")),
+                (Some(_), false) => "dry run".into(),
+                (None, _) => "–".into(),
+            };
+            rows.push(cover_line(item, &plan, &result));
+        }
+    }
+    Ok(format!(
+        "# Series covers ({})\n\n{fit} volumes fit their series line; {} off the line or without one:\n\n| Series | Volume | Publisher | Line | Decision | Chosen cover | Result |\n|---|---|---|---|---|---|---|\n{}\n",
+        if apply { "applied" } else { "dry run" },
+        rows.len(),
+        rows.join("\n")
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::authors::{Fact, Licence};
+
+    #[test]
+    fn series_of_a_minified_item() {
+        let it = json!({"media": {"metadata": {"seriesName": "Jack Reacher #15, Lee Child Collection #2.5, Standalone"}}});
+        assert_eq!(item_series(&it), [("Jack Reacher".to_string(), 15.0), ("Lee Child Collection".to_string(), 2.5), ("Standalone".to_string(), f64::INFINITY)]);
+        assert!(item_series(&json!({"media": {"metadata": {"seriesName": ""}}})).is_empty());
+    }
 
     #[test]
     fn sample_spreads_over_the_list() {
