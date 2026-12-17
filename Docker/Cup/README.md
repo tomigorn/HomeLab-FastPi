@@ -10,7 +10,7 @@ Cup reads no socket itself (`"socket": "none"`); every host, fastpi included, is
 |---|---|---|---|
 | fastpi | `http://cup-agent-fastpi:8000` (compose network `cup_agents`) | `Docker/Cup`, service `cup-agent-fastpi`, `cup-agent.json` | `docker compose up -d` |
 | beefy | `http://192.168.1.102:8000` | beefy repo, `Docker/Cup-Agent/` | `docker compose up -d` |
-| tower | `http://192.168.1.101:8000` | tower repo, `boot/config/scripts/stacks/cup-agent/` | `up.sh`, then Docker restarts it at array start |
+| tower | `http://192.168.1.101:8000` | tower repo, `boot/config/scripts/stacks/cup-agent/` | `up.sh`, then Docker restarts it at array start (removed from `cup.json` 2026-10-22: a sleeping tower hung every refresh ~9 min; tower updates itself, `tower-update.sh`) |
 
 - Agents have no auth: each host allows port `8000` only from `192.168.1.2` (`DOCKER-USER` rule).
 - After editing `cup.json`: `docker restart Cup`.
