@@ -1,11 +1,14 @@
 groups:
   - name: tower-flash-backup
     rules:
+      # The backup runs once a day and only while tower is awake (hourly timer, never a wake), so age alone says nothing: tower sleeps for days. Alert only when tower has been up for 3 h (the timer had its chances) and the last backup is older than 26 h (daily + timer slack).
       - alert: TowerFlashBackupStale
-        expr: time() - tower_flash_backup_last_success_timestamp_seconds > 8 * 86400
+        expr: >-
+          time() - tower_flash_backup_last_success_timestamp_seconds > 26 * 3600
+          and on() min_over_time(probe_success{job="blackbox-tower"}[3h]) == 1
         for: 1h
         labels:
           severity: warning
         annotations:
-          summary: "No tower flash backup for {{ $value | humanizeDuration }}"
-          description: "journalctl --user -u tower-flash-backup.service on fastpi; tower must be reachable by ssh with ~/.ssh/tower."
+          summary: "tower has been up for hours without a flash backup (last: {{ $value | humanizeDuration }} ago)"
+          description: "journalctl --user -u tower-flash-backup.service on fastpi; tower must be reachable by ssh with ~/.ssh/tower. Silent while tower sleeps: it is only backed up when awake."

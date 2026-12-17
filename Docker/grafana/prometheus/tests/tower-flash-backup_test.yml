@@ -3,19 +3,37 @@ rule_files:
   - ../rules/tower-flash-backup.yml
 evaluation_interval: 1m
 tests:
-  - name: a backup older than 8 days alerts, a fresh one stays quiet
+  - name: no backup is stale only once tower has been up for hours, never while it sleeps
     interval: 1m
     input_series:
       - series: 'tower_flash_backup_last_success_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
-        values: '0x14000'
+        values: '0x14400'
+      # tower asleep for 9d 17h20m (14000 min), then up
+      - series: 'probe_success{instance="tower",job="blackbox-tower"}'
+        values: '0x14000 1x400'
     alert_rule_test:
-      - eval_time: 7d
+      - eval_time: 9d
         alertname: TowerFlashBackupStale
         exp_alerts: []
-      - eval_time: 9d
+      # up for 160 min: the hourly timer has had its chances, but the 3 h window is not full
+      - eval_time: 14160m
+        alertname: TowerFlashBackupStale
+        exp_alerts: []
+      - eval_time: 14280m
         alertname: TowerFlashBackupStale
         exp_alerts:
           - exp_labels: {severity: warning, instance: "node-exporter:9100", job: raspberry-pi}
             exp_annotations:
-              summary: "No tower flash backup for 9d 0h 0m 0s"
-              description: "journalctl --user -u tower-flash-backup.service on fastpi; tower must be reachable by ssh with ~/.ssh/tower."
+              summary: "tower has been up for hours without a flash backup (last: 9d 22h 0m 0s ago)"
+              description: "journalctl --user -u tower-flash-backup.service on fastpi; tower must be reachable by ssh with ~/.ssh/tower. Silent while tower sleeps: it is only backed up when awake."
+  - name: a tower that is up and backed up daily stays quiet
+    interval: 1m
+    input_series:
+      - series: 'tower_flash_backup_last_success_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x1439 86400x1439 172800x1439 259200x1439'
+      - series: 'probe_success{instance="tower",job="blackbox-tower"}'
+        values: '1x5760'
+    alert_rule_test:
+      - eval_time: 5700m
+        alertname: TowerFlashBackupStale
+        exp_alerts: []
