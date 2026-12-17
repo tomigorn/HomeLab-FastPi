@@ -97,7 +97,7 @@ This file holds your key: keep it on your machine, never in a repo. Chat plans, 
 - `AGENTS.md` ([below](#work-like-this)) goes to `.continue/rules/agents.md` in your project. Continue runs no check after edits by itself: the rules tell the AI to build after every file.
 - 🎯 precise mode: add a third model with `model: qwen3.8-flash-next`, `roles: [chat]` and pick it only for the plan step.
 
-Continue shows no token counts or speed per answer. Speed: about 40 tok/s writing, ~800 tok/s reading, like in the web chat's speed line.
+Continue shows no token counts or speed per answer. Speed: about 34 tok/s writing, ~700 tok/s reading, like in the web chat's speed line.
 
 ## OpenCode
 

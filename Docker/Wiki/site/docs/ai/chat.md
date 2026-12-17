@@ -89,7 +89,7 @@ Four short instructions help with common tasks, without you doing anything: **we
 
 | You see | Means |
 |---|---|
-| `🔎 searched (standard): "rtx 5090 price switzerland"` above the answer | it searched, with exactly these words. `standard`: Yahoo, Mwmbl, Mojeek and our own index; for everything, no safe-search filter |
+| `🔎 searched (standard): "rtx 5090 price switzerland"` above the answer | it searched, with exactly these words. `standard`: Yahoo, Mwmbl and our own index; for everything, no safe-search filter |
 | `🔎 searched (dmca): "…"` | it looked for something Western engines remove for copyright (films, music, books, software): Yandex plus our own index. Never used for politics, LGBT, Russia, Ukraine, war or human rights |
 | `🔎 search failed …` | the VPN was down: it says so instead of guessing |
 | sources under the answer | the pages it read; check them |
@@ -141,7 +141,7 @@ The AI answers up to 3 requests at once and holds one model at a time. When more
 
 Under each answer a small line shows how fast it was:
 
-`⏱ 82.4 s total (waited 3.1 s) · ⚡ 32.0 tok/s · 2,183 tokens in 68.2 s · prompt 10,154 tokens at 717 tok/s (14.2 s) · draft 49 % accepted · cache 3,157`
+`⏱ 82.4 s total (waited 3.1 s) · ⚡ 32.0 tok/s · 2,183 tokens in 68.2 s · prompt 10,154 tokens at 717 tok/s (14.2 s) · cache 3,157`
 
 | Part | Means |
 |---|---|
@@ -150,7 +150,7 @@ Under each answer a small line shows how fast it was:
 | `32.0 tok/s` | writing speed (a token is about ¾ of a word) |
 | `2,183 tokens in 68.2 s` | length of the answer and how long writing took |
 | `prompt … tokens at … tok/s` | how much it read first (your chat, files, instructions) and how fast |
-| `draft … % accepted` | a helper guesses ahead; more accepted = faster |
+| `draft … % accepted` | only shown when a guessing helper is on (it is off now): more accepted = faster |
 | `cache` | tokens reused from your last message instead of read again |
 
 The line is for you only: the AI never sees it. More detail: the **ⓘ** button under the answer.
