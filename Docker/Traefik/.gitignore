@@ -22,3 +22,5 @@
 traefik/secrets/
 /traefik/dynamic/avatar-picker-secret.yml
 /traefik/dynamic/report-secret.yml
+# Names the home DDNS host; template: traefik/dynamic-example/languagetool.yml
+/traefik/dynamic/languagetool.yml
