@@ -1,7 +1,7 @@
 # Miniflux customizations (Docker/CUSTOMIZATIONS.md "Miniflux").
 if want miniflux miniflux-db; then
   check mf.health '^miniflux=healthy miniflux-db=healthy$' "$(for c in miniflux miniflux-db; do printf '%s=%s ' "$c" "$(docker inspect -f '{{.State.Health.Status}}' "$c" 2>&1)"; done | sed 's/ $//')"
-  check mf.hardening '^65066:65066 ro=true caps=\[ALL\] nnp$' "$(docker inspect -f '{{.Config.User}} ro={{.HostConfig.ReadonlyRootfs}} caps={{.HostConfig.CapDrop}} {{range .HostConfig.SecurityOpt}}{{if eq . "no-new-privileges:true"}}nnp{{end}}{{end}}' miniflux 2>&1)"
+  check mf.hardening '^65075:65075 ro=true caps=\[ALL\] nnp$' "$(docker inspect -f '{{.Config.User}} ro={{.HostConfig.ReadonlyRootfs}} caps={{.HostConfig.CapDrop}} {{range .HostConfig.SecurityOpt}}{{if eq . "no-new-privileges:true"}}nnp{{end}}{{end}}' miniflux 2>&1)"
 fi
 if want miniflux; then
   mf_api() { curl -s -m 20 -H "X-Auth-Token: $(cat /home/pi/Projects/Docker/Miniflux/secrets/api_key 2>/dev/null)" "http://127.0.0.1:8097/v1$1"; }

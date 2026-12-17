@@ -6,7 +6,7 @@
 - **Tech stack page:** https://news.holy-grail.ch/techstack ([CVE-Techstack](../CVE-Techstack/README.md)), last item of the header menu.
 - Login = the forwarded `X-authentik-username`, trusted only from Traefik's `172.24.255.3`. Local login off. A Holy Grail user gets a Miniflux account on the first visit.
 - `MINIFLUX_ADMIN` (`.env`, a Holy Grail username) owns the feeds and the Telegram integration; every other user gets a copy of the feeds (see Users).
-- `miniflux` (distroless, uid 65066, read-only, 128 MB) + `miniflux-db` (`postgres:18.7-alpine`, uid 70, 192 MB). API on `127.0.0.1:8097` for the scripts only.
+- `miniflux` (distroless, uid 65075, read-only, 128 MB) + `miniflux-db` (`postgres:18.7-alpine`, uid 65077, 192 MB). API on `127.0.0.1:8097` for the scripts only.
 
 | Category | Feed (`feeds.toml`) |
 |---|---|
@@ -51,9 +51,9 @@ The homelab bot and alert chat (`../_global/secrets/oob-alert.env`, token file o
 
 | File | Owner, mode | What |
 |---|---|---|
-| `miniflux_db_url` | 65066 0400 | `postgres://miniflux:<pw>@miniflux-db/miniflux?sslmode=disable` |
-| `miniflux_db_password` | 70 0400 | same password |
-| `miniflux_admin_password` | 65066 0400 | required by `CREATE_ADMIN`, never used (local login off) |
+| `miniflux_db_url` | 65075 0400 | `postgres://miniflux:<pw>@miniflux-db/miniflux?sslmode=disable` |
+| `miniflux_db_password` | 65077 0400 | same password |
+| `miniflux_admin_password` | 65075 0400 | required by `CREATE_ADMIN`, never used (local login off) |
 | `api_key` | pi 0600 | API key "subscribe.py" (row in `api_keys`) |
 | `feed_sync_state.json` | pi 0600 | which feeds and categories `sync_users.py` gave each user |
 

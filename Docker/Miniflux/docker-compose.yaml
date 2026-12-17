@@ -10,7 +10,7 @@ services:
   miniflux:
     image: miniflux/miniflux:2.3.5-distroless
     container_name: miniflux
-    user: "65066:65066"
+    user: "65075:65075"
     mem_limit: 128m
     pids_limit: 128
     restart: unless-stopped
@@ -51,9 +51,12 @@ services:
       miniflux-db:
         condition: service_healthy
     networks:
-      - traefik_proxy     # Traefik, and the way out (Telegram)
-      - miniflux_backend
-      - vl_feeds          # filtered Vulnerability-Lookup feeds (vl-severity-feed)
+      traefik_proxy:   # Traefik, and the way out (Telegram)
+        ipv4_address: 172.24.0.21
+      miniflux_backend:
+        ipv4_address: 10.24.44.2
+      vl_feeds:   # filtered Vulnerability-Lookup feeds (vl-severity-feed)
+        ipv4_address: 10.24.43.4
     healthcheck:
       test: ["CMD", "/usr/bin/miniflux", "-healthcheck", "auto"]
       interval: 60s
@@ -67,7 +70,7 @@ services:
   miniflux-db:
     image: postgres:18.7-alpine
     container_name: miniflux-db
-    user: "70:70"
+    user: "65077:65077"
     mem_limit: 192m
     pids_limit: 128
     restart: unless-stopped
@@ -85,7 +88,8 @@ services:
     volumes:
       - miniflux-db:/var/lib/postgresql
     networks:
-      - miniflux_backend
+      miniflux_backend:
+        ipv4_address: 10.24.44.3
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U miniflux -d miniflux"]
       interval: 30s
@@ -95,11 +99,11 @@ services:
 
 secrets:
   miniflux_db_url:
-    file: ./secrets/miniflux_db_url              # 65066:65066 0400, postgres://miniflux:<pw>@miniflux-db/miniflux?sslmode=disable
+    file: ./secrets/miniflux_db_url              # 65075:65075 0400, postgres://miniflux:<pw>@miniflux-db/miniflux?sslmode=disable
   miniflux_db_password:
-    file: ./secrets/miniflux_db_password         # 70:70 0400
+    file: ./secrets/miniflux_db_password         # 65077:65077 0400
   miniflux_admin_password:
-    file: ./secrets/miniflux_admin_password      # 65066:65066 0400, unused for login (local auth off), required by CREATE_ADMIN
+    file: ./secrets/miniflux_admin_password      # 65075:65075 0400, unused for login (local auth off), required by CREATE_ADMIN
 
 # =========================================================
 # Networks ================================================
