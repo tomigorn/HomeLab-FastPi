@@ -8,7 +8,8 @@ fastpi reboots by itself, but only when a reboot is required (`/var/run/reboot-r
 - `fastpi-auto-reboot.timer`: Sun 04:30 Europe/Zurich, `Persistent=false` (a missed window is not caught up).
 - `fastpi-auto-reboot.service` (root) runs `fastpi-auto-reboot.sh`: reboots only if all hold, else logs the reasons and exits 0:
   - `/var/run/reboot-required` exists
-  - no Claude batch running (`~/notes/docs/claude/now.md` has no `**Batch … running` line)
+  - no Claude batch running (no `now.md` line with "batch" and "running", any case; "No batch running" excepted)
+  - fail closed: any check that cannot be evaluated skips (`cannot check <x>`)
   - no Claude session active in the last 30 min (newest transcript `~/.claude/projects/**/*.jsonl`)
   - no backup, restore, update or apt job active (`fastpi-backup`, `fastpi-restore-test`, `beefy-repo-maint`, `auto-update`, `version-bump`, `image-cleanup`, `apt-daily`, `apt-daily-upgrade`), no `restic` process, no fresh lock in beefy's repo on fastpi (`beefy-backup` writes 04:26)
   - no apt/dpkg lock held, no docker image build running
@@ -33,6 +34,7 @@ fastpi reboots by itself, but only when a reboot is required (`/var/run/reboot-r
 - 2026-12-17, coordinator: idle Claude sessions stay alive for days, so not "any claude process": skip when a batch runs or any session was active in the last 30 min. An idle session older than that is ended by the reboot (its transcript survives).
 - One-off: a transient timer (`systemd-run --on-calendar`), nothing to remove from the repo afterwards; it is gone after the reboot.
 - Boot check acts only after an auto reboot (state file), not on every boot: a canary login and Telegram on every boot is noise; other boots are covered by `HostRebooted`.
+- 2026-12-17, verifier finding: preconditions fail closed (a check that cannot be evaluated skips: `cannot check <x>`); batch detection case-insensitive on any line with "batch" and "running"; no reboot when the state file cannot be written; boot check only on a new boot id within 30 min of the marker.
 - Bash, not Rust: the sibling system scripts in `Server/` are bash with bash tests; the logic is a list of checks.
 
 ## Untouched

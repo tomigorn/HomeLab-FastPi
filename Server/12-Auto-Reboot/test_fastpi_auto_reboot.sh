@@ -13,18 +13,20 @@ cat > "$B/systemctl" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
   reboot) echo "systemctl reboot" >> "$FAKE_CALLS"; exit 0 ;;
-  is-active) shift; [ "$1" = --quiet ] && shift
-    for u in "$@"; do for a in ${FAKE_ACTIVE:-}; do [ "$u" = "$a" ] && exit 0; done; done; exit 3 ;;
+  is-active) [ -n "${FAKE_SYSTEMCTL_FAIL:-}" ] && { echo "Failed to connect to bus" >&2; exit 1; }
+    shift; for a in ${FAKE_ACTIVE:-}; do [ "$1" = "$a" ] && { echo active; exit 0; }; done; echo inactive; exit 3 ;;
 esac
 exit 1
 STUB
 cat > "$B/pgrep" <<'STUB'
 #!/usr/bin/env bash
+[ -n "${FAKE_PGREP_RC:-}" ] && exit "$FAKE_PGREP_RC"
 [ -n "${FAKE_PGREP:-}" ] && [[ "$*" == *"$FAKE_PGREP"* ]] && { echo 4242; exit 0; }
 exit 1
 STUB
 cat > "$B/fuser" <<'STUB'
 #!/usr/bin/env bash
+[ "${FAKE_DPKG:-}" = err ] && { echo "fuser: cannot access" >&2; exit 1; }
 [ "${FAKE_DPKG:-}" = 1 ] && exit 0; exit 1
 STUB
 cat > "$B/df" <<'STUB'
@@ -33,6 +35,7 @@ printf 'Use%%\n %s%%\n' "${FAKE_PCENT:-40}"
 STUB
 cat > "$B/findmnt" <<'STUB'
 #!/usr/bin/env bash
+[ "${FAKE_ROOTOPTS:-}" = err ] && exit 1
 echo "${FAKE_ROOTOPTS:-rw,noatime}"
 STUB
 cat > "$B/notify" <<'STUB'
@@ -55,10 +58,10 @@ setup() {
 }
 run() {
   : > "$T/calls"
-  env -i PATH="$B:$PATH" FAKE_CALLS="$T/calls" AR_NOW="$NOW" AR_UPTIME="${UP:-900000}" \
+  env -i PATH="$B:$PATH" FAKE_CALLS="$T/calls" AR_NOW="$NOW" AR_UPTIME="${UP-900000}" \
     AR_REQUIRED="$T/s/reboot-required" AR_NOW_MD="$T/s/now.md" AR_CLAUDE_DIR="$T/s/claude" \
     AR_STATE="$T/s/state" AR_PROM="$T/s/prom/fastpi_auto_reboot.prom" AR_BEEFY_LOCKS="$T/s/locks" \
-    AR_REBOOT_CMD="$B/reboot-cmd" AR_NOTIFY="$B/notify" "$@" \
+    AR_REBOOT_CMD="$B/reboot-cmd" AR_NOTIFY="$B/notify" AR_ROOT=1 AR_BOOT_ID=boot-a "$@" \
     bash "$HERE/fastpi-auto-reboot.sh" ${ARGS:-} > "$T/log" 2>&1; RC=$?
 }
 reboots() { grep -c REBOOT "$T/calls" 2>/dev/null | tr -d ' '; }
@@ -69,7 +72,7 @@ setup; run
 eq "all ok: reboots once, exit 0" "0|1" "$RC|$(reboots)"
 has "  Telegram names the packages" "notify action .*linux-image-6.18.65+rpt-rpi-2712, dbus" "$T/calls"
 eq "  Telegram before the reboot" "notify|REBOOT" "$(cut -c1-6 "$T/calls" | tr -d ' ' | paste -sd'|')"
-eq "  state file records the reboot time" "$NOW" "$(cat "$T/s/state/last-reboot" 2>/dev/null)"
+eq "  state file records the reboot time and the boot id" "$NOW boot-a" "$(cat "$T/s/state/last-reboot" 2>/dev/null)"
 eq "  metric: result rebooted" '1' "$(prom | sed -n 's/^fastpi_auto_reboot_last_result{result="rebooted",reason=""} //p')"
 
 skip_case() { # skip_case <name> <log text> [env...]
@@ -114,6 +117,34 @@ setup; skip_case "root read-only" "skip:.*read-only" FAKE_ROOTOPTS="ro,noatime"
 setup; printf '**Batch 2026-12-14 running since 00:55**\n' > "$T/s/now.md"; touch -d "@$NOW" "$T/s/claude/-home-pi/live.jsonl"
 skip_case "batch and session: lists both reasons" "skip: batch running; claude session active"
 
+cannot() { # cannot <name> <what> [env...]: a check that cannot be evaluated skips (fail closed)
+  local name=$1 what=$2; shift 2
+  skip_case "$name" "skip:.*cannot check $what" "$@"
+}
+setup; rm "$T/s/now.md"; cannot "now.md missing" "now.md"
+setup; chmod 000 "$T/s/now.md"; [ "$(id -u)" = 0 ] || cannot "now.md unreadable" "now.md"
+for l in '## Batch 2026-12-18 running since 01:00' '**Batch 2026-12-18: running** x' '**Batch running (2026-12-18)**' '**Batch 2026-12-18** running since 01:00' '**BATCH 2026-12-18 RUNNING**'; do
+  setup; printf '# Now\n\n%s\n' "$l" > "$T/s/now.md"; skip_case "batch line [$l]" "skip:.*batch running"
+done
+setup; printf '# Now\n\nNo batch running. Batch 2026-12-17 finished.\n' > "$T/s/now.md"; run
+eq "finished batch / No batch running: reboots" "0|1" "$RC|$(reboots)"
+setup; rm -rf "$T/s/claude"; cannot "transcripts folder missing" "claude transcripts"
+setup; rm -rf "$T/s/locks"; cannot "beefy repo locks folder missing" "beefy backup lock"
+setup; UP=x cannot "uptime not a number" "uptime"
+setup; UP= cannot "uptime empty" "uptime"
+setup; cannot "systemctl fails" "fastpi-backup.service" FAKE_SYSTEMCTL_FAIL=1
+setup; cannot "pgrep fails" "restic" FAKE_PGREP_RC=3
+setup; cannot "fuser error" "apt/dpkg lock" FAKE_DPKG=err
+setup; cannot "not root: apt/dpkg lock cannot be seen" "apt/dpkg lock" AR_ROOT=0
+setup; cannot "findmnt fails" "root filesystem mode" FAKE_ROOTOPTS=err
+setup; cannot "df garbage" "root filesystem use" FAKE_PCENT=x
+setup; echo garbage > "$T/s/state/last-reboot"; cannot "state file garbage" "last auto reboot"
+setup; echo $((NOW - 25 * 3600)) > "$T/s/state/last-reboot"; chmod 000 "$T/s/state/last-reboot"; [ "$(id -u)" = 0 ] || cannot "state file unreadable" "last auto reboot"
+setup; chmod 555 "$T/s/state"; [ "$(id -u)" = 0 ] || { run
+  eq "state file cannot be written: no reboot, exit 1" "1|0" "$([ "$RC" -ne 0 ] && echo 1)|$(reboots)"
+  has "  Telegram: state write failed" "notify action .*state write failed" "$T/calls"; }
+chmod 755 "$T/s/state"
+
 setup; ARGS=--dry-run run
 eq "--dry-run, all ok: no reboot, no Telegram" "0|0|0" "$RC|$(reboots)|$(grep -c notify "$T/calls")"
 has "  prints the decision" "dry run: would reboot"
@@ -133,18 +164,24 @@ chmod +x "$B/check"
 bc() {
   : > "$T/calls"
   env -i PATH="$B:$PATH" FAKE_CALLS="$T/calls" BC_AR_STATE="$T/s/state" BC_STATE="$T/s/bc" BC_PROM="$T/s/prom/fastpi_boot_check.prom" \
-    BC_SETTLE_MIN=0 BC_SETTLE_MAX=0 BC_NOTIFY="$B/notify" BC_CHECK="$B/check" BC_NOW="$NOW" "$@" \
+    BC_SETTLE_MIN=0 BC_SETTLE_MAX=0 BC_NOTIFY="$B/notify" BC_CHECK="$B/check" BC_NOW="$NOW" BC_BOOT_ID=boot-b BC_BOOT_TIME=$((NOW - 400)) "$@" \
     bash "$HERE/fastpi-boot-check.sh" > "$T/log" 2>&1; RC=$?
 }
 setup; rm -rf "$T/s/bc"; bc
 eq "no auto reboot recorded: nothing checked, no Telegram" "0|0" "$RC|$(wc -l < "$T/calls" | tr -d ' ')"
-echo $((NOW - 600)) > "$T/s/state/last-reboot"; bc
+echo "$((NOW - 600)) boot-b" > "$T/s/state/last-reboot"; bc
+eq "marker from this same boot (reboot never happened): nothing checked" "0|0" "$RC|$(wc -l < "$T/calls" | tr -d ' ')"
+echo "$((NOW - 400 - 3600)) boot-a" > "$T/s/state/last-reboot"; bc
+eq "marker 1 h before this boot (ordinary later boot): nothing checked" "0|0" "$RC|$(wc -l < "$T/calls" | tr -d ' ')"
+echo "garbage" > "$T/s/state/last-reboot"; bc
+eq "garbage marker: nothing checked" "0|0" "$RC|$(wc -l < "$T/calls" | tr -d ' ')"
+echo "$((NOW - 600)) boot-a" > "$T/s/state/last-reboot"; bc
 eq "after an auto reboot: all checks run" "post-update|post-update|post-update|post-update|post-update|canary|dns|public" "$(grep '^check' "$T/calls" | cut -d' ' -f2 | paste -sd'|')"
 has "  Telegram OK" "notify action .*boot check OK" "$T/calls"
 eq "  metric ok 1" "1" "$(sed -n 's/^fastpi_boot_check_ok //p' "$T/s/prom/fastpi_boot_check.prom")"
 bc
 eq "same reboot again (next boot): not checked twice" "0" "$(wc -l < "$T/calls" | tr -d ' ')"
-echo $((NOW - 300)) > "$T/s/state/last-reboot"; bc FAKE_FAILS="canary dns"
+echo "$((NOW - 500)) boot-a" > "$T/s/state/last-reboot"; bc FAKE_FAILS="canary dns"
 has "failed checks: Telegram names them" "notify action .*boot check FAILED.*canary.*dns" "$T/calls"
 eq "  metric ok 0, exit 1" "0|1" "$(sed -n 's/^fastpi_boot_check_ok //p' "$T/s/prom/fastpi_boot_check.prom")|$RC"
 
