@@ -1,10 +1,11 @@
 # CrowdSec customizations (Docker/CUSTOMIZATIONS.md "CrowdSec").
 CSD=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../CrowdSec" && pwd)
+HD=${HOME_DDNS:-$(sed -n 's/^HOME_DDNS=//p' "$CSD/../DDNS/.env" 2>/dev/null)}   # home DDNS name, Docker/DDNS/.env
 if want crowdsec; then
   check cs.collections '^ok$' "$(docker exec crowdsec cscli collections list -o json 2>/dev/null | python3 -c 'import json,sys; n={c["name"] for c in json.load(sys.stdin)["collections"] if c.get("status","").find("enabled")>=0 or c.get("local_version")}; w={"crowdsecurity/traefik","crowdsecurity/http-cve","crowdsecurity/base-http-scenarios","firix/authentik","crowdsecurity/appsec-virtual-patching","crowdsecurity/appsec-generic-rules"}; print("ok" if w<=n else "missing " + " ".join(sorted(w-n)))' 2>&1 | tail -1)"
   check cs.acquis-traefik '^[1-9]' "$(docker exec crowdsec cscli metrics show acquisition 2>/dev/null | grep -c 'traefik/access.log')"
   check cs.acquis-authentik '^[1-9]' "$(docker exec crowdsec cscli metrics show acquisition 2>/dev/null | grep -c 'docker:authentik-server')"
-  check cs.allowlist-home 'is allowlisted' "$(docker exec crowdsec cscli allowlists check "$(dig +short lang-tool.ddns.net @1.1.1.1 | tail -1)" 2>&1 | tail -1)"
+  check cs.allowlist-home 'is allowlisted' "$(docker exec crowdsec cscli allowlists check "$(dig +short "${HD:-HOME_DDNS-unset}" @1.1.1.1 | tail -1)" 2>&1 | tail -1)"
   check cs.requests-signed-in '^PASS.*PASS.*PASS.*PASS.*PASS.*PASS' "$("$CSD"/tests/test_requests_whitelist.sh 2>&1 | xargs)"
   check cs.appsec-sso '^0 failed$' "$("$CSD"/tests/test_appsec.sh 2>&1 | tail -1)"
   check cs.lapi 'successfully' "$(docker exec crowdsec cscli lapi status 2>&1 | tail -1)"

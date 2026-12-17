@@ -16,6 +16,8 @@ running() { # running <container...>  -> running, healthy if it has a healthchec
     s="$st $he $rc up ${up}s"; [[ $rc != r0 ]] && (( up < 600 )) && s="$s restarted <10m"
     check "container $c" '^running (healthy|-) r[0-9]+ up [0-9]+s$' "$s"
   done; }
+# The home DDNS name (No-IP, follows the home IP) is not in this public repo: Docker/DDNS/.env HOME_DDNS.
+HOME_DDNS=${HOME_DDNS:-$(sed -n 's/^HOME_DDNS=//p' /home/pi/Projects/Docker/DDNS/.env 2>/dev/null)}
 http() { curl -s -m 10 -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 smoke-test' "$@"; }
 pinned() { # pinned <host> <docker-inspect-json>  -> every network of every container has a fixed IPv4
   local u; u=$(bash "$(dirname "$0")/unpinned.sh" <<<"$2" 2>&1 | tail -1)
@@ -36,7 +38,7 @@ check "bouncer fails open"          '^stream -1$' "$(awk '/crowdsecMode:/{m=$2} 
 check "crowdsec exporter < 15 min"  '^yes$' "$(s=$(sed -n 's/^crowdsec_exporter_last_success_timestamp_seconds //p' /var/lib/node-exporter/textfile/crowdsec_status.prom 2>/dev/null); (( $(date +%s) - ${s:-0} < 900 )) && echo yes || echo no)"
 check "crowdsec version"           '^v1\.' "$(docker exec crowdsec cscli version 2>&1 | awk '/version:/{print $2}')"
 check "crowdsec LAPI"              'successfully' "$(docker exec crowdsec cscli lapi status 2>&1 | tail -1)"
-check "crowdsec home IP allowlisted" 'is allowlisted' "$(docker exec crowdsec cscli allowlists check "$(dig +short lang-tool.ddns.net @1.1.1.1 | tail -1)" 2>&1 | tail -1)"   # fails if the ISP changed the home IP
+check "crowdsec home IP allowlisted" 'is allowlisted' "$(docker exec crowdsec cscli allowlists check "$(dig +short "${HOME_DDNS:-HOME_DDNS-unset}" @1.1.1.1 | tail -1)" 2>&1 | tail -1)"   # fails if the ISP changed the home IP
 check "bouncer pulled < 10 min"    '^yes$' "$(docker exec crowdsec cscli bouncers list -o json 2>/dev/null | python3 -c 'import json,sys,datetime as d; n=d.datetime.now(d.timezone.utc); print("yes" if any(b.get("last_pull") and (n-d.datetime.fromisoformat(b["last_pull"].replace("Z","+00:00"))).total_seconds()<600 for b in json.load(sys.stdin)) else "no")')"
 # The vendored Traefik bouncer plugin is updated by hand: the exporter compares version.go with
 # upstream and with what the running bouncer reports (CrowdSec README "Updating the bouncer plugin").
@@ -102,7 +104,7 @@ check "port_updater anon refused (401)" '^401$' "$(http http://127.0.0.1:8087/)"
 check "adguard local zone"         '^192\.168\.1\.2$' "$(dig +short @192.168.1.2 sso.holy-grail.ch | head -1)"
 
 echo "== Direct path (no Cloudflare: router WAN 443 -> Traefik :8443, ai-direct.yml, sso-direct.yml)"
-hip=$(dig +short lang-tool.ddns.net @1.1.1.1 | tail -1)
+hip=$(dig +short "${HOME_DDNS:-HOME_DDNS-unset}" @1.1.1.1 | tail -1)
 direct() { curl -s -m 10 --resolve "$1:443:$hip" "${@:3}" "https://$1$2"; }
 check "ai direct: login redirect"   '^302 0 https://sso\.holy-grail\.ch/' "$(direct ai.holy-grail.ch / -o /dev/null -w '%{http_code} %{ssl_verify_result} %{redirect_url}')"
 check "ai direct: HSTS CSP, no cf-ray" '^sts csp $' "$(direct ai.holy-grail.ch / -o /dev/null -D - | tr -d '\r' | awk -F': ' 'tolower($1)=="strict-transport-security"{a="sts "} tolower($1)=="content-security-policy" && /frame-ancestors .none./{b="csp "} tolower($1)=="cf-ray"{c="CF-RAY"} END{print a b c}')"
@@ -113,7 +115,7 @@ check "sso direct: issuer"          '"issuer":"https://sso\.holy-grail\.ch/appli
 check "sso direct: admin LAN only"  '^403$' "$(direct sso.holy-grail.ch /if/admin/ -o /dev/null -w '%{http_code}')"
 check "sso direct: avatar images"   '^403 text/plain' "$(direct sso.holy-grail.ch /avatar-img/img/smoke-none.png -o /dev/null -w '%{http_code} %{content_type}')"
 check "sso direct: HSTS, no cf-ray"  '^sts $' "$(direct sso.holy-grail.ch /if/flow/default-authentication-flow/ -o /dev/null -D - | tr -d '\r' | awk -F': ' 'tolower($1)=="strict-transport-security"{a="sts "} tolower($1)=="cf-ray"{c="CF-RAY"} END{print a c}')"
-check "sso DNS not Cloudflare"      '^lang-tool\.ddns\.net\.$' "$(dig +short sso.holy-grail.ch @1.1.1.1 | head -1)"
+check "sso DNS not Cloudflare"      "^${HOME_DDNS//./\\.}\\.\$" "$(dig +short sso.holy-grail.ch @1.1.1.1 | head -1)"
 check "sso AppSec WAF, worldwide"     '^0 failed$' "$(bash /home/pi/Projects/Docker/CrowdSec/tests/test_appsec.sh 2>&1 | tail -1)"
 
 echo "== Monitoring"
