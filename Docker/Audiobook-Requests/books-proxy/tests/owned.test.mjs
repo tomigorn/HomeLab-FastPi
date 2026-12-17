@@ -16,17 +16,23 @@ const DATA = { admin: false, books: { [HG]: OWNED, [DE]: { owned: false } } };
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
 
-async function page({ data = DATA, status = 200, calls = [], cards = [card(HG, "The Hunger Games"), card(DE, "Tödliche Spiele", "de")], lang = "en-GB", confirm = true, ajax = [] } = {}) {
+async function page({ data = DATA, status = 200, calls = [], cards = [card(HG, "The Hunger Games"), card(DE, "Tödliche Spiele", "de")], lang = "en-GB", confirm = true, ajax = [], fetchImpl = null, delays = [], warns = [] } = {}) {
   const w = load("owned.js", NAVBAR.replace("<main></main>", `<main>${cards.join("")}</main>`), (win) => {
     Object.defineProperty(win.navigator, "language", { value: lang });
-    win.fetch = (u, o) => { calls.push([u, o]); return Promise.resolve({ ok: status === 200, status, json: () => Promise.resolve(data) }); };
+    win.fetch = fetchImpl ? (u, o) => { calls.push([u, o]); return fetchImpl(calls.length, o); } : (u, o) => { calls.push([u, o]); return Promise.resolve({ ok: status === 200, status, json: () => Promise.resolve(data) }); };
+    const st = win.setTimeout.bind(win);
+    win.setTimeout = (f, ms, ...a) => { delays.push(ms); return st(f, Math.min(ms, 1000) / 1000, ...a); };
+    win.console.warn = (...a) => warns.push(a.join(" "));
     win.confirm = () => confirm;
     win.htmx = { ajax: (...a) => { ajax.push(a); return Promise.resolve(); } };
   }, "https://books.example.com/search?q=hunger", "");
   open.push(w);
   for (let i = 0; i < 6; i++) await tick();
+  if (fetchImpl) await new Promise((r) => setTimeout(r, 120));
   return w;
 }
+const okRes = (data = DATA) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(data) });
+const hanging = (o) => new Promise((_, rej) => o.signal && o.signal.addEventListener("abort", () => rej(new Error("aborted"))));
 const cardOf = (w, asin) => w.document.querySelector(`[hx-post="/request/hx-add/${asin}"]`).closest(".book-card");
 
 test("owned book: badge with the Audiobookshelf link instead of the request button, the rest untouched", async () => {
@@ -109,4 +115,42 @@ test("no cards: nothing is fetched", async () => {
   const calls = [];
   await page({ calls, cards: [] });
   assert.equal(calls.length, 0);
+});
+
+test("slow importer: each request times out and is aborted, the retry marks the cards", async () => {
+  const delays = [], warns = [];
+  const w = await page({ delays, warns, fetchImpl: (n, o) => (n === 1 ? hanging(o) : okRes()) });
+  assert.ok(delays.includes(8000), "per-request timeout 8 s");
+  assert.equal(cardOf(w, HG).querySelectorAll("a.hg-owned-badge").length, 1);
+  assert.equal(cardOf(w, DE).querySelector("button[hx-post]").hidden, false);
+  assert.equal(warns.length, 0);
+});
+
+test("first answer fails, second is fine: card marked, backoff between tries", async () => {
+  const calls = [], delays = [];
+  const w = await page({ calls, delays, fetchImpl: (n) => (n === 1 ? Promise.reject(new Error("net")) : okRes()) });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1][0], calls[0][0]);
+  assert.ok(delays.includes(1000));
+  assert.equal(cardOf(w, HG).querySelectorAll("a.hg-owned-badge").length, 1);
+});
+
+test("all tries fail: 3 requests, one console warning, nothing hidden", async () => {
+  const calls = [], warns = [];
+  const w = await page({ calls, warns, fetchImpl: () => Promise.resolve({ ok: false, status: 502, json: () => Promise.resolve({}) }) });
+  assert.equal(calls.length, 3);
+  assert.equal(warns.length, 1);
+  assert.equal(w.document.querySelectorAll(".hg-owned-badge").length, 0);
+  assert.equal(cardOf(w, HG).querySelector("button[hx-post]").hidden, false);
+});
+
+test("cards inserted while a retry is pending are checked afterwards", async () => {
+  const calls = [];
+  const data = { admin: false, books: { [HG]: OWNED, [DE]: { owned: false }, B000000003: OWNED } };
+  const w = await page({ calls, data, fetchImpl: (n) => (n === 1 ? Promise.reject(new Error("net")) : okRes(data)) });
+  const more = w.document.createElement("div");
+  more.innerHTML = card("B000000003", "Later");
+  w.document.querySelector("main").appendChild(more);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(w.document.querySelectorAll("a.hg-owned-badge").length, 2);
 });

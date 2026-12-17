@@ -63,6 +63,22 @@
     }
   }
 
+  var TIMEOUT = 8000, BACKOFF = [1000, 3000];
+
+  function load(url, n) {
+    return new Promise(function (resolve, reject) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); reject(new Error("timeout")); }, TIMEOUT);
+      fetch(url, { cache: "no-store", credentials: "same-origin", redirect: "manual", signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(resolve, reject)
+        .then(function () { clearTimeout(timer); });
+    }).catch(function (e) {
+      if (n >= BACKOFF.length) throw e;
+      return new Promise(function (r) { setTimeout(r, BACKOFF[n]); }).then(function () { return load(url, n + 1); });
+    });
+  }
+
   function apply() {
     var list = cards();
     var ask = [];
@@ -73,13 +89,13 @@
     if (!ask.length || busy) return;
     busy = true;
     ask.forEach(function (a) { asked[a] = true; });
-    fetch("/_hg/owned.json?asin=" + ask.slice(0, 60).join(","), { cache: "no-store", credentials: "same-origin", redirect: "manual" })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    var url = "/_hg/owned.json?asin=" + ask.slice(0, 60).join(",");
+    load(url, 0)
       .then(function (d) {
         admin = !!d.admin;
         ask.forEach(function (a) { known[a] = (d.books || {})[a] || { owned: false }; });
       })
-      .catch(function () {})
+      .catch(function (e) { try { console.warn("owned.js: library check failed, request buttons stay as they are", e && e.message); } catch (x) {} })
       .then(function () { busy = false; cards().forEach(function (c) { if (c.asin in known) mark(c, known[c.asin]); }); if (cards().some(function (c) { return !asked[c.asin]; })) apply(); });
   }
 
