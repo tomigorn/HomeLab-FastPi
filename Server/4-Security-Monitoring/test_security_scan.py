@@ -798,7 +798,7 @@ def test_classify_source_lan_vpn_tunnel_other():
     assert classify_source("172.24.255.5") == "other"
     assert classify_source("10.8.0.4") == "vpn"
     assert classify_source("172.20.0.2") == "tunnel"
-    assert classify_source("203.0.113.10") == "other"
+    assert classify_source("203.0.113.7") == "other"
     assert classify_source("172.18.0.9") == "other"
     assert classify_source("fe80::1") == "other"
     assert classify_source("not-an-ip") == "other"
