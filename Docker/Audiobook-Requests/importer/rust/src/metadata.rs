@@ -239,7 +239,7 @@ pub async fn catch_up(app: &App, apply: bool) -> Result<String> {
             }
             match catchup::decide(&item, &lang, &found) {
                 Verdict::Certain { region, product } => {
-                    let plan = catchup::catch_up_plan(&item, &product);
+                    let plan = catchup::catch_up_plan(&item, &[], &product);
                     let mut result = "dry run".to_string();
                     if apply {
                         let id = str_of(item.get("id")).unwrap_or("");
