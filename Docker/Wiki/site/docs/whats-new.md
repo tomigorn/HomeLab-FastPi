@@ -4,6 +4,10 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 17 December 2026
 
+<!-- only: ai-users -->
+**AI chat: privacy page more complete.** It now names the web search engine for copyright-removed content (Yandex, through the VPN), the login alerts and the attack protection, and gives the log timings more honestly (about a week, 10 minutes). [Privacy](ai/privacy.md)
+<!-- /only -->
+
 <!-- only: streaming-requesters -->
 **Audiobooks: already in the library?** A book we already have in that language now shows **✓ In library** with a link instead of the request button, and it can no longer be requested twice. The same title in another language (e.g. the German edition) can still be requested. [Already in the library](apps/audiobook-requests.md#already-in-the-library)
 
