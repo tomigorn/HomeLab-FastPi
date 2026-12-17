@@ -163,6 +163,13 @@ def test_unknown_make_shows_only_the_model():
     assert drawings.make_model("unknown", "") == "unknown"
 
 
+def test_spec_list_segments_are_unbreakable_spans_with_their_dot():
+    dd = render.dd("Broadcom BCM2712 (Arm Cortex-A76)\u00a0· 4C/4T\u00a0· 2.4 GHz")
+    assert dd == ('<span class="s">Broadcom BCM2712 (Arm\u00a0Cortex-A76)\u00a0·</span> <span class="s">4C/4T\u00a0·</span> <span class="s">2.4\u00a0GHz</span>'
+                  .replace("(Arm\u00a0Cortex-A76)", '<span class="h">(Arm\u00a0Cortex-A76)</span>'))
+    assert "inline-block" in render.CSS and "max-width:100%" in render.CSS
+
+
 def test_svg_is_well_formed_xml():
     import xml.etree.ElementTree as ET
     for shape in ("sbc", "tower", "nas"):
@@ -198,7 +205,7 @@ def test_parts_appear_in_spec_list_and_drawing():
     html = render.render(specs(m))
     dl = html.split('<dl class="spec">', 1)[1]
     for p in PARTS:
-        assert f"<dt>{p['part']}</dt><dd>{(p.get('make', '') + ' ' + p['model']).strip()}</dd>" in _p(dl)
+        assert f"<dt>{p['part']}</dt>" in dl and f"{p['part']}{(p.get('make', '') + ' ' + p['model']).strip()}" in _p(_t(dl))
     svg = drawings.draw(m, "m0")
     for title in ("COOLER", "NVME HAT", "CASE", "POWER"):
         assert f">{title}<" in svg
@@ -210,6 +217,10 @@ def test_parts_appear_in_spec_list_and_drawing():
 CPU = {"make": "Intel", "model": "Core i5-11400", "cores": 6, "threads": 12, "base_ghz": 2.6, "max_ghz": 4.4}
 CRUCIAL = {"make": "Crucial", "part": "CT8G4SFS832A", "size_gb": 8, "type": "DDR4", "speed_mts": 3200}
 EXOS = {"make": "Seagate", "model": "Exos ST30000NM004K", "size": "30 TB", "kind": "hdd", "link": "SATA 6 Gb/s", "rpm": 7200}
+
+
+def _t(s):
+    return re.sub(r"<[^>]+>", "", s)
 
 
 def _p(s):
@@ -240,11 +251,11 @@ def test_spec_list_and_drawing_use_the_same_strings():
     html = render.render(specs(m))
     svg = drawings.draw(m)
     for s in (drawings.cpu_sub(CPU), "2× Crucial CT8G4SFS832A · DDR4-3200 · 16 GB", drawings.net_sub(m["network"])):
-        assert e(_p(s)) in _p(html)
+        assert e(_p(s)) in _p(_t(html))
     rows = dict(render.spec_rows(m))
     assert rows["CPU"] == drawings.cpu_sub(CPU) and _p(rows["Network"]) == "Acme N1 · 1 Gbit/s"
     assert rows["HDD"] == drawings.disk_sub(EXOS)
-    assert "7200 rpm" in _p(html) and "7200" in svg
+    assert "7200 rpm" in _p(_t(html)) and "7200" in svg
     _no_overlap(svg)
 
 
@@ -257,7 +268,7 @@ def test_legacy_snapshot_still_renders_with_unknown_gaps():
     m["disks"] = [{"model": "Old Disk", "size": "1 TB", "kind": "hdd"}]
     html = render.render(specs(m))
     for s in ("Old Board", "Old CPU", "Old Disk · 1 TB", "unknown · DDR4 · 8 GB", "unknown · 1 Gbit/s"):
-        assert e(s) in _p(html), s
+        assert e(s) in _p(_t(html)), s
 
 
 e = render.e
