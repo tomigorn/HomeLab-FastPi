@@ -11,13 +11,13 @@ Blueprint page of fastpi, beefy, tower and ai-server (hardware only: no serials,
 cd ~/Projects/Docker/Server-Specs && python3 collect.py && python3 render.py
 ```
 
-Every part shows make + model, plus speed where it applies (`Make Model · speed · size`); an unreadable make shows `unknown`. No restart needed. beefy, tower and ai-server are read over `beefy-direct` / `tower-direct` / `ai-server-direct` (never woken); an asleep host keeps its previous entry and date. A disk with a LUKS volume on it shows `LUKS2 encrypted`; a LUKS volume in a file (ai-server chat data) shows as an `Encrypted volume` row (`###luks` section of `collect.py`).
+Every part shows make + model, plus speed where it applies (`Make Model · speed · size`); an unreadable make shows `unknown`. Spaces inside a value (`500 GB`, `6 Gb/s`) are no-break spaces: labels wrap only between ` · ` segments, at the column width (`CHARS` in `drawings.py`); the post-update check `specs.units-unbroken` fails on a normal space between number and unit. No restart needed. beefy, tower and ai-server are read over `beefy-direct` / `tower-direct` / `ai-server-direct` (never woken); an asleep host keeps its previous entry and date. A disk with a LUKS volume on it shows `LUKS2 encrypted`; a LUKS volume in a file (ai-server chat data) shows as an `Encrypted volume` row (`###luks` section of `collect.py`).
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `collect.py` | reads the hardware into `data/specs.json` (gitignored); tower is seeded from notes in `notes_tower` (make, model, speeds) while asleep |
+| `collect.py` | reads the hardware into `data/specs.json` (gitignored); tower is seeded from notes in `notes_tower` while asleep; `KNOWN_BOARDS` names boards whose DMI says only `Default string` (tower: BKHD-1338NAS-17) |
 | `parts.json` | parts no tool can read (case, cooler, HAT, power), per machine, each `{part, make, model, at}`; `at` (fastpi: `cooler`, `hat`, `case`, `power`) puts a label on the drawing, without `at` only the spec list. Edit, then `python3 render.py` |
 | `render.py`, `drawings.py` | builds `www/index.html` (gitignored) with inline SVG |
 | `inventory.toml`, `inventory/` | hardware inventory (below); `inventory/` is the Rust tool, installed as `/usr/local/bin/inventory` |
