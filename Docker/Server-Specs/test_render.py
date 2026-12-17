@@ -113,7 +113,7 @@ def test_real_snapshot_has_no_label_overlap():
         _no_overlap(drawings.draw(m), m["name"])
 
 
-UNIT = re.compile(r"\d (GB|TB|GHz|Gb/s|Gbit/s|Mbit/s|rpm|MT/s)")
+UNIT = re.compile(r"\d (V|A|W|mm|rpm|[kMG]?Hz|[KMGT]i?B|B|Gb/s|Gbit/s|Mbit/s|MT/s|%|×)(?![A-Za-z0-9])|\S ×\d")
 
 
 def test_units_never_split_from_their_number():
@@ -130,9 +130,37 @@ def test_units_never_split_from_their_number():
 def test_wrap_breaks_only_between_segments_and_uses_the_width():
     sub = drawings.join("Western Digital WD2002FAEX", "SATA 6 Gb/s", "2 TB", "LUKS2 encrypted")
     lines = drawings.wrap(sub)
-    assert len(lines) == 2 and all(len(l) <= drawings.CHARS for l in lines)
+    assert len(lines) == 2 and all(len(l) <= drawings.side_chars("nas", "L") for l in lines)
     assert all(l.endswith(("Gb/s", "TB", "encrypted")) and not l.endswith(" ·") for l in lines)
+    assert min(drawings.side_chars(sh, "L") for sh in ("sbc", "tower", "nas")) >= 47
+    assert min(drawings.side_chars(sh, "R") for sh in ("sbc", "tower", "nas")) >= 48
     assert drawings.wrap(drawings.join("Samsung 850", "SATA 6 Gb/s", "500 GB")) == ["Samsung\u00a0850 · SATA\u00a06\u00a0Gb/s · 500\u00a0GB"]
+
+
+def test_any_unit_and_times_stay_glued():
+    g = drawings.glue("Raspberry Pi 27 W USB-C power supply 5.1 V / 5 A 12 mm 50 % 3 kHz 4 MiB PCIe Gen 3 ×4")
+    assert not UNIT.search(g), g
+    assert "3\u00a0×4" in g and "27\u00a0W" in g and "5\u00a0A" in g
+
+
+def test_no_break_inside_parentheses():
+    lines = drawings.wrap(drawings.glue("Raspberry Pi Active Cooler (fan + heatsink)"), width=30)
+    assert lines == ["Raspberry Pi Active Cooler", "(fan\u00a0+\u00a0heatsink)"]
+    lines = drawings.wrap(drawings.glue("Raspberry Pi 27 W USB-C power supply (5.1 V / 5 A)"), width=36)
+    assert all(l.count("(") == l.count(")") for l in lines), lines
+
+
+def test_long_lines_stay_on_one_line_on_wide_side():
+    m = machine("tower", 1, 2)
+    m["ram"]["modules"] = [{"make": "Corsair", "part": "CMK64GX4M2A2666C16", "size_gb": 32, "type": "DDR4", "speed_mts": 2133}] * 2
+    svg = drawings.draw(m)
+    assert drawings.ram_sub(m["ram"]).replace("\u00a0", " ") .replace("\u00a0", " ") in svg.replace("\u00a0", " ")
+
+
+def test_unknown_make_shows_only_the_model():
+    assert drawings.make_model("unknown", "BKHD-1338NAS-17") == "BKHD-1338NAS-17"
+    assert drawings.make_model(None, "X") == "X"
+    assert drawings.make_model("unknown", "") == "unknown"
 
 
 def test_svg_is_well_formed_xml():
@@ -170,7 +198,7 @@ def test_parts_appear_in_spec_list_and_drawing():
     html = render.render(specs(m))
     dl = html.split('<dl class="spec">', 1)[1]
     for p in PARTS:
-        assert f"<dt>{p['part']}</dt><dd>{p.get('make', 'unknown')} {p['model']}</dd>" in dl
+        assert f"<dt>{p['part']}</dt><dd>{(p.get('make', '') + ' ' + p['model']).strip()}</dd>" in _p(dl)
     svg = drawings.draw(m, "m0")
     for title in ("COOLER", "NVME HAT", "CASE", "POWER"):
         assert f">{title}<" in svg
@@ -192,7 +220,7 @@ def test_display_strings():
     assert _p(drawings.cpu_sub(CPU)) == "Intel Core i5-11400 · 6C/12T · 2.6–4.4 GHz"
     assert _p(drawings.cpu_sub({**CPU, "base_ghz": None, "max_ghz": 2.4})) == "Intel Core i5-11400 · 6C/12T · 2.4 GHz"
     assert _p(drawings.cpu_sub({**CPU, "base_ghz": 2.0, "max_ghz": 2.0})) == "Intel Core i5-11400 · 6C/12T · 2 GHz"
-    assert _p(drawings.cpu_sub({**CPU, "make": "unknown", "base_ghz": None, "max_ghz": None})) == "unknown Core i5-11400 · 6C/12T"
+    assert _p(drawings.cpu_sub({**CPU, "make": "unknown", "base_ghz": None, "max_ghz": None})) == "Core i5-11400 · 6C/12T"
     assert _p(drawings.ram_sub({"total_gb": 16, "modules": [CRUCIAL, CRUCIAL]})) == "2× Crucial CT8G4SFS832A · DDR4-3200 · 16 GB"
     assert _p(drawings.ram_sub({"total_gb": 8, "modules": [CRUCIAL]})) == "Crucial CT8G4SFS832A · DDR4-3200 · 8 GB"
     pi = {"make": "Raspberry Pi (on-board)", "part": "LPDDR4X", "size_gb": 8, "type": "LPDDR4X", "speed_mts": 4267}
@@ -200,7 +228,7 @@ def test_display_strings():
     assert _p(drawings.ram_sub({"total_gb": 8, "modules": []})) == "unknown · 8 GB"
     assert _p(drawings.disk_sub(EXOS)) == "Seagate Exos ST30000NM004K · SATA 6 Gb/s · 7200 rpm · 30 TB"
     assert _p(drawings.disk_sub({**EXOS, "link": None, "rpm": None})) == "Seagate Exos ST30000NM004K · 30 TB"
-    assert _p(drawings.disk_sub({**EXOS, "make": "unknown"}, each=True)) == "unknown Exos ST30000NM004K · SATA 6 Gb/s · 7200 rpm · 30 TB each"
+    assert _p(drawings.disk_sub({**EXOS, "make": "unknown"}, each=True)) == "Exos ST30000NM004K · SATA 6 Gb/s · 7200 rpm · 30 TB each"
     assert _p(drawings.net_sub({"make": "Realtek", "model": "RTL8111", "speed": "1 Gbit/s"})) == "Realtek RTL8111 · 1 Gbit/s"
     assert _p(drawings.net_sub({"make": "unknown", "model": "", "speed": None})) == "unknown"
     assert _p(drawings.board_sub({"board": {"make": "Gigabyte", "model": "H510M H V2"}, "graphics": {"make": "Intel", "model": "UHD Graphics 730"}})) == "Gigabyte H510M H V2 · Intel UHD Graphics 730"
@@ -228,7 +256,7 @@ def test_legacy_snapshot_still_renders_with_unknown_gaps():
     m["ram"]["modules"] = [{"size_gb": 8, "type": "DDR4"}]
     m["disks"] = [{"model": "Old Disk", "size": "1 TB", "kind": "hdd"}]
     html = render.render(specs(m))
-    for s in ("unknown Old Board", "unknown Old CPU", "unknown Old Disk · 1 TB", "unknown · DDR4 · 8 GB", "unknown · 1 Gbit/s"):
+    for s in ("Old Board", "Old CPU", "Old Disk · 1 TB", "unknown · DDR4 · 8 GB", "unknown · 1 Gbit/s"):
         assert e(s) in _p(html), s
 
 

@@ -24,7 +24,7 @@ dl.spec dt{color:#9cc3ff}
 dl.spec dd{margin:0;overflow-wrap:break-word}
 @media (max-width:720px){
 .art .sub{display:none}
-.art .t{font-size:34px}
+.art .t{font-size:38px}
 dl.spec{display:grid}
 }
 """

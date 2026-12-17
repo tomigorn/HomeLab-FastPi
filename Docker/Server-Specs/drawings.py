@@ -3,12 +3,26 @@ import re
 import textwrap
 
 W = 1000
-PAD = 80
+PAD = 110
 COL_L, COL_R = 300, 700
 X_L, X_R = 30 - PAD, 970 + PAD
 TITLE, SUB, LINE = 21, 14, 18
+EDGE = {"sbc": (328, 652), "tower": (330, 630), "nas": (340, 660)}
+GAP = 10
 NB = "\u00a0"
-CHARS = int((COL_L - X_L) / (0.6 * SUB))
+UNITS = r"(?:V|A|W|mm|rpm|[kMG]?Hz|[KMGT]i?B|B|Gb/s|Gbit/s|Mbit/s|MT/s|%|×)"
+
+
+def side_chars(shape, side):
+    lo, hi = EDGE[shape]
+    room = (lo - GAP - X_L) if side == "L" else (X_R - (hi + GAP))
+    return int(room / (0.6 * SUB))
+
+
+def glue(s):
+    s = re.sub(r"\([^)]*\)", lambda m: m.group(0).replace(" ", NB), s)
+    s = re.sub(rf"(?<=\d) (?={UNITS}(?![A-Za-z0-9]))", NB, s)
+    return re.sub(r"(?<=\S) (?=×\d)", NB, s)
 KIND = {"nvme": "NVME", "ssd": "SSD", "hdd": "HDD", "usb-hdd": "USB HDD"}
 
 INK, LEAD, SUBC = "#e8f1ff", "#9cc3ff", "#b9d4ff"
@@ -19,7 +33,7 @@ def esc(s):
 
 
 def wrap(text, width=None, maxlines=4):
-    width = width or CHARS
+    width = width or side_chars("tower", "L")
     text = text.replace(NB + "· ", " · ")
     lines, cur = [], ""
     for seg in re.split(r"( [·+] )", text):
@@ -34,7 +48,7 @@ def wrap(text, width=None, maxlines=4):
             lines.append(cur)
             cur = seg
     lines.append(cur)
-    lines = [x for ln in lines for x in (textwrap.wrap(ln.replace(NB, " "), width) if len(ln) > width else [ln])] or [""]
+    lines = [x for ln in lines for x in (textwrap.wrap(glue(ln.replace(NB, " ")), width, break_long_words=True) if len(ln) > width else [ln])] or [""]
     if len(lines) > maxlines:
         lines = lines[:maxlines]
         lines[-1] = lines[-1][: width - 1] + "…"
@@ -74,14 +88,14 @@ def frame(uid, h, body, title):
     )
 
 
-def layout(callouts, h_min):
+def layout(callouts, h_min, shape):
     h = h_min
     while True:
         leaders, texts, ok = [], [], True
         for side in ("L", "R"):
             items = sorted((c for c in callouts if c["side"] == side), key=lambda c: c["py"])
             for c in items:
-                c["lines"] = wrap(c["sub"]) if c.get("sub") else []
+                c["lines"] = wrap(c["sub"], side_chars(shape, side)) if c.get("sub") else []
                 c["pitch"] = 22 + LINE * len(c["lines"]) + 14
             ys, nxt = [], 50
             for c in items:
@@ -114,7 +128,8 @@ def unk(v):
 
 
 def make_model(make, model):
-    return f"{unk(make)} {model or ''}".strip()
+    make = (make or "").strip()
+    return f"{'' if make.lower() == 'unknown' else make} {model or ''}".strip() or "unknown"
 
 
 def normalize(m):
@@ -137,7 +152,7 @@ def ghz(c):
 
 
 def nb(s):
-    return s.replace(" ", NB)
+    return glue(s).replace(" ", NB)
 
 
 def join(*parts):
@@ -178,7 +193,7 @@ def board_sub(m):
 
 
 def part_sub(p):
-    return make_model(p.get("make"), p["model"])
+    return glue(make_model(p.get("make"), p["model"]))
 
 
 def disk_callouts(disks, coords, side_of):
@@ -189,7 +204,7 @@ def disk_callouts(disks, coords, side_of):
     for (kind, *_), idx in groups.items():
         n = len(idx)
         px, py = coords[idx[0]]
-        out.append({"side": side_of(px), "px": px, "py": py, "title": KIND.get(kind, kind.upper()) + (f" ×{n}" if n > 1 else ""),
+        out.append({"side": side_of(px), "px": px, "py": py, "title": KIND.get(kind, kind.upper()) + (f"{NB}×{n}" if n > 1 else ""),
                     "sub": disk_sub(disks[idx[0]], each=n > 1)})
     return out
 
@@ -340,5 +355,5 @@ def draw(m, uid=None):
         raise ValueError(f'unknown shape {m["shape"]!r} for machine {m["name"]!r}')
     m = normalize(m)
     body, cs, h0 = SHAPES[m["shape"]](m)
-    h, lab = layout(cs, h0)
+    h, lab = layout(cs, h0, m["shape"])
     return frame(uid or slug(m["name"]), h, body + lab, f'{m["name"]} drawing')
