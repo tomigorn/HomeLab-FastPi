@@ -2,7 +2,10 @@
 //! A volume from another publisher gets the cover of the same book's edition in that line; when there is none, the available cover most
 //! similar to the line's covers (colour layout + shape), and only when that is clearly closer than its own.
 use crate::catchup::publisher_key;
+use crate::owned::{same_book, Wanted};
+use crate::ranking::norm_name;
 use image::imageops::{self, FilterType};
+use serde_json::Value;
 use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -65,7 +68,32 @@ pub struct Candidate {
     pub asin: String,
     pub publisher: String,
     pub url: String,
+    pub big: String,
+    pub ours_narrator: bool,
     pub features: Option<Features>,
+}
+
+/// Other Audible editions whose cover may stand in for ours: the same book (title + author), language and format (abridged or not), not our
+/// own ASIN, with a cover image on Amazon's image host (`AUDIBLE_IMAGES`); `ours_narrator` when read by our narrator.
+pub fn candidates(item: &Value, lang: &str, products: &[Value], image_host: &str) -> Vec<Candidate> {
+    let m = item.pointer("/media/metadata").unwrap_or(&Value::Null);
+    let own_asin = m.get("asin").and_then(Value::as_str).unwrap_or("");
+    let ours: Vec<String> = m.get("narratorName").and_then(Value::as_str).unwrap_or("").split(", ").map(norm_name).filter(|n| !n.is_empty()).collect();
+    let abridged = crate::catchup::abridged_item(item);
+    let amazon = |u: &str| !image_host.is_empty() && u.starts_with(image_host);
+    let mut out: Vec<Candidate> = vec![];
+    for p in products {
+        let asin = p.get("asin").and_then(Value::as_str).unwrap_or("").to_string();
+        let same = Wanted::from_product(p).is_some_and(|w| w.language == lang && same_book(&w, item));
+        let Some(small) = p.pointer("/product_images/500").and_then(Value::as_str).filter(|u| amazon(u)) else { continue };
+        if !same || crate::catchup::abridged_product(p) != abridged || asin.is_empty() || asin == own_asin || out.iter().any(|c| c.asin == asin) {
+            continue;
+        }
+        let big = p.pointer("/product_images/1024").and_then(Value::as_str).filter(|u| amazon(u)).unwrap_or(small).to_string();
+        let ours_narrator = crate::ranking::names(p.get("narrators")).iter().any(|n| ours.contains(&norm_name(n)));
+        out.push(Candidate { asin, publisher: p.get("publisher_name").and_then(Value::as_str).unwrap_or("").to_string(), url: small.to_string(), big, ours_narrator, features: None });
+    }
+    out
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -82,7 +110,18 @@ pub fn choose(own_publisher: &str, own: Option<&Features>, line: Option<&str>, l
         return Choice::Keep(format!("fits the series line ({line})"));
     }
     let scored = |c: &Candidate| c.features.as_ref().map(|f| if line_covers.is_empty() { 0.0 } else { mean_distance(f, line_covers) });
-    let same_line = candidates.iter().enumerate().filter(|(_, c)| publisher_key(&c.publisher) == line).filter_map(|(i, c)| scored(c).map(|d| (i, d))).min_by(|a, b| a.1.total_cmp(&b.1));
+    // our narrator's editions first: the cover then also names the right reader
+    let narrated = candidates.iter().any(|c| c.ours_narrator && c.features.is_some());
+    let pool = |c: &Candidate| !narrated || c.ours_narrator;
+    let same_line = candidates
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| publisher_key(&c.publisher) == line && pool(c))
+        .filter_map(|(i, c)| scored(c).map(|d| (i, d)))
+        .min_by(|a, b| a.1.total_cmp(&b.1));
+    let same_line = same_line.or_else(|| {
+        candidates.iter().enumerate().filter(|(_, c)| publisher_key(&c.publisher) == line).filter_map(|(i, c)| scored(c).map(|d| (i, d))).min_by(|a, b| a.1.total_cmp(&b.1))
+    });
     if let Some((index, _)) = same_line {
         return Choice::Switch { index, reason: format!("edition of the series line ({line})") };
     }
@@ -115,7 +154,50 @@ mod tests {
     }
 
     fn cand(asin: &str, publisher: &str, feat: Option<Features>) -> Candidate {
-        Candidate { asin: asin.into(), publisher: publisher.into(), url: format!("https://m.media-amazon.com/{asin}.jpg"), features: feat }
+        Candidate { asin: asin.into(), publisher: publisher.into(), url: format!("https://m.media-amazon.com/{asin}.jpg"), big: String::new(), ours_narrator: false, features: feat }
+    }
+
+    fn item(title: &str, author: &str, narrator: &str, abridged: bool, asin: &str) -> Value {
+        serde_json::json!({"id": "li", "media": {"metadata": {"title": title, "authorName": author, "narratorName": narrator, "abridged": abridged, "asin": asin, "language": "English"}}})
+    }
+
+    fn product(asin: &str, title: &str, author: &str, narrator: &str, format: &str, publisher: &str) -> Value {
+        serde_json::json!({"asin": asin, "title": title, "authors": [{"name": author}], "narrators": [{"name": narrator}], "format_type": format, "language": "english",
+            "publisher_name": publisher, "product_images": {"500": format!("https://m.media-amazon.com/images/I/{asin}._SL500_.jpg"), "1024": format!("https://m.media-amazon.com/images/I/{asin}._SL1024_.jpg")}})
+    }
+
+    #[test]
+    fn worth_dying_for_never_gets_the_abridged_penguin_cover() {
+        let ours = item("Worth Dying For", "Lee Child", "Jeff Harding", false, "B004EJXLV8");
+        let found = vec![product("B004EXJ5GE", "Worth Dying For", "Lee Child", "Kerry Shale", "abridged", "Penguin Audio"),
+                         product("B004EJXLV8", "Worth Dying For", "Lee Child", "Jeff Harding", "unabridged", "Transworld Digital"),
+                         product("U1", "Worth Dying For", "Lee Child", "Dick Hill", "unabridged", "Penguin Audio"),
+                         product("U2", "Worth Dying For", "Lee Child", "Jeff Harding", "unabridged", "Penguin Audio"),
+                         product("X", "Worth Dying For", "Somebody", "Jeff Harding", "unabridged", "Penguin Audio")];
+        let c = candidates(&ours, "EN", &found, "https://m.media-amazon.com/");
+        assert_eq!(c.iter().map(|c| c.asin.as_str()).collect::<Vec<_>>(), ["U1", "U2"]);
+        assert_eq!(c.iter().map(|c| c.ours_narrator).collect::<Vec<_>>(), [false, true]);
+        assert_eq!(c[1].big, "https://m.media-amazon.com/images/I/U2._SL1024_.jpg");
+        let line = vec![f([200, 20, 20], [250, 250, 250], true)];
+        let mut scored = c.clone();
+        scored[0].features = Some(f([200, 20, 20], [250, 250, 250], true));
+        scored[1].features = Some(f([20, 200, 20], [0, 0, 0], false));
+        assert!(matches!(choose("Transworld Digital", None, Some("penguin"), &line, &scored), Choice::Switch { index: 1, .. }), "our narrator's line edition first");
+    }
+
+    #[test]
+    fn the_wee_free_men_never_gets_the_abridged_cover() {
+        let ours = item("The Wee Free Men", "Terry Pratchett", "", false, "");
+        let found = vec![product("B004EXEWAS", "The Wee Free Men", "Terry Pratchett", "Tony Robinson", "abridged", "Penguin Audio")];
+        assert!(candidates(&ours, "EN", &found, "https://m.media-amazon.com/").is_empty());
+    }
+
+    #[test]
+    fn covers_only_from_amazons_image_host() {
+        let ours = item("T", "A", "", false, "");
+        let mut p = product("B1", "T", "A", "N", "unabridged", "P");
+        p["product_images"] = serde_json::json!({"500": "http://10.0.0.1/x.jpg"});
+        assert!(candidates(&ours, "EN", &[p], "https://m.media-amazon.com/").is_empty());
     }
 
     #[test]
