@@ -21,10 +21,10 @@ h1{font-size:1.4rem;margin:0 0 1.2rem;letter-spacing:.04em}
 .art a{cursor:pointer}
 dl.spec{display:none;margin:0;padding:12px 16px 16px;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.9rem}
 dl.spec dt{color:#9cc3ff}
-dl.spec dd{margin:0;overflow-wrap:anywhere}
+dl.spec dd{margin:0;overflow-wrap:break-word}
 @media (max-width:720px){
 .art .sub{display:none}
-.art .t{font-size:30px}
+.art .t{font-size:34px}
 dl.spec{display:grid}
 }
 """
