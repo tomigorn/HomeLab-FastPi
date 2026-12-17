@@ -152,7 +152,7 @@ awake** (a direct `ssh true` to the IP with `~/.ssh/tower`, never a WoL; the wak
 `/status` is not used, its probe is Nextcloud), with 30 hard-linked daily
 snapshots (real directories) and `latest` pointing at the newest. On success it
 writes `tower_flash_backup_last_success_timestamp_seconds` to the node-exporter
-textfile dir; alert `TowerFlashBackupStale` fires after 8 days without one.
+textfile dir; alert `TowerFlashBackupStale` fires only when tower has been up for 3 h and the last one is older than 26 h (silent while it sleeps).
 Test (offline, fake ssh/rsync): `bash tests/test-flash-backup.sh`. The tree is
 mode 700 and outside git (it contains `shadow`, SSH keys, WireGuard keys).
 Logs: `journalctl --user -u tower-flash-backup.service`.
