@@ -134,6 +134,11 @@ class Abs(Mock):
         self.cover = b"RIFF\x00\x00\x00\x00WEBPVP8 "
         self.cover_status = 200
         self.scan_status = 200
+        self.series = {}           # library id -> series listing results
+        self.authors = {}          # author id -> author
+        self.covers = {}           # item id -> cover bytes (else self.cover)
+        self.item_scan_status = 200
+        self.patch_ignores = set() # metadata keys a PATCH silently does not store (ABS showing something else)
 
     def respond(self, call):
         if call.headers.get("authorization", "") not in (f"Bearer {self.key}", "Bearer abr-readonly-key"):
@@ -149,16 +154,36 @@ class Abs(Mock):
                 return 200, "application/json", self.search.get(lib, {"book": [], "series": [], "authors": []}), None
             if parts[3] == "scan" and call.method == "POST":
                 return self.scan_status, "text/plain; charset=utf-8", b"OK", None  # ABS answers sendStatus(200)
+            if parts[3] == "series":
+                return 200, "application/json", {"results": self.series.get(lib, [])}, None
         if call.route == "/api/users":
             return 200, "application/json", {"users": self.users}, None
         if parts[:2] == ["api", "items"] and len(parts) == 3 and call.method == "GET":
             item = self.details.get(parts[2])
             return (200, "application/json", item, None) if item else (404, "application/json", {}, None)
         if parts[:2] == ["api", "items"] and len(parts) == 4:
+            item = self.details.get(parts[2])
             if parts[3] == "match" and call.method == "POST":
                 return 200, "application/json", self.match_result, None
+            if parts[3] == "media" and call.method == "PATCH" and item:
+                body = call.json()
+                meta = item.setdefault("media", {}).setdefault("metadata", {})
+                for k, v in (body.get("metadata") or {}).items():
+                    if k not in self.patch_ignores:
+                        meta[k] = v
+                if "tags" in body:
+                    item["media"]["tags"] = body["tags"]
+                return 200, "application/json", {"updated": True}, None
+            if parts[3] == "scan" and call.method == "POST":
+                return self.item_scan_status, "application/json", {"result": "UPDATED"}, None
+            if parts[3] == "cover" and call.method == "PATCH" and item:
+                item["media"]["coverPath"] = call.json()["cover"]
+                return 200, "application/json", {"success": True, "cover": item["media"]["coverPath"]}, None
             if parts[3] == "cover":
-                return self.cover_status, "image/webp", self.cover, None
+                return self.cover_status, "image/webp", self.covers.get(parts[2], self.cover), None
+        if parts[:2] == ["api", "authors"] and len(parts) == 3 and call.method == "GET":
+            author = self.authors.get(parts[2])
+            return (200, "application/json", author, None) if author else (404, "application/json", {}, None)
         if parts[:2] == ["api", "authors"] and len(parts) == 4 and parts[3] == "match":
             return 200, "application/json", self.author_match, None
         return 404, "application/json", {}, None
@@ -254,9 +279,15 @@ class Audible(Mock):
     def __init__(self):
         super().__init__()
         self.products = {}
+        self.search = []           # catalog search results (every title)
+        self.images = {}           # /img/<name> -> bytes
 
     def respond(self, call):
         parts = call.route.strip("/").split("/")
+        if len(parts) == 4 and parts[1:4] == ["1.0", "catalog", "products"]:
+            return 200, "application/json", {"products": self.search}, None
+        if len(parts) == 2 and parts[0] == "img" and parts[1] in self.images:
+            return 200, "image/png", self.images[parts[1]], None
         if len(parts) == 5 and parts[1:4] == ["1.0", "catalog", "products"]:
             product = self.products.get(parts[4])
             return 200, "application/json", {"product": product or {}}, None
