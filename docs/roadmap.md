@@ -6,11 +6,11 @@
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
 | Audiobooks: complete metadata, author photos, matching series covers ([spec](specs/audiobook-metadata.md)) | 🔨 building 2026-12-17 |
 | Activity: titles for admins + headroom line (transcodes left, upload left) ([spec](specs/activity-titles-headroom.md)) | ✅ done 2026-12-15 (upload measured weekly, `Server/11-Speedtest/`) |
-| ai-server: Traefik route `ai.holy-grail.ch` for Open WebUI ([spec in HomeLab-AI-Server](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/specs/ai-stack.md)) | ✅ live 2026-12-14 (LAN guard rule for Traefik → ai-server :3000) |
+| ai-server: Traefik route `ai.holy-grail.ch` for Open WebUI ([spec in HomeLab-AI-Server](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/specs/ai-stack.md)) | ✅ live 2026-12-14 (Traefik → ai-server over mutual TLS `:3443`/`:8443`, direct HTTPS without Cloudflare, see [ai-direct-https](specs/ai-direct-https.md)) |
 | Home-Assistant: ai-server plug in totals, uptime, dashboard (wall power per AI activity) | ✅ 2026-12-14 |
-| AI-Server-Waker on :9003: 30 min idle off, web wake, HA plug-cycle fallback (`switch.ai_socket`) ([spec](specs/ai-server-waker.md)) | 🔨 waker 1.0.0 live, idle watcher in dry-run, HA cycle + alerts ready (2026-12-14); next: gate on the route (needs the firewall yes, Open questions), real cold wake after the benchmarks |
+| AI-Server-Waker on :9003: 30 min idle off, web wake, HA plug-cycle fallback (`switch.ai_socket`) ([spec](specs/ai-server-waker.md)) | 🔨 waker 1.0.0 live, wake gate on the route since 2026-12-14 (`9003` allowed for Traefik), HA cycle + alerts ready; idle watcher still in dry-run (`DRY_RUN=1`, keep-awake set); next: real cold wake, then arm the idle off (2026-12-17) |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
-| AI chat: second factor every 12 h, 12 h sessions, lockout on both AI flows ([spec](specs/ai-mfa-sessions.md)) | 🔨 live 2026-12-14; open: first-time authenticator setup inside the AI sign-in fails (owner decision in reminders) |
+| AI chat: second factor every 7 days per device, 7-day sessions, lockout on `ai-authentication` with the point given back after an accepted code ([spec](specs/ai-mfa-sessions.md)) | ✅ live 2026-12-14, 7 days and give-back 2026-12-16 |
 | SSO without Cloudflare: `sso.holy-grail.ch` direct for every login, AppSec WAF, worldwide with an impossible-travel check and new-country alert, AI back on `sso`, `auth` host retired ([spec](specs/sso-direct.md)) | ✅ live 2026-12-14; ✋ delete the unused tunnel hostname (By hand) |
 | SSO dashboard: subgroups for Media (TV, Audiobooks, Music, General) and Utilities (Services, Documentation), Tracker → My ratings ([spec](specs/sso-dashboard-subgroups.md)) | 🔨 live 2026-12-14; next: ✋ owner look at the whole dashboard, desktop + phone (done-list 1, 3), then archive |
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
@@ -18,8 +18,6 @@
 | Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
 
 ## Open questions
-
-- AI-Server-Waker: may Traefik reach the waker on fastpi `:9003`? fastpi's host-input-guard drops it today, so the wake gate cannot go on `ai.holy-grail.ch`. Options: ⭐ add `9003` to `TRAEFIK_BACKENDS` in `Docker/_global/scripts/host-input-guard.sh` (only Traefik's IP, like the beefy/tower wakers on 9001/9002) and run it; or leave ai-server always on (no gate, no idle off). [spec](specs/ai-server-waker.md)
 
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 - Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`

@@ -276,6 +276,14 @@ Token routers: `traefik.lt-token-routers` (Traefik).
 | Wake failure alert (v2.1.0): a campaign ending without Nextcloud POSTs `TowerWakeFailed` (reason `no_boot` / `service_down`, once per 6 h), `TowerWakeRecovered` when tower answers again; never a power-cycle (plug = owner); writes `tower_wake.prom` (textfile dir mount, group 65046) | `rust/src/alert.rs`, `docker-compose.yaml`, `.env` (`ALERTMANAGER_URL`, `WAKE_METRICS`), `grafana/alertmanager/` route `telegram-power` | `docker compose up -d`; Alertmanager: README grafana "Alert routing" | `tower-waker.metrics`: textfile has `tower_wake_phase` → phase | textfile dir group, Alertmanager API v2 |
 | Every Traefik router to tower runs a wake gate or a hard deny | `Traefik/traefik/dynamic/nextcloud.yml`, `tower-wake.yml` | Traefik file reload | `tower-waker.routes`: `tests/check_tower_routes.py` → ok N tower routers gated | a new tower route without `nextcloud-wake` / `tower-wake*` |
 
+## AI-Server-Waker
+
+| Customization | Where | Reapply | Verify | Update can break |
+|---|---|---|---|---|
+| Waker for ai-server (copy of Tower-Waker v2: Rust, scratch, host network `:9003`, uid 65070); gate `/gate` wakes only on a signed-in page load, WoL first, plug-cycle fallback via the local HA webhook, llama key and TLS client cert as secrets | `app/`, `rust/`, `docker-compose.yaml`, `secrets/` | `flock ~/.cache/claude-work/rust-build.lock ../_global/scripts/update-project.sh Docker/AI-Server-Waker build` | `curl -s http://192.168.1.2:9003/status` → `up`, `phase idle`; `tests/blackbox/run.sh` (no post-update-check id yet) | a Rust base-image bump; a rotated llama key or client cert not copied to `secrets/` |
+| Wake gate after the SSO login on the AI routes (not on `/ai-status`: an open tab never wakes it) | `../Traefik/traefik/dynamic/ai-wake.yml`, `ai.yml`, `ai-direct.yml`; `9003` in `TRAEFIK_BACKENDS` of `_global/scripts/host-input-guard.sh` | file reload | `docker logs traefik` clean; logged-out request to `ai.holy-grail.ch` does not wake | the host-input-guard losing `9003` (gate unreachable, the chat answers 5xx) |
+| Idle verdict pull (ai-server `ai-idle` → Prometheus `ai_idle_busy`, alert `AiServerAwakeLong`) | `scripts/ai-idle-pull.*`, user timer `ai-idle-pull.timer` | `systemctl --user enable --now ai-idle-pull.timer` | `bash tests/test-idle-pull.sh` | a change of the `/run/ai-idle.prom` format on ai-server |
+
 ## Claude-Mockups
 
 | Customization | Where | Reapply | Verify | Update can break |
