@@ -29,7 +29,7 @@ ABR has no language, abridged, author or VIP setting, searches by title only and
 
 | | Rule |
 |---|---|
-| filter | one of the book's authors (MAM title "… by Author, Author [ENG / …]"; case, accents, punctuation, spaces ignored): no match = nothing downloads, the request stays open for a manual pick (importer log `no release by …, no automatic grab`) |
+| filter | one of the book's authors (MAM title "… by Author, Author [ENG / …]"; case, accents, punctuation, spaces ignored; a middle name on either side does not matter: first + last name): no match = nothing downloads, the request stays open for a manual pick (importer log `no release by …, no automatic grab`) |
 | filter | requested language only (default EN), no fallback: nothing matches = nothing downloads, the request stays open |
 | filter | at least 1 seeder |
 | 1 | requested abridgement first (unabridged by default; abridged only when no unabridged release exists) |
