@@ -271,7 +271,7 @@ impl Updater {
 
             match port {
                 Some(p) if needs_update(p, last_port, &qbit_port) => {
-                    println!(">>>\n      ProtonVPN assigned a new forwarded port: {p} (was: {last_port}) — triggering qBittorrent update\n<<<");
+                    println!(">>>\n      VPN provider assigned a new forwarded port: {p} (was: {last_port}) — triggering qBittorrent update\n<<<");
                     println!("Port update needed: VPN={p}, qBit={qbit_port} (last={last_port})");
                     if let Err(e) = self.set_preferences(&format!("{{\"listen_port\":{p}}}")) {
                         println!("Port update failed: {e} - retrying in {} s", self.cfg.zero_retry_interval);
@@ -279,7 +279,7 @@ impl Updater {
                         continue;
                     }
                     println!("Port updated to {p}");
-                    self.log_event("port_update", p, last_port, &format!("ProtonVPN assigned new port {p} (was {last_port})"), &vpn_ip);
+                    self.log_event("port_update", p, last_port, &format!("VPN provider assigned new port {p} (was {last_port})"), &vpn_ip);
                     last_port = p;
                     zero_count = 0;
                     failed_restarts = 0;

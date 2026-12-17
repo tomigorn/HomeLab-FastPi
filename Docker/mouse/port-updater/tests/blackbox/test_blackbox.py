@@ -161,7 +161,7 @@ class SyncFlow(Base):
         up = [e for e in h if e["event"] == "port_update"]
         self.assertEqual(len(up), 1)
         self.assertEqual((up[0]["port"], up[0]["old_port"], up[0]["vpn_ip"]), (45000, 0, "198.51.100.7"))
-        self.assertEqual(up[0]["message"], "ProtonVPN assigned new port 45000 (was 0)")
+        self.assertEqual(up[0]["message"], "VPN provider assigned new port 45000 (was 0)")
         for line in self.raw_history():
             self.assertEqual(list(json.loads(line)), KEYS)
             self.assertRegex(json.loads(line)["timestamp"], TS_RE)
@@ -169,7 +169,7 @@ class SyncFlow(Base):
 
         with w.lock:
             w.ports = [46000]
-        n = self.wait_log(r"ProtonVPN assigned a new forwarded port: 46000 \(was: 45000\)", 20, n)
+        n = self.wait_log(r"VPN provider assigned a new forwarded port: 46000 \(was: 45000\)", 20, n)
         self.wait_log(r"^Port update needed: VPN=46000, qBit=45000 \(last=45000\)$", 5, n - 1)
         n = self.wait_log(r"^Port updated to 46000$", 10, n)
         self.assertEqual(w.prefs["listen_port"], 46000)
@@ -345,7 +345,7 @@ class HistoryCapped(Base):
 
 SEED = [
     '{"timestamp":"2026-11-01T10:00:00+0100","event":"startup","port":0,"old_port":0,"vpn_ip":"","message":"Port updater started"}',
-    '{"timestamp":"2026-11-01T10:01:00+0100","event":"port_update","port":40000,"old_port":0,"vpn_ip":"203.0.113.9","message":"ProtonVPN assigned new port 40000 (was 0)"}',
+    '{"timestamp":"2026-11-01T10:01:00+0100","event":"port_update","port":40000,"old_port":0,"vpn_ip":"203.0.113.9","message":"VPN provider assigned new port 40000 (was 0)"}',
     'not json at all',
     '',
     '{"timestamp":"2026-11-01T11:00:00+0100","event":"zero_port","port":0,"old_port":40000,"vpn_ip":"","message":"Port is 0 (1/3) — x"}',

@@ -205,14 +205,14 @@ while true; do
   # Update if: forwarded port changed, or qBit port is unset (1) or empty (e.g. after a restart)
   if [ -n "$PORT" ] && [ "$PORT" != "0" ] && { [ "$PORT" != "$LAST_PORT" ] || [ "$QBIT_PORT" = "1" ] || [ -z "$QBIT_PORT" ]; }; then
     echo ">>>"
-    echo "      ProtonVPN assigned a new forwarded port: $PORT (was: $LAST_PORT) — triggering qBittorrent update"
+    echo "      VPN provider assigned a new forwarded port: $PORT (was: $LAST_PORT) — triggering qBittorrent update"
     echo "<<<"
     echo "Port update needed: VPN=$PORT, qBit=$QBIT_PORT (last=$LAST_PORT)"
     curl -s -b /tmp/qbit_cookie \
       --data-urlencode "json={\"listen_port\":$PORT}" \
       http://${GLUETUN_IP}:8080/api/v2/app/setPreferences
     echo "Port updated to $PORT"
-    log_event "port_update" "$PORT" "$LAST_PORT" "ProtonVPN assigned new port $PORT (was $LAST_PORT)" "$VPN_IP"
+    log_event "port_update" "$PORT" "$LAST_PORT" "VPN provider assigned new port $PORT (was $LAST_PORT)" "$VPN_IP"
     LAST_PORT=$PORT
     ZERO_PORT_COUNT=0
 
