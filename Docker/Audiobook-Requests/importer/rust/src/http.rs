@@ -333,6 +333,12 @@ async fn grab(app: &App, target: &str, pass: &HeaderMap, data: Option<Bytes>) ->
             match added_hash(&before, &after) {
                 Some(Some(h)) => {
                     log::info!("grab {guid}: torrent {}", &h[..8.min(h.len())]);
+                    if let Some(ok) = app.release_narrator_of(&guid).await {
+                        match crate::metadata::record_release_narrator(&app.cfg, &h, ok) {
+                            Ok(()) => log::info!("grab {guid}: {} the requested narrator's release", if ok { "is" } else { "is not" }),
+                            Err(e) => log::warn!("narrators.json: {e}"),
+                        }
+                    }
                     app.remember_grab(guid, h).await;
                     return result;
                 }
@@ -376,6 +382,11 @@ async fn forward(app: &App, method: Method, path_and_query: &str, headers: &Head
         let results: Vec<Value> = serde_json::from_slice::<Value>(&body).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
         let narrated = if !results.is_empty() && !prefs.narrators.is_empty() { narrated_guids(app, target, &pass, &prefs.narrators).await } else { HashSet::new() };
         let ranked = for_abr(results.clone(), &prefs, Some(&app.cfg.proxy_base), &narrated);
+        for r in &results {
+            if let Some(ok) = str_of(r.get("guid")).and_then(|g| crate::metadata::narrator_verdict(g, &narrated, &prefs.narrators).map(|ok| (g, ok))) {
+                app.remember_release_narrator(ok.0.to_string(), ok.1).await;
+            }
+        }
         log::info!(
             "search {query_text:?}: {} -> {} results ({}, unabridged={}, authors={:?}, narrator releases={})",
             results.len(),

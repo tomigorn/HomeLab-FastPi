@@ -22,6 +22,7 @@ pub struct App {
     pub quota_lock: Mutex<()>,
     pub grab_lock: Mutex<()>,
     grabs: Mutex<HashMap<String, (String, Instant)>>,
+    release_narrators: Mutex<HashMap<String, (bool, Instant)>>,
     prefs_cache: Mutex<HashMap<String, (Instant, Prefs)>>,
     abs_cache: Mutex<AbsCache>,
     products: Mutex<HashMap<String, (Instant, Option<Value>)>>,
@@ -58,6 +59,7 @@ impl App {
             quota_lock: Mutex::new(()),
             grab_lock: Mutex::new(()),
             grabs: Mutex::new(HashMap::new()),
+            release_narrators: Mutex::new(HashMap::new()),
             prefs_cache: Mutex::new(HashMap::new()),
             abs_cache: Mutex::new(AbsCache::default()),
             products: Mutex::new(HashMap::new()),
@@ -69,6 +71,17 @@ impl App {
         let mut grabs = self.grabs.lock().await;
         grabs.retain(|_, (_, at)| at.elapsed() < GRAB_TTL);
         grabs.insert(guid, (hash, Instant::now()));
+    }
+
+    /// Search time: whether each offered release is the requested narrator's (kept an hour, like the grabs).
+    pub async fn remember_release_narrator(&self, guid: String, ok: bool) {
+        let mut m = self.release_narrators.lock().await;
+        m.retain(|_, (_, at)| at.elapsed() < GRAB_TTL);
+        m.insert(guid, (ok, Instant::now()));
+    }
+
+    pub async fn release_narrator_of(&self, guid: &str) -> Option<bool> {
+        self.release_narrators.lock().await.get(guid).filter(|(_, at)| at.elapsed() < GRAB_TTL).map(|(ok, _)| *ok)
     }
 
     pub async fn grab_hash(&self, guid: &str) -> Option<String> {

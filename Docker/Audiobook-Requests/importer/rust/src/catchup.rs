@@ -164,11 +164,6 @@ pub fn catch_up_plan(item: &Value, series: &[(String, Option<String>)], product:
     fields::plan(&current_fields(item, series), None, &proposed_fields(product))
 }
 
-/// ABS's own match for a certain book: this ASIN, empty fields filled, nothing overwritten, cover kept.
-pub fn match_body(region: &str, asin: &str) -> Value {
-    json!({"provider": crate::clients::provider(Some(region)).0, "asin": asin, "overrideCover": false, "overrideDetails": false})
-}
-
 /// The Audible search for an item: its title without edition marks and its first author.
 pub fn search_query(item: &Value) -> (String, String) {
     let m = meta(item);
@@ -315,8 +310,7 @@ mod tests {
     }
 
     #[test]
-    fn apply_is_abs_match_without_overrides() {
-        assert_eq!(match_body("co.uk", "B2"), json!({"provider": "audible.uk", "asin": "B2", "overrideCover": false, "overrideDetails": false}));
+    fn search_uses_the_title_without_edition_marks() {
         assert_eq!(search_query(&item("Life of Pi (Unabridged)", "Yann Martel, X", "", 1.0, "")), ("Life of Pi".to_string(), "Yann Martel".to_string()));
     }
 }
