@@ -1,0 +1,91 @@
+# ai-server health (HomeLab-AI-Server scripts/health/ai-health, /run/ai-health.prom every minute; copied by AI-Server-Waker scripts/ai-idle-pull.sh as ai_health.prom, removed while ai-server is off).
+# Every rule needs a fresh file (< 15 min): nothing fires while ai-server sleeps. Web search down is AiWebVpnDown (rules/ai-stats.yml).
+groups:
+  - name: ai-health
+    rules:
+      - alert: AiHealthStale
+        expr: time() - max(ai_health_updated_timestamp_seconds) > 900
+        for: 15m
+        labels:
+          severity: info
+          notify: digest
+        annotations:
+          summary: "ai-server health file stale"
+          description: "ai-server answers but ai-health has not written /run/ai-health.prom for over 15 min: Open WebUI, mount and ECC alerts are blind. <code>ssh ai-server-direct 'systemctl status ai-health.timer ai-health.service'</code>"
+
+      - alert: AiOpenWebuiDown
+        expr: |-
+          max(ai_health_container_up{name="open-webui"}) == 0
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Open WebUI is down on ai-server"
+          description: >-
+            ai-server is up but the open-webui container is not running or not healthy for 10 min. If /srv/webui is not mounted too, Tang on fastpi (:7500) did not unlock it.
+            <code>ssh ai-server-direct 'sudo docker ps -a --filter name=open-webui; findmnt /srv/webui; systemctl status open-webui-loop open-webui-start'</code> (never read its logs: chat data).
+
+      - alert: AiWebuiVolumeNotMounted
+        expr: |-
+          max(ai_health_mounted{path="/srv/webui"}) == 0
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "/srv/webui (Open WebUI's encrypted volume) is not mounted"
+          description: >-
+            The LUKS volume of Open WebUI is locked or its mount failed for 10 min: chats are unavailable. Check Tang on fastpi (<code>docker ps | grep tang</code>, :7500), then
+            <code>ssh ai-server-direct 'systemctl status open-webui-loop srv-webui.mount; sudo clevis-luks-askpass -l'</code>.
+
+      - alert: AiBulkNotMounted
+        expr: |-
+          max(ai_health_mounted{path="/srv/bulk"}) == 0
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "/srv/bulk (encrypted WD drive) is not mounted"
+          description: >-
+            The LUKS drive /srv/bulk is locked or its mount failed for 10 min: YaCy's index and bulk files are unavailable (web search continues without the own index).
+            Check Tang on fastpi, then <code>ssh ai-server-direct 'findmnt /srv/bulk; systemctl status systemd-cryptsetup@bulk srv-bulk.mount'</code>.
+
+      - alert: AiLlamaQueueDown
+        expr: |-
+          max(ai_health_container_up{name="llama-queue"}) == 0
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "llama-queue is down on ai-server"
+          description: >-
+            The fair queue in front of llama.cpp (:8080) is not running or not healthy for 10 min: every chat and the coding API fail.
+            <code>ssh ai-server-direct 'sudo docker ps -a --filter name=llama-queue'</code>.
+
+      - alert: AiEccCorrectedErrors
+        expr: |-
+          max(ai_health_ecc_corrected_24h) > 0
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ai-server: corrected ECC memory errors in the last 24 h"
+          description: >-
+            {{ $value }} corrected RAM errors (rasdaemon) in the last 24 h. Recurring ones on the same page mean stuck cells or a bad DIMM; see the review 2026-12-17 H3.
+            <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -20'</code>.
+
+      - alert: AiEccUncorrectedOrMce
+        expr: |-
+          (max(ai_health_ecc_uncorrected_7d) > 0 or max(ai_health_mce_7d) > 0)
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        labels:
+          severity: critical
+        annotations:
+          summary: "ai-server: uncorrected RAM error or machine check in the last 7 days"
+          description: >-
+            rasdaemon logged an uncorrected memory error or a machine-check exception on ai-server (the box can reset under load). Stop GPU and RAM stress.
+            <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -30'</code>.
