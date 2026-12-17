@@ -1,5 +1,5 @@
 ---
-title: "Llama-Queue (fair queue)"
+title: "Llama-Queue (fair queue)"
 ring: production
 quadrant: services
 tags: [ai-server, ai]

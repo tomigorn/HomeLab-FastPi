@@ -1,5 +1,5 @@
 ---
-title: "AMD Strix Halo (Ryzen AI Max+ 395)"
+title: "AMD Strix Halo (Ryzen AI Max+ 395)"
 ring: learning
 quadrant: hardware
 tags: [ai-server, ai]

@@ -1,5 +1,5 @@
 ---
-title: "AI TLS proxy (own CA, mTLS)"
+title: "AI TLS proxy (own CA, mTLS)"
 ring: production
 quadrant: devops
 tags: [ai-server, ai, security, network]

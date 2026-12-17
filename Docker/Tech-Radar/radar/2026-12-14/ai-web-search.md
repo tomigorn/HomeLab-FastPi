@@ -1,5 +1,5 @@
 ---
-title: "Web search on demand (privacy rules)"
+title: "Web search on demand (privacy rules)"
 ring: production
 quadrant: services
 tags: [ai-server, ai]

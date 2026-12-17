@@ -1,5 +1,5 @@
 ---
-title: "Laguna S 2.1 (planner, not adopted)"
+title: "Laguna S 2.1 (planner, not adopted)"
 ring: retired
 quadrant: services
 tags: [ai-server, ai]
