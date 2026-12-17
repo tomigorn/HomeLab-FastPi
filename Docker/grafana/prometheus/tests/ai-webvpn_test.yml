@@ -22,7 +22,7 @@ tests:
           - exp_labels: {severity: info, notify: weekly}
             exp_annotations:
               summary: "Web-VPN paused: waiting for its own WireGuard key"
-              description: "Web search of the uncensored model is off (fail closed) until the tunnel has its own ProtonVPN WireGuard key: HomeLab-AI-Server Docker/Web-VPN/README.md, section Key."
+              description: "Web search of the uncensored model is off (fail closed) until the tunnel has its own VPN WireGuard key: HomeLab-AI-Server Docker/Web-VPN/README.md, section Key."
   - name: tunnel down while ai-server is up and not paused fires after 15 min
     interval: 1m
     input_series:
