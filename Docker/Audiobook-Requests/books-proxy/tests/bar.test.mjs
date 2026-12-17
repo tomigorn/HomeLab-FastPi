@@ -15,7 +15,7 @@ const DL = { name: "Downloads", id: "downloads", total: 1.8 * TB, used: 253 * GB
     de: "Torrents seeden weiter (MyAnonamouse-Regeln), daher wächst das nur. Ab 80 % von Hand Platz schaffen; es wird nichts automatisch entfernt." } };
 const MAM = { name: "MyAnonamouse", limited: false, window: "rolling", level: "ok",
   searches: { used: 4, limit: null, level: "ok" }, downloads: { used: 2, limit: null, level: "ok" } };
-const VPN = { name: "ProtonVPN Plus", kind: "VPN", lifetime: false, expires: "2027-06-15", daysLeft: 230, expired: false, level: "ok" };
+const VPN = { name: "VPN Plus", kind: "VPN", lifetime: false, expires: "2027-06-15", daysLeft: 230, expired: false, level: "ok" };
 
 function usage(extra = {}) {
   return { ok: true, generated: new Date().toISOString(), showUnlimited: true, note: { en: "Searches and downloads go through Prowlarr to MyAnonamouse.", de: "Suchen und Downloads laufen über Prowlarr." },
@@ -116,7 +116,7 @@ test("quota unavailable: no quota chip, rest unchanged", async () => {
 
 test("next renewal from the subscriptions", async () => {
   const w = await bar();
-  assert.match($(w, "#indexer-bar .ib-chips").textContent, /Next renewal: ProtonVPN Plus in 230 d/);
+  assert.match($(w, "#indexer-bar .ib-chips").textContent, /Next renewal: VPN Plus in 230 d/);
 });
 
 test("panel lists indexers, subscriptions and storage", async () => {
