@@ -12,4 +12,4 @@ Finds and downloads the media friends ask for.
 - **Access:** web UIs behind the single login
 - **Requests:** friends ask for titles on the request page (Seerr)
 
-**Links:** [Machines](https://specs.holy-grail.ch/#beefy) · [Requests guide](https://wiki.holy-grail.ch/apps/requests/) · [Seerr](https://stack.holy-grail.ch/services/seerr) · [gluetun and ProtonVPN](https://stack.holy-grail.ch/devops/gluetun) · [Jellyfin](https://stack.holy-grail.ch/services/jellyfin)
+**Links:** [Machines](https://specs.holy-grail.ch/#beefy) · [Requests guide](https://wiki.holy-grail.ch/apps/requests/) · [Seerr](https://stack.holy-grail.ch/services/seerr) · [gluetun](https://stack.holy-grail.ch/devops/gluetun) · [Jellyfin](https://stack.holy-grail.ch/services/jellyfin)
