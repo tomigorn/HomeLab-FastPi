@@ -1,6 +1,6 @@
 //! Catch-up of books never matched (no ASIN): an Audible edition counts as certain only when it is the same book (title + author,
-//! the library check's rule), in the same language, read by our narrator (when we know one) and as long as our copy (±2 %, at least ±3 min),
-//! and all such editions are one recording. Everything else is uncertain and listed for the owner, never guessed.
+//! the library check's rule), in the same language, read by our narrator (when we know one), abridged or not like our copy, as long as our copy
+//! (±1 %, narrator unknown ±0.5 %, at least ±3 min), and all such editions are one recording. Everything else is uncertain and listed for the owner, never guessed.
 use crate::fields::{self, Plan};
 use crate::owned::{same_book, search_title, Wanted};
 use crate::ranking::norm_name;
@@ -8,7 +8,8 @@ use crate::util::str_of;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
 
-pub const TOLERANCE_SHARE: f64 = 0.02;
+pub const TOLERANCE_SHARE: f64 = 0.01;
+pub const TOLERANCE_SHARE_UNKNOWN: f64 = 0.005;
 pub const TOLERANCE_MIN_S: f64 = 180.0;
 
 fn meta(item: &Value) -> &Value {
@@ -27,9 +28,34 @@ pub fn item_duration(item: &Value) -> f64 {
     item.pointer("/media/duration").and_then(Value::as_f64).unwrap_or(0.0)
 }
 
-/// Same length: within 2 % of our copy, at least 3 minutes either way.
-pub fn same_length(ours_s: f64, audible_min: f64) -> bool {
-    ours_s > 0.0 && audible_min > 0.0 && (audible_min * 60.0 - ours_s).abs() <= (ours_s * TOLERANCE_SHARE).max(TOLERANCE_MIN_S)
+/// Same length: our narrator known 1 %, unknown 0.5 % (the length is then the only proof), at least 3 minutes either way.
+pub fn same_length(ours_s: f64, audible_min: f64, narrator_known: bool) -> bool {
+    let share = if narrator_known { TOLERANCE_SHARE } else { TOLERANCE_SHARE_UNKNOWN };
+    ours_s > 0.0 && audible_min > 0.0 && (audible_min * 60.0 - ours_s).abs() <= (ours_s * share).max(TOLERANCE_MIN_S)
+}
+
+/// Abridged or not, as Audible's format_type says ("abridged") and ABS's abridged flag.
+pub fn abridged_product(p: &Value) -> bool {
+    str_of(p.get("format_type")).is_some_and(|f| f.eq_ignore_ascii_case("abridged"))
+}
+
+pub fn abridged_item(item: &Value) -> bool {
+    meta(item).get("abridged").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Separate recordings: another narrator, or the same narrator more than 2 minutes apart (the same recording in two regions differs by a minute at most).
+pub fn recordings(products: &[&Value]) -> usize {
+    let mut keyed: Vec<(BTreeSet<String>, f64)> = products.iter().map(|p| (people_key(&product_narrators(p)), runtime(p))).collect();
+    keyed.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let mut count = 0;
+    let mut last: Option<&(BTreeSet<String>, f64)> = None;
+    for k in &keyed {
+        if !last.is_some_and(|l| l.0 == k.0 && k.1 - l.1 <= 2.0) {
+            count += 1;
+        }
+        last = Some(k);
+    }
+    count
 }
 
 fn product_narrators(p: &Value) -> Vec<String> {
@@ -58,9 +84,13 @@ pub fn runtime(p: &Value) -> f64 {
 
 /// The decision for one ABS item (minified listing) of library language `lang` over Audible search results (region, product).
 pub fn decide(item: &Value, lang: &str, found: &[(String, Value)]) -> Verdict {
-    let books: Vec<&(String, Value)> = found.iter().filter(|(_, p)| Wanted::from_product(p).is_some_and(|w| w.language == lang && same_book(&w, item))).collect();
+    let abridged = abridged_item(item);
+    let books: Vec<&(String, Value)> = found
+        .iter()
+        .filter(|(_, p)| abridged_product(p) == abridged && Wanted::from_product(p).is_some_and(|w| w.language == lang && same_book(&w, item)))
+        .collect();
     let Some(first) = books.first() else {
-        return Verdict::Uncertain { reason: "no Audible edition with this title and author".into(), closest: None };
+        return Verdict::Uncertain { reason: format!("no {} Audible edition with this title and author", if abridged { "abridged" } else { "unabridged" }), closest: None };
     };
     let ours = people_key(&item_narrators(item));
     let read: Vec<&&(String, Value)> = books.iter().filter(|(_, p)| ours.is_empty() || !ours.is_disjoint(&people_key(&product_narrators(p)))).collect();
@@ -69,14 +99,14 @@ pub fn decide(item: &Value, lang: &str, found: &[(String, Value)]) -> Verdict {
         return Verdict::Uncertain { reason: format!("Audible editions read by {}, ours by {}", theirs.join(" / "), item_narrators(item).join(", ")), closest: Some(first.1.clone()) };
     };
     let duration = item_duration(item);
-    let fit: Vec<&&&(String, Value)> = read.iter().filter(|(_, p)| same_length(duration, runtime(p))).collect();
+    let fit: Vec<&&&(String, Value)> = read.iter().filter(|(_, p)| same_length(duration, runtime(p), !ours.is_empty())).collect();
     if fit.is_empty() {
         let lengths: Vec<String> = read.iter().map(|(_, p)| format!("{} min", runtime(p))).collect();
         return Verdict::Uncertain { reason: format!("length differs: ours {} min, Audible {}", (duration / 60.0).round(), lengths.join(" / ")), closest: Some(read_first.1.clone()) };
     }
-    let recordings: BTreeSet<BTreeSet<String>> = fit.iter().map(|(_, p)| people_key(&product_narrators(p))).collect();
-    if recordings.len() > 1 {
-        return Verdict::Uncertain { reason: format!("{} Audible recordings of this length, narrator unknown", recordings.len()), closest: Some(fit[0].1.clone()) };
+    let n = recordings(&fit.iter().map(|f| &f.1).collect::<Vec<_>>());
+    if n > 1 {
+        return Verdict::Uncertain { reason: format!("{n} Audible recordings of this length"), closest: Some(fit[0].1.clone()) };
     }
     let ours_pub = publisher_key(str_of(meta(item).get("publisher")).unwrap_or(""));
     let pick = fit.iter().find(|(_, p)| !ours_pub.is_empty() && publisher_key(str_of(p.get("publisher_name")).unwrap_or("")) == ours_pub).unwrap_or(&fit[0]);
@@ -84,12 +114,25 @@ pub fn decide(item: &Value, lang: &str, found: &[(String, Value)]) -> Verdict {
 }
 
 /// The item's fields as the snapshot compares them, from the minified listing (names as "A, B" strings there).
-pub fn current_fields(item: &Value) -> Map<String, Value> {
+/// The series of an item from ABS's "Name #n, Other #m" string, given the names of the series it belongs to (names may contain ", ").
+pub fn parse_series(series_name: &str, names: &[String]) -> Vec<(String, Option<String>)> {
+    let mut found: Vec<(usize, String, Option<String>)> = vec![];
+    for name in names {
+        let Some(at) = series_name.find(name.as_str()) else { continue };
+        let rest = &series_name[at + name.len()..];
+        let seq = rest.strip_prefix(" #").map(|r| r.split(", ").next().unwrap_or("").trim().to_string()).filter(|q| !q.is_empty());
+        found.push((at, name.clone(), seq));
+    }
+    found.sort_by_key(|f| f.0);
+    found.into_iter().map(|(_, n, q)| (n, q)).collect()
+}
+
+pub fn current_fields(item: &Value, series: &[(String, Option<String>)]) -> Map<String, Value> {
     let m = meta(item);
-    let series: Vec<String> = split_names(str_of(m.get("seriesName")));
+
     let full = json!({"media": {"tags": item.pointer("/media/tags").cloned().unwrap_or(json!([])), "metadata": {
         "title": m.get("title"), "subtitle": m.get("subtitle"), "authors": split_names(str_of(m.get("authorName"))), "narrators": item_narrators(item),
-        "series": series.iter().map(|s| json!({"name": s})).collect::<Vec<_>>(), "publishedYear": m.get("publishedYear"), "publisher": m.get("publisher"),
+        "series": series.iter().map(|(n, q)| json!({"name": n, "sequence": q})).collect::<Vec<_>>(), "publishedYear": m.get("publishedYear"), "publisher": m.get("publisher"),
         "language": m.get("language"), "genres": m.get("genres"), "description": m.get("description"), "isbn": m.get("isbn"), "asin": m.get("asin")}}});
     let cover = if item.pointer("/media/coverPath").is_some_and(|c| !fields::is_empty(c)) { "set" } else { "" };
     fields::snapshot(&full, cover)
@@ -117,8 +160,8 @@ pub fn proposed_fields(p: &Value) -> Map<String, Value> {
 }
 
 /// A catch-up write never replaces a value: books without an earlier match have no record of what was changed by hand.
-pub fn catch_up_plan(item: &Value, product: &Value) -> Plan {
-    fields::plan(&current_fields(item), None, &proposed_fields(product))
+pub fn catch_up_plan(item: &Value, series: &[(String, Option<String>)], product: &Value) -> Plan {
+    fields::plan(&current_fields(item, series), None, &proposed_fields(product))
 }
 
 /// ABS's own match for a certain book: this ASIN, empty fields filled, nothing overwritten, cover kept.
@@ -158,12 +201,45 @@ mod tests {
 
     #[test]
     fn length_tolerance() {
-        assert!(same_length(600.0 * 60.0, 611.0));
-        assert!(!same_length(600.0 * 60.0, 613.0));
-        assert!(same_length(60.0 * 60.0, 63.0), "short books: at least 3 minutes");
-        assert!(!same_length(60.0 * 60.0, 64.0));
-        assert!(!same_length(0.0, 60.0));
-        assert!(!same_length(3600.0, 0.0));
+        assert!(same_length(600.0 * 60.0, 606.0, true), "our narrator: 1 %");
+        assert!(!same_length(600.0 * 60.0, 607.0, true));
+        assert!(same_length(60.0 * 60.0, 63.0, true), "short books: at least 3 minutes");
+        assert!(!same_length(60.0 * 60.0, 64.0, true));
+        assert!(same_length(1653.0 * 60.0, 1645.0, false), "narrator unknown: 0.5 %");
+        assert!(!same_length(1653.0 * 60.0, 1627.0, false), "Without Remorse: 26 min off on 27 h is not the same length");
+        assert!(!same_length(0.0, 60.0, true));
+        assert!(!same_length(3600.0, 0.0, false));
+    }
+
+    #[test]
+    fn an_abridged_edition_is_never_our_unabridged_copy() {
+        let it = item("The Wee Free Men", "Terry Pratchett", "", 432.0, "");
+        let mut abridged = product("B1", "The Wee Free Men", "Terry Pratchett", &["Tony Robinson"], 431.0, "Corgi", "english");
+        abridged["format_type"] = json!("abridged");
+        assert_eq!(certain_asin(&decide(&it, "EN", &[("com".to_string(), abridged)])), None);
+    }
+
+    #[test]
+    fn same_narrator_two_recordings_is_uncertain() {
+        let it = item("The Affair", "Lee Child", "Jeff Harding", 845.0, "");
+        let found = vec![("com".to_string(), product("A1", "The Affair", "Lee Child", &["Jeff Harding"], 845.0, "Penguin", "english")),
+                         ("co.uk".to_string(), product("A2", "The Affair", "Lee Child", &["Jeff Harding"], 838.0, "Transworld", "english")),
+                         ("co.uk".to_string(), product("A3", "The Affair", "Lee Child", &["Jeff Harding"], 846.0, "Penguin", "english"))];
+        match decide(&it, "EN", &found) {
+            Verdict::Uncertain { reason, .. } => assert!(reason.contains("2 Audible recordings"), "{reason}"),
+            v => panic!("{v:?}"),
+        }
+    }
+
+    #[test]
+    fn series_names_with_commas_stay_whole() {
+        let names = vec!["Memory, Sorrow & Thorn".to_string()];
+        assert_eq!(parse_series("Memory, Sorrow & Thorn #1", &names), [("Memory, Sorrow & Thorn".to_string(), Some("1".to_string()))]);
+        let two = vec!["A, B".to_string(), "C".to_string()];
+        assert_eq!(parse_series("A, B #2.5, C", &two), [("A, B".to_string(), Some("2.5".to_string())), ("C".to_string(), None)]);
+        assert!(parse_series("", &[]).is_empty());
+        let it = item("The Dragonbone Chair", "Tad Williams", "", 1.0, "");
+        assert_eq!(current_fields(&it, &[("Memory, Sorrow & Thorn".into(), Some("1".into()))])["series"], json!(["Memory, Sorrow & Thorn #1"]));
     }
 
     #[test]
@@ -185,11 +261,11 @@ mod tests {
     #[test]
     fn without_a_narrator_the_length_must_single_out_one_recording() {
         let it = item("Without Remorse", "Tom Clancy", "", 1653.0, "");
-        let one = vec![("com".to_string(), product("B1", "Without Remorse", "Tom Clancy", &["Michael Prichard"], 1655.0, "Random House", "english")),
+        let one = vec![("com".to_string(), product("B1", "Without Remorse", "Tom Clancy", &["Michael Prichard"], 1654.0, "Random House", "english")),
                        ("com".to_string(), product("B2", "Without Remorse", "Tom Clancy", &["J. Charles"], 400.0, "Brilliance", "english"))];
         assert_eq!(certain_asin(&decide(&it, "EN", &one)).as_deref(), Some("B1"));
         let two = vec![("com".to_string(), product("B1", "Without Remorse", "Tom Clancy", &["Michael Prichard"], 1655.0, "Random House", "english")),
-                       ("co.uk".to_string(), product("B3", "Without Remorse", "Tom Clancy", &["Someone Else"], 1650.0, "Penguin", "english"))];
+                       ("co.uk".to_string(), product("B3", "Without Remorse", "Tom Clancy", &["Someone Else"], 1652.0, "Penguin", "english"))];
         match decide(&it, "EN", &two) {
             Verdict::Uncertain { reason, .. } => assert!(reason.contains("2 Audible recordings"), "{reason}"),
             v => panic!("{v:?}"),
@@ -217,11 +293,11 @@ mod tests {
         assert!(reason(decide(&it, "EN", &other_length)).contains("length differs: ours 658 min"));
         let narr = item("Mornings in Jenin", "Susan Abulhawa", "Someone", 726.0, "");
         assert!(reason(decide(&narr, "EN", &other_length)).contains("read by Suzanne Toren, ours by Someone"));
-        assert!(reason(decide(&it, "EN", &[])).contains("no Audible edition"));
+        assert!(reason(decide(&it, "EN", &[])).contains("Audible edition with this title and author"));
         let other_author = vec![("com".to_string(), product("B9", "Mornings in Jenin", "Somebody Else", &["Suzanne Toren"], 658.0, "X", "english"))];
-        assert!(reason(decide(&it, "EN", &other_author)).contains("no Audible edition"));
+        assert!(reason(decide(&it, "EN", &other_author)).contains("Audible edition with this title and author"));
         let german = vec![("de".to_string(), product("B8", "Mornings in Jenin", "Susan Abulhawa", &["Suzanne Toren"], 658.0, "X", "german"))];
-        assert!(reason(decide(&it, "EN", &german)).contains("no Audible edition"));
+        assert!(reason(decide(&it, "EN", &german)).contains("Audible edition with this title and author"));
         let no_runtime = vec![("com".to_string(), product("B7", "Mornings in Jenin", "Susan Abulhawa", &["Suzanne Toren"], 0.0, "X", "english"))];
         assert!(reason(decide(&it, "EN", &no_runtime)).contains("length differs"));
     }
@@ -230,7 +306,7 @@ mod tests {
     fn catch_up_fills_empty_fields_and_keeps_the_rest() {
         let it = item("Worth Dying For", "Lee Child", "Jeff Harding", 827.0, "Transworld Digital");
         let p = product("B2", "Worth Dying For", "Lee Child", &["Jeff Harding"], 828.0, "Penguin", "english");
-        let plan = catch_up_plan(&it, &p);
+        let plan = catch_up_plan(&it, &[], &p);
         assert_eq!(plan.fill, ["series", "publishedYear", "genres", "description", "asin"]);
         assert!(plan.replace.is_empty());
         assert_eq!(plan.kept, ["publisher", "cover"]);
