@@ -14,7 +14,7 @@ HOSTS = [
     ("fastpi", None, "sbc", "edge, SSO, DNS, VPN"),
     ("beefy", "beefy-direct", "tower", "media server"),
     ("tower", "tower-direct", "nas", "NAS"),
-    ("ai-server", "ai-server-direct", "tower", "LLM host, Web-VPN, TLS proxy"),
+    ("ai-server", "ai-server-direct", "tower", "LLM host, fair queue, Web-VPN, TLS proxy"),
 ]
 FORBIDDEN_KEYS = ("serial", "mac", "ip", "bios")
 TOWER_MIN_BYTES = 64 * 10**9

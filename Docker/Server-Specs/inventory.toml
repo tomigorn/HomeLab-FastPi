@@ -347,6 +347,7 @@ name = "RAM 8x 32 GB"
 make = "Samsung"
 model = "M386A4G40DM0-CPB (DDR4-2133 LRDIMM, PC4-17000)"
 facts = "256 GB, all 8 slots, 4 channels: about 68 GB/s memory bandwidth (theoretical)"
+notes = "36 corrected memory errors in one boot before a hard reset on 2026-12-17, none since (rasdaemon watches), cause not decoded yet"
 
 [[item]]
 id = "ai-server-gpu"
@@ -365,8 +366,8 @@ name = "Boot SSD"
 make = "Samsung"
 model = "850 EVO 500GB"
 size = "500 GB"
-smart = "PASSED, 94% wear left, 14,498 h on"
-smart_read = 2026-12-14
+smart = "PASSED, 94% wear left, 14,563 h on"
+smart_read = 2026-12-17
 
 [[item]]
 id = "ai-server-ssd-models"
@@ -376,8 +377,8 @@ name = "Models SSD (/srv/models)"
 make = "Crucial"
 model = "MX300 1TB"
 size = "1 TB"
-smart = "PASSED, 97% life left, 29,746 h on"
-smart_read = 2026-12-14
+smart = "PASSED, 97% life left, 29,811 h on"
+smart_read = 2026-12-17
 
 [[item]]
 id = "ai-server-hdd-bulk"
@@ -387,9 +388,9 @@ name = "Bulk HDD (/srv/bulk)"
 make = "Western Digital"
 model = "Black WD2002FAEX 2TB"
 size = "2 TB"
-smart = "PASSED, 0 reallocated, 25,728 h on"
-smart_read = 2026-12-14
-notes = "old drive: never the only copy"
+smart = "PASSED, 0 reallocated, 25,793 h on"
+smart_read = 2026-12-17
+notes = "old drive: never the only copy; LUKS2, unlocks at boot through Tang on fastpi"
 
 # --- Plugs, network, power, accessories -----------------------------------------
 
