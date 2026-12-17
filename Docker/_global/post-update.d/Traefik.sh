@@ -1,5 +1,6 @@
 # Traefik customizations (Docker/CUSTOMIZATIONS.md "Traefik"). Sourced by post-update-check.sh.
 TR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../Traefik" && pwd)
+HD=${HOME_DDNS:-$(sed -n 's/^HOME_DDNS=//p' "$TR/../DDNS/.env" 2>/dev/null)}; HD=${HD:-HOME_DDNS-unset}   # home DDNS name, Docker/DDNS/.env
 tcode() { curl -sk -m 10 -o /dev/null -w '%{http_code}' "$@"; }
 if want traefik; then
   check traefik.version-pin '^3\.8\.0$' "$(docker exec traefik traefik version 2>/dev/null | awk '/Version:/{print $2}')"
@@ -37,11 +38,11 @@ if want traefik; then
   check traefik.encoded-chars '^400 (200|404) 400$' "$(echo "$(tcode --resolve sso.holy-grail.ch:443:192.168.1.2 'https://sso.holy-grail.ch/a%2Fb') $(tcode --resolve sso.holy-grail.ch:443:192.168.1.2 'https://sso.holy-grail.ch/-/health/live/%23') $(tcode --resolve wg-aemtli.ddns.net:8443:127.0.0.1 'https://wg-aemtli.ddns.net:8443/a%3Fb')")"
   # holy-grail.ch is on the HSTS preload list: the apex must keep sending the preload header (removal: Traefik README "HSTS preload")
   check traefik.apex-hsts-preload '^302 302 max-age=31536000; includeSubDomains; preload 301$' "$(echo "$(tcode --resolve holy-grail.ch:443:192.168.1.2 https://holy-grail.ch/) $(tcode --resolve holy-grail.ch:8443:127.0.0.1 https://holy-grail.ch:8443/) $(curl -sk -m 10 -o /dev/null -D - --resolve holy-grail.ch:8443:127.0.0.1 https://holy-grail.ch:8443/ | tr -d '\r' | sed -n 's/^strict-transport-security: //Ip') $(curl -s -m 10 -o /dev/null -w '%{http_code}' --resolve holy-grail.ch:80:192.168.1.2 http://holy-grail.ch/)")"
-  check traefik.lt-preflight '^404 200$' "$(echo "$(tcode -X OPTIONS --resolve lang-tool.ddns.net:8443:127.0.0.1 https://lang-tool.ddns.net:8443/v2/languages) $(tcode -X OPTIONS -H 'Origin: chrome-extension://check' -H 'Access-Control-Request-Method: POST' --resolve lang-tool.ddns.net:8443:127.0.0.1 https://lang-tool.ddns.net:8443/v2/check)")"
+  check traefik.lt-preflight '^404 200$' "$(echo "$(tcode -X OPTIONS --resolve $HD:8443:127.0.0.1 https://$HD:8443/v2/languages) $(tcode -X OPTIONS -H 'Origin: chrome-extension://check' -H 'Access-Control-Request-Method: POST' --resolve $HD:8443:127.0.0.1 https://$HD:8443/v2/check)")"
   check traefik.lt-token-routers '^[1-9][0-9]* routers, token 200, bare 404$' "$(f=$TR/traefik/dynamic/languagetool-token.yml
     n=$(grep -cE '^\s{4}languagetool-token-[^:]+:' "$f")
-    t=$(python3 -c 'import re,sys; m=re.search(r"PathPrefix\(`(/[^`]+)`\)", open(sys.argv[1]).read()); print(m.group(1) if m else "/none")' "$f" | { read -r p; printf 'url = "https://lang-tool.ddns.net:8443%s/languages"\n' "$p" | curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve lang-tool.ddns.net:8443:127.0.0.1 -K -; })
-    echo "$n routers, token $t, bare $(tcode --resolve lang-tool.ddns.net:8443:127.0.0.1 https://lang-tool.ddns.net:8443/v2/languages)")"
+    t=$(python3 -c 'import re,sys; m=re.search(r"PathPrefix\(`(/[^`]+)`\)", open(sys.argv[1]).read()); print(m.group(1) if m else "/none")' "$f" | { read -r p; printf 'url = "https://%s:8443%s/languages"\n' "$HD" "$p" | curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve $HD:8443:127.0.0.1 -K -; })
+    echo "$n routers, token $t, bare $(tcode --resolve $HD:8443:127.0.0.1 https://$HD:8443/v2/languages)")"
   check traefik.lt-token-quiet '^([0-9]+) routers \1 quiet 65026, preflight quiet$' "$(f=$TR/traefik/dynamic/languagetool-token.yml; echo "$(grep -cP '^ {4}languagetool-token-(?!strip-)[^:]+:' "$f") routers $(grep -c 'accessLogs: false' "$f") quiet $(stat -c %g "$f"), preflight $(python3 -c 'import sys, yaml; r = yaml.safe_load(open(sys.argv[1]))["http"]["routers"]["languagetool-preflight"]; print("quiet" if r.get("observability", {}).get("accessLogs") is False else "logged")' "$TR/traefik/dynamic/languagetool.yml")")"
   check traefik.requests-csp '^enforced 1, report-only 0$' "$(f=$TR/traefik/dynamic/requests.yml; echo "enforced $(grep -c "^ *contentSecurityPolicy: \"default-src 'self'; script-src 'self';" "$f"), report-only $(grep -c 'contentSecurityPolicyReportOnly:' "$f")")"
   # requests.holy-grail.ch: Seerr's build files, our injected scripts/styles and the icons pass without forward auth (owner 2026-11-15, speed); pages, /api, our data and traversal attempts still go to the SSO; 502 = beefy asleep (static paths never wake it)
