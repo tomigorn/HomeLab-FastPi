@@ -45,7 +45,7 @@ Each user is reached with its own API key "feed-sync" (derived from `secrets/api
 
 ## Telegram
 
-The homelab bot and alert chat (`../_global/secrets/oob-alert.env`, token file of Alertmanager's bot). Every new entry of every feed is sent (Miniflux has no per-feed switch). Only on `MINIFLUX_ADMIN`. Set or change: `scripts/setup.sh telegram`. Off: Settings → Integrations → Telegram in the UI.
+The homelab bot and alert chat (`../_global/secrets/oob-alert.env`, token file of Alertmanager's bot). Every new entry of every feed is sent (Miniflux has no per-feed switch). Only on `MINIFLUX_ADMIN`. Set or change: `scripts/setup.sh telegram`. Pause (token stays): `scripts/setup.sh telegram-off`; a quiet catch-up pass does this by itself (`../Vulnerability-Lookup/README.md` "Feeders"). Off: Settings → Integrations → Telegram in the UI.
 
 ## Secrets (`secrets/`, gitignored)
 
