@@ -39,6 +39,12 @@ pub fn retry_wait(status: u16, retry_after: Option<&str>, attempt: u32) -> Optio
     Some(Duration::from_secs(secs))
 }
 
+/// A MediaWiki API error inside a 200 answer ("cirrussearch-too-busy-error", "maxlag", …): a failed request, never an empty result.
+pub fn api_error(body: &Value) -> Option<String> {
+    let e = body.get("error")?;
+    Some(e.get("code").and_then(Value::as_str).or_else(|| e.as_str()).unwrap_or("error").to_string())
+}
+
 fn cache_file(dir: &Path, url: &str) -> PathBuf {
     dir.join(format!("{}.json", fingerprint(&json!(url))))
 }
@@ -114,6 +120,9 @@ impl Web {
             return Ok(v);
         }
         let body: Value = serde_json::from_slice(&self.get(url, "application/json").await?)?;
+        if let Some(e) = api_error(&body) {
+            return Err(format!("{}: {e}", host_of(url)).into());
+        }
         if let Err(e) = cache_put(&self.cache, url, &body, now()) {
             log::warn!("web cache: {e}");
         }
@@ -144,6 +153,13 @@ mod tests {
         assert_eq!(spacing("www.wikidata.org"), Duration::from_secs(1));
         assert_eq!(spacing("openlibrary.org"), Duration::from_secs(1));
         assert!(spacing("api.audible.com") < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn api_errors_in_200_answers_are_failures() {
+        assert_eq!(api_error(&json!({"error": {"code": "cirrussearch-too-busy-error", "info": "Search is currently too busy."}})).as_deref(), Some("cirrussearch-too-busy-error"));
+        assert_eq!(api_error(&json!({"query": {"search": []}})), None);
+        assert_eq!(api_error(&json!({"error": "x"})).as_deref(), Some("x"));
     }
 
     #[test]
