@@ -19,7 +19,7 @@ Fail closed: a check that cannot be evaluated (file missing or unreadable, comma
 | `/var/run/reboot-required` exists | `no reboot required` |
 | no line with "batch" and "running" in `~/notes/docs/claude/now.md` | `batch running` |
 | no Claude transcript (`~/.claude/projects/**/*.jsonl`) written in the last 30 min | `claude session active in the last 30 min` |
-| none active: `fastpi-backup`, `fastpi-restore-test`, `beefy-repo-maint`, `auto-update`, `version-bump`, `image-cleanup`, `apt-daily`, `apt-daily-upgrade` | `<unit> active` |
+| none active: `fastpi-backup`, `fastpi-restore-test`, `beefy-repo-maint`, `auto-update`, `version-bump`, `image-cleanup`, `apt-daily`, `apt-daily-upgrade`, `vl-feeder-pass` (CVE import, owner 2026-12-17) | `<unit> active` |
 | no `restic` process, no lock younger than 30 min in beefy's repo (`beefy-backup` writes from 04:26) | `restic running`, `beefy backup writing` |
 | no apt/dpkg lock held (`fuser`) | `apt/dpkg lock held` |
 | no `docker build` / `buildx build` / `compose build` | `docker build running` |
