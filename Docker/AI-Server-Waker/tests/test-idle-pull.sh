@@ -10,10 +10,14 @@ cat > "$T/ssh" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$T/ssh.log"
 [[ -n ${FAKE_DOWN:-} ]] && exit 255
-[[ "${*: -1}" == "head -c 65537 /run/ai-idle.prom" ]] && cat "$T/src" || exit 1
+case "${*: -1}" in
+  "head -c 65537 /run/ai-idle.prom") cat "$T/src" ;;
+  "head -c 65537 /run/ai-health.prom") cat "$T/hsrc" 2>/dev/null || exit 1 ;;
+  *) exit 1 ;;
+esac
 STUB
 chmod +x "$T/ssh"
-export T PATH="$T:$PATH" DEST="$T/ai_idle.prom"
+export T PATH="$T:$PATH" DEST="$T/ai_idle.prom" HEALTH_DEST="$T/ai_health.prom"
 S="$HERE/../scripts/ai-idle-pull.sh"
 good() { printf '%s\n' '# TYPE ai_idle_busy gauge' 'ai_idle_busy{reason="ssh"} 1' 'ai_idle_checks 0' 'ai_idle_required_checks 6' 'ai_boot_time_seconds 1795997248' 'ai_idle_updated_timestamp_seconds 1796003421' > "$T/src"; }
 
@@ -33,6 +37,14 @@ FAKE_DOWN=1 bash "$S"
 [[ ! -e $DEST ]] && ok "ai-server asleep: metrics removed" || bad "ai-server asleep: metrics removed"
 good; bash "$S"; [[ -e $DEST ]] && ok "ai-server back: metrics again" || bad "ai-server back: metrics again"
 ls "$T" | grep -q 'ai_idle.prom\.' && bad "no temp files left" || ok "no temp files left"
+
+printf '%s\n' 'ai_health_updated_timestamp_seconds 1797472049' 'ai_health_container_up{name="open-webui"} 1' 'ai_health_mounted{path="/srv/webui"} 0' 'ai_health_mce_7d 0' > "$T/hsrc"; good; bash "$S"
+grep -q '^ai_health_mounted{path="/srv/webui"} 0$' "$HEALTH_DEST" && ok "copies the health metrics" || bad "copies the health metrics"
+printf '%s\n' 'ai_health_updated_timestamp_seconds 1' 'node_load1 99' > "$T/hsrc"; bash "$S"
+[[ ! -e $HEALTH_DEST ]] && ok "a foreign metric rejects the health copy" || bad "a foreign metric rejects the health copy"
+[[ -e $DEST ]] && ok "idle copy unaffected by a bad health copy" || bad "idle copy unaffected by a bad health copy"
+rm -f "$T/hsrc"; bash "$S"
+[[ ! -e $HEALTH_DEST ]] && ok "no health file on ai-server: removed" || bad "no health file on ai-server: removed"
 
 echo
 echo "$PASS passed, $FAIL failed"
