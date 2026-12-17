@@ -6,7 +6,7 @@ tags: [ai-server, ai]
 ---
 
 Inference server on ai-server: runs the local models behind an OpenAI-compatible API.
-- **Setup:** CUDA image of llama.cpp in router mode · one model on the GPU at a time · bearer key required · reached only through the TLS proxy (client certificate)
+- **Setup:** CUDA image of llama.cpp v1.2.0 (vs v1.1.1: live generation 31.8 → 33.2 tok/s, prompt 884 → 919) in router mode · one model on the GPU at a time · bearer key required · reached only through the TLS proxy (client certificate)
 - **Model switch:** about 7 s while the files sit in the page cache · 3 parallel chats of 64k, RAM prompt cache 32 GiB
 - **Speed tricks:** MoE experts split between GPU and RAM · 4096-token batches (prompt 199 to 792 tok/s) · MTP speculative decoding gave 41 tok/s on one chat but does not fit with 3 slots, so it is off
 - **Hardware use:** CUDA and Tensor cores (cuBLAS, FlashAttention) · the 28 RT cores are not used
