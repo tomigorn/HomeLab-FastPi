@@ -31,7 +31,7 @@ Holy Grail asks for a 6-digit code when you log in. You can't skip this step.
     3. Type the 6-digit code from the app.
 
 === "Password manager"
-    Most password managers (Bitwarden, 1Password, Proton Pass) can store the code too: scan the QR code with them.
+    Most password managers (Bitwarden, 1Password, KeePassXC) can store the code too: scan the QR code with them.
 
 !!! warning "Keep your authenticator safe"
     Without it you can't log in. If you lose your phone, ask the admin to reset it; you'll set up a new one at your next login.
