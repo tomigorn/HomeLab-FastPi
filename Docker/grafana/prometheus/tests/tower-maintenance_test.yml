@@ -1,0 +1,78 @@
+# promtool test rules tests/tower-maintenance_test.yml  (README "Run the rule tests")
+rule_files:
+  - ../rules/tower-maintenance.yml
+evaluation_interval: 1m
+tests:
+  - name: weekly success every 7 days stays quiet, 8 days without success alerts
+    interval: 1h
+    input_series:
+      # success at t=0 (the stamp), then nothing new: the value stays the last success time
+      - series: 'tower_maintenance_last_success_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x400'
+    alert_rule_test:
+      - eval_time: 7d
+        alertname: TowerMaintenanceStale
+        exp_alerts: []
+      - eval_time: 8d
+        alertname: TowerMaintenanceStale
+        exp_alerts: []
+      - eval_time: 8d1h
+        alertname: TowerMaintenanceStale
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: "node-exporter:9100", job: raspberry-pi}
+            exp_annotations:
+              summary: "tower weekly maintenance has not succeeded for 8d 1h 0m 0s"
+              description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
+
+  - name: a failed run (result 0) with an old success keeps alerting once past 8 days
+    interval: 1h
+    input_series:
+      - series: 'tower_maintenance_last_success_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x300'
+      - series: 'tower_maintenance_last_result{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '1 0x300'
+    alert_rule_test:
+      - eval_time: 5d
+        alertname: TowerMaintenanceStale
+        exp_alerts: []
+      - eval_time: 9d
+        alertname: TowerMaintenanceStale
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: "node-exporter:9100", job: raspberry-pi}
+            exp_annotations:
+              summary: "tower weekly maintenance has not succeeded for 9d 0h 0m 0s"
+              description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
+
+  - name: a success a week later clears it
+    interval: 1h
+    input_series:
+      - series: 'tower_maintenance_last_success_timestamp_seconds{instance="node-exporter:9100",job="raspberry-pi"}'
+        values: '0x215 604800x200'
+    alert_rule_test:
+      - eval_time: 8d2h
+        alertname: TowerMaintenanceStale
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: "node-exporter:9100", job: raspberry-pi}
+            exp_annotations:
+              summary: "tower weekly maintenance has not succeeded for 8d 2h 0m 0s"
+              description: "journalctl --user -u tower-maintenance.service on fastpi; systemctl --user list-timers tower-maintenance.timer. Without it tower's backups and updates only run when someone happens to wake it."
+      - eval_time: 10d
+        alertname: TowerMaintenanceStale
+        exp_alerts: []
+
+  - name: metric never appeared, fires only after 8 days
+    interval: 1h
+    input_series:
+      - series: 'up{job="prometheus"}'
+        values: '1x400'
+    alert_rule_test:
+      - eval_time: 7d
+        alertname: TowerMaintenanceStale
+        exp_alerts: []
+      - eval_time: 8d2h
+        alertname: TowerMaintenanceNeverRan
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "tower weekly maintenance has never reported"
+              description: "No tower_maintenance.prom on fastpi: install tower-maintenance.timer (Docker/Tower-Waker/README.md, Weekly maintenance)."
