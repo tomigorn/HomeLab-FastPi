@@ -752,7 +752,7 @@ Both scripts are idempotent.
   `::first-line`, so the note is dimmed with a gradient clipped to the text
   (`background-clip: text`) instead, not smaller or italic. The caption area has a fixed
   height with `overflow: hidden` (the popover's UA default is `auto`), so tiles with and
-  without a note align and never scroll. Opening `⋮` still shows the description
+  without a note align and never scroll. So a description with a wake note must be one line (<= 24 characters, tile caption ~158 px wide; enforced by `test_dashboard_look.py`, e.g. "Beta: try before prod"), others <= 30; longer text is cut off at the box bottom. Opening `⋮` still shows the description
   and the admin's "Edit application" link. Verified on an offline copy of the 2026.8.4
   tile DOM (with the template's whitespace text nodes) and stylesheets; check on the
   live page too.

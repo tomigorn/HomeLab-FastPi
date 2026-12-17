@@ -35,7 +35,7 @@ APPS = {
     "report":            ("Media · TV", "Report a broken film" + BEEFY, None),
     "audiobookshelf":    ("Media · Audiobooks", "Audiobook streaming", None),
     "music":             ("Media · Music", "Music streaming", "fa://fa-music"),
-    "jellyfin-beta":     ("Testing", "Beta channel of Jellyfin: try things before prod" + BEEFY, None),
+    "jellyfin-beta":     ("Testing", "Beta: try before prod" + BEEFY, None),
     "books":             ("Media · Audiobooks", "Request audiobooks", "fa://fa-headphones"),
     "activity":          ("Media · General", "Who is watching & downloading", "fa://fa-signal"),
     "tech-radar":        ("Utilities · Documentation", "My tech stack", "fa://fa-layer-group"),
