@@ -3,9 +3,12 @@ import re
 import textwrap
 
 W = 1000
+PAD = 80
 COL_L, COL_R = 300, 700
-X_L, X_R = 30, 970
-TITLE, SUB, LINE = 20, 13, 17
+X_L, X_R = 30 - PAD, 970 + PAD
+TITLE, SUB, LINE = 21, 14, 18
+NB = "\u00a0"
+CHARS = int((COL_L - X_L) / (0.6 * SUB))
 KIND = {"nvme": "NVME", "ssd": "SSD", "hdd": "HDD", "usb-hdd": "USB HDD"}
 
 INK, LEAD, SUBC = "#e8f1ff", "#9cc3ff", "#b9d4ff"
@@ -15,8 +18,23 @@ def esc(s):
     return html.escape(str(s))
 
 
-def wrap(text, width=33, maxlines=4):
-    lines = textwrap.wrap(text, width, break_long_words=True) or [""]
+def wrap(text, width=None, maxlines=4):
+    width = width or CHARS
+    text = text.replace(NB + "· ", " · ")
+    lines, cur = [], ""
+    for seg in re.split(r"( [·+] )", text):
+        if seg in (" · ", " + "):
+            sep = seg
+            continue
+        if not cur:
+            cur = seg
+        elif len(cur) + len(sep) + len(seg) <= width:
+            cur += sep + seg
+        else:
+            lines.append(cur)
+            cur = seg
+    lines.append(cur)
+    lines = [x for ln in lines for x in (textwrap.wrap(ln.replace(NB, " "), width) if len(ln) > width else [ln])] or [""]
     if len(lines) > maxlines:
         lines = lines[:maxlines]
         lines[-1] = lines[-1][: width - 1] + "…"
@@ -47,11 +65,11 @@ def label_boxes(svg):
 
 def frame(uid, h, body, title):
     return (
-        f'<svg class="art" viewBox="0 0 {W} {h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{esc(title)}" '
+        f'<svg class="art" viewBox="{-PAD} 0 {W + 2 * PAD} {h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{esc(title)}" '
         'font-family="ui-monospace, Menlo, Consolas, monospace">'
         f'<defs><pattern id="g1-{uid}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2f5b9a" stroke-width=".6"/></pattern>'
         f'<pattern id="g2-{uid}" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#3d6db3" stroke-width="1.1"/></pattern></defs>'
-        f'<rect width="{W}" height="{h}" fill="#173d73"/><rect width="{W}" height="{h}" fill="url(#g1-{uid})"/><rect width="{W}" height="{h}" fill="url(#g2-{uid})"/>'
+        f'<rect x="{-PAD}" width="{W + 2 * PAD}" height="{h}" fill="#173d73"/><rect x="{-PAD}" width="{W + 2 * PAD}" height="{h}" fill="url(#g1-{uid})"/><rect x="{-PAD}" width="{W + 2 * PAD}" height="{h}" fill="url(#g2-{uid})"/>'
         f"{body}</svg>"
     )
 
@@ -118,8 +136,12 @@ def ghz(c):
     return f"{v:g} GHz" if v else None
 
 
+def nb(s):
+    return s.replace(" ", NB)
+
+
 def join(*parts):
-    return " · ".join(p for p in parts if p)
+    return (NB + "· ").join(nb(p) for p in parts if p)
 
 
 def cpu_sub(c):
@@ -142,8 +164,8 @@ def ram_sub(r):
 
 
 def disk_sub(d, each=False):
-    s = join(make_model(d.get("make"), d["model"]), d.get("link"), f'{d["rpm"]} rpm' if d.get("rpm") else None, d["size"])
-    return s + (" each" if each else "") + (" · LUKS2 encrypted" if d.get("encrypted") else "")
+    return join(make_model(d.get("make"), d["model"]), d.get("link"), f'{d["rpm"]} rpm' if d.get("rpm") else None,
+                f'{d["size"]} each' if each else d["size"], "LUKS2 encrypted" if d.get("encrypted") else None)
 
 
 def net_sub(n):
