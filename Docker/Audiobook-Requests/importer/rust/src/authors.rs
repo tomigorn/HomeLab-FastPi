@@ -1,7 +1,7 @@
-//! Author photo when Audible has none: the Wikidata portrait (P18) or the Wikipedia article's image under a free licence, else the
+//! Author photo when Audible has none: the Wikidata portrait (P18) or the Wikipedia article's image (any licence, private use), else the
 //! Open Library author photo. Only for a confirmed match of that person: the same name plus a second fact (a book of theirs that is in
 //! our library, found as their work on Wikidata or Open Library, or the birth year from the author's description). The name must be a label of
-//! that person, not an alias (a pen name's books would otherwise get the real person's portrait). Open Library photos state no licence: listed, not used.
+//! that person, not an alias (a pen name's books would otherwise get the real person's portrait).
 use crate::config::Config;
 use crate::owned::{same_title, search_title};
 use crate::ranking::norm_name;
@@ -162,35 +162,16 @@ pub fn one_confirmed(found: Vec<(Person, Option<Fact>)>, name: &str) -> Result<(
 }
 
 static TAGS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
-static FREE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:cc0(?:-1\.0)?|pd(?:-[a-z0-9.-]+)?|public-domain|cc-by(?:-sa)?(?:-\d(?:\.\d)?)?(?:-[a-z]{2,})?)$").unwrap());
 
-fn licence_key(s: &str) -> String {
-    let k = s.trim().to_lowercase().replace([' ', '_'], "-");
-    if k == "public-domain" || k.starts_with("public-domain-") {
-        "pd".to_string()
-    } else {
-        k
-    }
-}
-
-/// A free licence for reuse: CC0, public domain, CC BY or CC BY-SA (any version or port). Never NC, ND, fair use or "non-free".
-pub fn free_licence(page: &Value) -> Result<Licence, String> {
+/// The licence recorded for a Commons file (any licence is used, private use); Err = the file is not on Commons.
+pub fn commons_licence(page: &Value) -> Result<Licence, String> {
     if page.get("missing").is_some() || page.get("imageinfo").is_none() {
-        return Err("file not on Wikimedia Commons (not free)".to_string());
+        return Err("file not on Wikimedia Commons".to_string());
     }
     let meta = page.pointer("/imageinfo/0/extmetadata").cloned().unwrap_or(Value::Null);
     let field = |k: &str| str_of(meta.pointer(&format!("/{k}/value"))).unwrap_or("").to_string();
     let short = field("LicenseShortName");
-    if ["true", "1", "yes"].contains(&field("NonFree").to_lowercase().as_str()) {
-        return Err(format!("non-free file ({short})"));
-    }
-    let free = [field("License"), short.clone()].iter().any(|l| {
-        let k = licence_key(l);
-        !k.is_empty() && FREE.is_match(&k) && !k.split('-').any(|part| part == "nc" || part == "nd")
-    });
-    if !free {
-        return Err(format!("licence not free: {}", if short.is_empty() { "unknown" } else { &short }));
-    }
+    let short = if short.is_empty() { field("License") } else { short };
     Ok(Licence {
         short,
         artist: TAGS.replace_all(&field("Artist"), "").trim().to_string(),
@@ -305,17 +286,17 @@ async fn wikidata_person<W: Fetch>(web: &W, cfg: &Config, author: &Author) -> As
     Ok(one_confirmed(checked, &author.name))
 }
 
-/// A Commons file under a free licence: (licence, thumbnail URL); Ok(Err) = not free or not on Commons.
+/// A Commons file: (licence, thumbnail URL); Ok(Err) = not on Commons.
 async fn commons_file<W: Fetch>(web: &W, cfg: &Config, file: &str) -> Asked<Result<(Licence, String), String>> {
     let title = format!("File:{}", file.trim_start_matches("File:").replace('_', " "));
     let url = format!(
-        "{}/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth={THUMB_WIDTH}&iiextmetadatafilter=License%7CLicenseShortName%7CArtist%7CNonFree&titles={}",
+        "{}/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth={THUMB_WIDTH}&iiextmetadatafilter=License%7CLicenseShortName%7CArtist&titles={}",
         cfg.commons_url,
         enc(&title)
     );
     let v = ask(web, "Commons", &url).await?;
     let page = v.pointer("/query/pages").and_then(Value::as_object).and_then(|p| p.values().next()).cloned().unwrap_or(Value::Null);
-    Ok(free_licence(&page).map_err(|e| format!("{title}: {e}")).and_then(|lic| thumb_url(&page).map(|u| (lic, u)).ok_or_else(|| format!("{title}: no image URL"))))
+    Ok(commons_licence(&page).map_err(|e| format!("{title}: {e}")).and_then(|lic| thumb_url(&page).map(|u| (lic, u)).ok_or_else(|| format!("{title}: no image URL"))))
 }
 
 async fn wikipedia_image<W: Fetch>(web: &W, cfg: &Config, lang: &str, article: &str) -> Asked<Option<String>> {
@@ -352,8 +333,8 @@ async fn open_library<W: Fetch>(web: &W, cfg: &Config, author: &Author, birth: O
     for (p, fact) in confirmed {
         let record = ask(web, "Open Library", &format!("{}/authors/{}.json", cfg.openlibrary_url, p.key)).await?;
         if let Some(id) = ol_photos(&record).first() {
-            // Open Library states no licence for author photos; the spec allows free licences only (owner to decide, review 2026-12-17).
-            return Ok(Err(format!("Open Library {} ({fact}): photo {}/a/id/{id}-L.jpg found, licence not stated, not used", p.key, cfg.openlibrary_covers_url)));
+            let url = format!("{}/a/id/{id}-L.jpg", cfg.openlibrary_covers_url);
+            return Ok(Ok(Photo { url, source: "Open Library", person: p.key.clone(), fact, licence: None }));
         }
     }
     Ok(Err("Open Library: confirmed, but no photo".to_string()))
@@ -395,7 +376,7 @@ async fn search<W: Fetch>(web: &W, cfg: &Config, author: &Author) -> Asked<Resul
     })
 }
 
-/// Wikidata portrait, then the Wikipedia article's image (both only under a free licence), then Open Library: the first confirmed photo.
+/// Wikidata portrait, then the Wikipedia article's image then Open Library: the first confirmed photo.
 pub async fn find_photo<W: Fetch>(web: &W, cfg: &Config, author: &Author) -> Outcome {
     match search(web, cfg, author).await {
         Ok(Ok(photo)) => Outcome::Found(photo),
@@ -490,16 +471,13 @@ mod tests {
     }
 
     #[test]
-    fn only_free_licences() {
-        for (l, s) in [("cc-by-2.5", "CC BY 2.5"), ("cc-by-sa-4.0", "CC BY-SA 4.0"), ("cc0", "CC0"), ("pd", "Public domain"), ("cc-by-sa-3.0-de", "CC BY-SA 3.0 de"), ("", "Public domain")] {
-            let lic = free_licence(&file(l, s, None)).unwrap_or_else(|e| panic!("{l}: {e}"));
+    fn any_licence_is_used() {
+        for (l, s) in [("cc-by-2.5", "CC BY 2.5"), ("cc-by-nc-2.0", "CC BY-NC 2.0"), ("cc-by-nd-4.0", "CC BY-ND 4.0"), ("", "Fair use"), ("", ""), ("gfdl", "GFDL")] {
+            let lic = commons_licence(&file(l, s, None)).unwrap_or_else(|e| panic!("{l}: {e}"));
             assert_eq!(lic.artist, "Mariusz Kubik");
         }
-        for (l, s) in [("cc-by-nc-2.0", "CC BY-NC 2.0"), ("cc-by-nd-4.0", "CC BY-ND 4.0"), ("cc-by-nc-sa-3.0", "CC BY-NC-SA 3.0"), ("", "Fair use"), ("", ""), ("gfdl", "GFDL"), ("cc-by-nc", "CC BY-NC"), ("cc-by-nd", "")] {
-            assert!(free_licence(&file(l, s, None)).is_err(), "{l} {s} must not pass");
-        }
-        assert!(free_licence(&file("cc-by-4.0", "CC BY 4.0", Some("true"))).is_err());
-        assert!(free_licence(&json!({"title": "File:Local.jpg", "missing": ""})).unwrap_err().contains("not on Wikimedia Commons"));
+        assert!(commons_licence(&file("cc-by-4.0", "CC BY 4.0", Some("true"))).is_ok());
+        assert!(commons_licence(&json!({"title": "File:Local.jpg", "missing": ""})).unwrap_err().contains("not on Wikimedia Commons"));
         assert_eq!(thumb_url(&file("cc0", "CC0", None)).as_deref(), Some("https://upload.wikimedia.org/x/500px-X.jpg"));
     }
 
@@ -584,12 +562,20 @@ mod tests {
     }
 
     #[test]
-    fn source_order_wikipedia_when_the_portrait_is_not_free() {
+    fn a_portrait_without_a_free_licence_is_used() {
         let mut a = vec![("wbsearchentities", Ok(json!({"search": [{"id": "Q40479"}]}))), ("ids=Q40479", Ok(wd(Some("DM.jpg"))))];
         a.extend(work_hit());
         a.push(("titles=File%3ADM.jpg", Ok(commons("cc-by-nc-2.0"))));
+        let f = fake(a);
+        assert!(matches!(run(&f), Outcome::Found(p) if p.source == "Wikidata" && p.licence.clone().is_some_and(|l| l.short == "cc-by-nc-2.0")));
+    }
+
+    #[test]
+    fn source_order_wikipedia_when_wikidata_has_no_portrait() {
+        let mut a = vec![("wbsearchentities", Ok(json!({"search": [{"id": "Q40479"}]}))), ("ids=Q40479", Ok(wd(None)))];
+        a.extend(work_hit());
         a.push(("wp/w/api.php", Ok(json!({"query": {"pages": {"1": {"pageimage": "Other.jpg"}}}}))));
-        a.push(("titles=File%3AOther.jpg", Ok(commons("cc0"))));
+        a.push(("titles=File%3AOther.jpg", Ok(commons(""))));
         let f = fake(a);
         assert!(matches!(run(&f), Outcome::Found(p) if p.source == "Wikipedia"));
     }
@@ -616,12 +602,23 @@ mod tests {
     }
 
     #[test]
-    fn open_library_photos_without_a_stated_licence_are_not_used() {
+    fn open_library_photo_is_used_when_wikidata_has_none() {
         let mut a = vec![("wbsearchentities", Ok(json!({"search": []})))];
         a.extend(ol_with_photo());
         let f = fake(a);
-        assert!(matches!(run(&f), Outcome::NotFound(why) if why.contains("licence not stated")));
-        assert!(asked(&f, "https://ol/authors/OL1A.json"));
+        match run(&f) {
+            Outcome::Found(p) => assert_eq!((p.source, p.licence.is_none(), p.url.ends_with("/a/id/123-L.jpg")), ("Open Library", true, true)),
+            o => panic!("{o:?}"),
+        }
+    }
+
+    #[test]
+    fn open_library_photo_needs_a_confirmed_person() {
+        let mut a = vec![("wbsearchentities", Ok(json!({"search": []}))), ("search/authors.json", Ok(json!({"docs": [{"key": "OL1A", "name": "David Mitchell", "top_work": "Other Book", "work_count": 9}]})))];
+        a.push(("authors/OL1A.json", Ok(json!({"photos": [123]}))));
+        let f = fake(a);
+        assert!(matches!(run(&f), Outcome::NotFound(_)));
+        assert!(!asked(&f, "https://ol/authors/OL1A.json"));
     }
 
     #[test]
