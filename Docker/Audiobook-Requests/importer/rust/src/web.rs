@@ -84,16 +84,19 @@ impl Web {
         Web { client, cache, last: Mutex::new(HashMap::new()) }
     }
 
+    /// Books the next free slot for the host and sleeps outside the lock, so one host's gap never holds up another host.
     async fn wait_turn(&self, url: &str) {
         let host = host_of(url);
-        let mut last = self.last.lock().await;
-        if let Some(t) = last.get(&host) {
-            let gap = spacing(&host);
-            if t.elapsed() < gap {
-                tokio::time::sleep(gap - t.elapsed()).await;
-            }
+        let wait = {
+            let mut last = self.last.lock().await;
+            let now = Instant::now();
+            let slot = last.get(&host).map(|t| (*t + spacing(&host)).max(now)).unwrap_or(now);
+            last.insert(host, slot);
+            slot - now
+        };
+        if !wait.is_zero() {
+            tokio::time::sleep(wait).await;
         }
-        last.insert(host, Instant::now());
     }
 
     async fn get(&self, url: &str, accept: &str) -> Result<Bytes> {
