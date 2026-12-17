@@ -241,7 +241,7 @@ A banned visitor gets `Traefik/traefik/plugins-local/pages/ban.html` (403, "Acce
 
 - **Bouncer 403s feed the 403 brute-force scenario.** While an IP is banned, the
   bouncer's 403s land in the access log, and `LePresidente/http-generic-403-bf` re-bans
-  it every few minutes. On 2026-10-18 the home IP (203.0.113.10) got stuck this way:
+  it every few minutes. On 2026-10-18 the home IP got stuck this way:
   one `http-probing` ban from public-side testing, then seven 403-bf re-bans driven by
   the LanguageTool browser extension retrying. Lift with
   `docker exec crowdsec cscli decisions delete -i <ip>`.
@@ -314,7 +314,7 @@ docker exec crowdsec cscli allowlists add home <new-ip> -d "home WAN IP"
 ```
 
 The smoke test check "crowdsec home IP allowlisted" fails when the current home IP
-(`lang-tool.ddns.net`) is no longer the allowlisted one.
+(home DDNS name, `DDNS/.env` `HOME_DDNS`) is no longer the allowlisted one.
 
 ## Signed-in Seerr and Tech Stack users are never counted (2026-10-31, Tech Stack 2026-11-30)
 
