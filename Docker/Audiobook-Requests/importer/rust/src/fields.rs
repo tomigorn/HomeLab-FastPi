@@ -125,7 +125,14 @@ pub fn plan(current: &Map<String, Value>, last: Option<&Map<String, Value>>, pro
 
 /// `data/metadata.json`: {"items": {item id: {"at", "source", "fields": {field: fingerprint}}}, "authors": {author id: {...}}}.
 pub fn load_state(path: &Path) -> Result<Map<String, Value>> {
-    crate::pipeline::load(path)
+    match std::fs::read_to_string(path) {
+        Ok(text) => match serde_json::from_str::<Value>(&text)? {
+            Value::Object(o) => Ok(o),
+            _ => Err(format!("{} is not a JSON object", path.display()).into()),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Map::new()),
+        Err(e) => Err(e.into()),
+    }
 }
 
 pub fn save_state(path: &Path, state: &Map<String, Value>) -> Result<()> {
@@ -138,6 +145,31 @@ pub fn record_item(state: &mut Map<String, Value>, id: &str, snap: &Map<String, 
     if let Some(o) = items.as_object_mut() {
         o.insert(id.to_string(), json!({"at": at, "source": source, "fields": fingerprints(snap)}));
     }
+}
+
+/// Records only the fields this pass wrote (`Some(list)`), keeping the other fingerprints; `None` = every field (a first match).
+pub fn record_fields(state: &mut Map<String, Value>, id: &str, snap: &Map<String, Value>, only: Option<&[String]>, source: &str, at: f64) {
+    let Some(only) = only else { return record_item(state, id, snap, source, at) };
+    let mut fps = last_fields(state, id).cloned().unwrap_or_default();
+    for f in only {
+        if let Some(v) = snap.get(f) {
+            fps.insert(f.clone(), json!(fingerprint(v)));
+        }
+    }
+    let items = state.entry("items").or_insert_with(|| json!({}));
+    if let Some(o) = items.as_object_mut() {
+        o.insert(id.to_string(), json!({"at": at, "source": source, "fields": fps}));
+    }
+}
+
+/// Read-modify-write of `data/metadata.json` under an exclusive lock (`metadata.json.lock`); an unreadable file is an error, never an empty state.
+pub fn with_state<T>(path: &Path, f: impl FnOnce(&mut Map<String, Value>) -> T) -> Result<T> {
+    let lock = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(path.with_extension("json.lock"))?;
+    lock.lock()?;
+    let mut state = load_state(path)?;
+    let out = f(&mut state);
+    save_state(path, &state)?;
+    Ok(out)
 }
 
 pub fn last_fields<'a>(state: &'a Map<String, Value>, id: &str) -> Option<&'a Map<String, Value>> {
@@ -209,6 +241,66 @@ mod tests {
         let last = fingerprints(&current);
         let p = plan(&current, Some(&last), &m(json!({"title": "T", "subtitle": "", "narrators": []})));
         assert_eq!(p, Plan::default());
+    }
+
+    fn tmp(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("importer-fields-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn unreadable_state_is_an_error_and_stays_untouched() {
+        let dir = tmp("broken");
+        let path = dir.join("metadata.json");
+        for broken in ["{\"items\": {", "[1, 2]", "\"text\""] {
+            std::fs::write(&path, broken).unwrap();
+            assert!(with_state(&path, |s| s.insert("x".into(), json!(1))).is_err(), "{broken}");
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), broken);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn concurrent_writers_lose_nothing() {
+        let dir = tmp("lock");
+        let path = dir.join("metadata.json");
+        let workers: Vec<_> = (0..4)
+            .map(|w| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    for i in 0..25 {
+                        with_state(&path, |s| {
+                            let n = s.get("n").and_then(Value::as_u64).unwrap_or(0);
+                            std::thread::yield_now();
+                            s.insert("n".into(), json!(n + 1));
+                            s.insert(format!("w{w}-{i}"), json!(true));
+                        })
+                        .unwrap();
+                    }
+                })
+            })
+            .collect();
+        for w in workers {
+            w.join().unwrap();
+        }
+        let state = load_state(&path).unwrap();
+        assert_eq!(state["n"], json!(100));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_pass_re_fingerprints_only_what_it_wrote() {
+        let mut state = Map::new();
+        let first = m(json!({"title": "T", "narrators": ["Edition Narrator"], "cover": "c|1|1"}));
+        record_fields(&mut state, "li", &first, None, "audible match after import", 1.0);
+        let now = m(json!({"title": "T", "narrators": ["Jill Tanner"], "cover": "s|2|2"}));
+        record_fields(&mut state, "li", &now, Some(&["cover".to_string()]), "series cover", 2.0);
+        let last = last_fields(&state, "li").unwrap();
+        assert_eq!(last["narrators"], json!(fingerprint(&json!(["Edition Narrator"]))), "the hand edit stays a hand edit");
+        assert_eq!(last["cover"], json!(fingerprint(&json!("s|2|2"))));
+        assert_eq!(state["items"]["li"]["source"], "series cover");
     }
 
     #[test]
