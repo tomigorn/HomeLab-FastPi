@@ -8,7 +8,7 @@
 # Before any change every old image gets rollback.invalid/<repo>:<date>-<project> (a dangling prune cannot take it; one namespace Cup excludes, sorted after the real tags); the last ROLLBACK_KEEP (3) per repo and project stay.
 # After a successful run it reports other projects' running containers made from the same tag that still run the old image ("shared tag:" lines, with the command that recreates them).
 # Everything it writes under ~/backups is owner-only (umask 077, dirs 0700, files 0600): the backups hold databases and secrets.
-# Env: SERVICES (pull/build/recreate only these, --no-deps; every name must be a service of the project (docker compose config --services), else exit 2 before anything changes; the verify still covers the whole project), WAIT (45), CHECK (functional check, a shell command; retried CHECK_TRIES=6 times 10 s apart),
+# Env: SERVICES (pull/build/recreate only these, --no-deps; every name must be a service of the project (docker compose config --services), else exit 2 before anything changes; the verify still covers the whole project), WAIT (45), CHECK (functional check, a shell command; retried CHECK_TRIES=6 times 10 s apart), ROLLBACK_CHECK (the check after a rollback, for a CHECK that demands the new version; default CHECK),
 #      POST_CHECK=0 (skip the customization check: post-update-check.sh runs after CHECK whenever _global/post-update.d/<dir name>.sh exists, Docker/CUSTOMIZATIONS.md),
 #      TEST_FORCE_FAIL=1 (the verify fails: rollback drill). Exit 0 ok, 1 rolled back, 2 nothing changed (no project, the build failed, a backup failed or a backup path is missing), 3 rollback did not verify or the data restore failed.
 # Backups: <full path, / as _>-<HHMMSS>.tgz and vol-<name>-<HHMMSS>.tgz, listed per run in backups-<HHMMSS>.list. A failed or empty backup, a missing path or a vol: name with no such volume aborts before up -d (old images re-tagged, stopped containers started again). A rollback after an image change restores this run's backups first (the failed data stays next to it as <path>.failed-update-<time>, a volume's as vol-<name>.failed-update-<time>.tgz); if that restore fails the services stay stopped (exit 3): the old image never starts on migrated data.
@@ -263,8 +263,8 @@ for n in "${!oldid[@]}"; do
   IFS='|' read -r _ oldimg _ _ _ _ <<< "${oldid[$n]}"
   [[ $(docker inspect -f '{{.State.Status}} {{.Image}}' "$n" 2>/dev/null) == "running $oldimg" ]] || { echo "  rollback: $n not running on its old image"; back=0; }
 done
-if (( back )) && [[ -n ${CHECK:-} ]]; then
-  for i in $(seq 1 "${CHECK_TRIES:-6}"); do bash -c "$CHECK" >/dev/null 2>&1 && break; (( i < ${CHECK_TRIES:-6} )) && sleep 10; done || { echo "  rollback: check still failing"; back=0; }
+if (( back )) && [[ -n ${ROLLBACK_CHECK:-${CHECK:-}} ]]; then
+  for i in $(seq 1 "${CHECK_TRIES:-6}"); do bash -c "${ROLLBACK_CHECK:-$CHECK}" >/dev/null 2>&1 && break; (( i < ${CHECK_TRIES:-6} )) && sleep 10; done || { echo "  rollback: check still failing"; back=0; }
 fi
 if (( back )) && [[ -n $custom ]]; then custom_check || { echo "  rollback: customizations still missing"; back=0; }; fi
 (( back )) && { echo "ROLLED BACK $proj"; exit 1; }
