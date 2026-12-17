@@ -6,9 +6,9 @@ const { chromium } = require("/home/pi/development/private/claude-config/tools/b
 const { createHmac } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { Resolver } = require("node:dns").promises;
 
 const [mode = "login", out = "/home/pi/.cache/claude-work/ai-mfa"] = process.argv.slice(2);
-const IP = "203.0.113.10";
 const STATE = path.join(process.env.HOME, ".local/state/canary-totp-counter");
 
 const env = {};
@@ -45,7 +45,18 @@ async function freshCode(page, b32) {
 
 const visible = async (page, sel) => { const e = page.locator(sel).first(); return (await e.count()) > 0 && (await e.isVisible()); };
 
+// The home IP from the public DNS of the home DDNS name (Docker/DDNS/.env HOME_DDNS; not in this public repo).
+async function homeIp() {
+  let host = process.env.HOME_DDNS;
+  if (!host) { try { host = (fs.readFileSync("/home/pi/Projects/Docker/DDNS/.env", "utf8").match(/^HOME_DDNS=(.+)$/m) || [])[1]?.trim(); } catch {} }
+  if (!host) throw new Error("HOME_DDNS not set (Docker/DDNS/.env)");
+  const r = new Resolver();
+  r.setServers(["1.1.1.1"]);
+  return (await r.resolve4(host)).at(-1);
+}
+
 (async () => {
+  const IP = await homeIp();
   const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP ai.holy-grail.ch ${IP}, MAP sso.holy-grail.ch ${IP}`] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
