@@ -6,6 +6,7 @@ Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) whe
 |---|---|
 | `rust/` | `src/main.rs` routes, stages, wake campaign, plug power-cycle; `alert.rs` Alertmanager POST + `ai_wake.prom`; `web.rs`, `wol.rs` identical copies of Tower-Waker's; `client.rs` copy of Beefy-Waker's |
 | `tests/blackbox/` | 30 black-box tests (fakes for ai-server ssh/Open WebUI/llama router behind TLS with a required client cert, WoL, Alertmanager, Home Assistant; network-less `ctest.sh`; `run.sh` makes a throwaway test CA): `tests/blackbox/run.sh` |
+| `scripts/ai-server-maintenance.*` | weekly maintenance wake (service, timer, script), see Weekly maintenance; test `bash tests/test-ai-server-maintenance.sh` |
 | `scripts/ai-idle-pull.*` | user timer: ai-server's idle verdict and health file (`ai_health_*`: Open WebUI, queue, mounts, ECC) into Prometheus; test `bash tests/test-idle-pull.sh` |
 | `secrets/llama-api-key` | copy of HomeLab-AI-Server `Docker/Llama-Cpp/secrets/api-keys`, owner 65070, mode 400 (gitignored) |
 | `secrets/waker.crt`, `waker.key`, `ai-ca.crt` | client certificate CN=waker + our CA for ai-server's TLS proxy (HomeLab-AI-Server README "Backend TLS"), owner 65070; probes go to `:3443` (`/health`) and `:8443` (`/v1/models`) over TLS 1.3 only, `AI_TLS_*` in `.env`; missing or bad certs = no start |
@@ -24,6 +25,24 @@ Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) whe
 | No ssh after 180 s | plug power-cycle through Home Assistant (`switch.ai_socket` off 60 s, on; BIOS powers on after AC), at most once per 6 h |
 | Not ready after 480 s | "AI chat did not start" page + **Try again**, `AiServerWakeFailed` 🆘 (route `telegram-power`, once per 6 h); `AiServerWakeRecovered` ✅ when ready again |
 | `ssh ai-server` | wakes it (WoL in `~/.ssh/config`); `ssh ai-server-direct` never does |
+
+## Weekly maintenance (2026-12-17)
+
+ai-server updates itself weekly (HomeLab-AI-Server `scripts/ai-update`, root timer **Sat 03:45**: image digests with rollback, OS packages, reboot only when required and checks pass). `ai-server-maintenance.timer` (fastpi user timer, **Sat 03:30**, no catch-up) wakes it for that run and reads the result. Spec: HomeLab-AI-Server `docs/specs/same-setup-as-fastpi.md`.
+
+| Step | What |
+|---|---|
+| Wake | asleep: `POST :9003/wake` (`X-Wake: 1`), waits up to 10 min for `ssh ai-server-ops` |
+| Wait | polls `sudo ai-ops update-status` every minute until the run of today reports (after an update reboot: until its boot check reports); cap 2 h 30 |
+| Metrics | `ai_server_maintenance_*` (`last_result`, `last_success_timestamp_seconds`, `step_ok{step=wake,images,os,reboot,healthy}`), `ai_server_update_images{result}`, `ai_server_update_pending{kind,item,have,want}` in `/var/lib/node-exporter/textfile/ai_server_maintenance.prom` |
+| Alerts | `grafana/prometheus/rules/ai-server-maintenance.yml`: `AiServerUpdateFailed` (a step failed, incl. a rollback or unhealthy after the reboot), `AiServerMaintenanceStale` (8 days), `AiServerMaintenanceNeverRan`: critical, Telegram + email; `AiServerWeeklyUpdate`: digest message with the one-way updates to do by hand |
+| End | ai-server powers itself off after 30 min idle (ai-idle) |
+
+```
+scripts/ai-server-maintenance.sh --dry-run        # only looks: up?, last result; never wakes
+systemctl --user start ai-server-maintenance.service   # run it now (wakes ai-server if asleep, waits for an ai-update run)
+cp scripts/ai-server-maintenance.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now ai-server-maintenance.timer
+```
 
 ## Gate (`/gate`, forwardAuth after `authentik@file`)
 
