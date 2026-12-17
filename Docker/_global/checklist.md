@@ -50,6 +50,9 @@ tell them apart.
 | WG-Chores-Demo | ❌ | ❌ | | |  |
 | Due-Dates | ❌ | ❌ | | |  |
 | Navod | ❌ | ❌ | | |  |
+| Vulnerability-Lookup | ❌ | ❌ | | |  |
+| Miniflux | ❌ | ❌ | | |  |
+| CVE-Techstack | ❌ | ❌ | | |  |
 
 ## beefy — `HomeLab-BeefyServer`, `/home/buntu/Projects/Docker/`
 
