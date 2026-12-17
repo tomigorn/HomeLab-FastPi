@@ -63,6 +63,10 @@ if want sabnzbd; then
 m = open(sys.argv[1]).read().split("[misc]")[1].split("\n[")[0]
 g = lambda k: re.search(rf"^{k} = (.*)$", m, re.M).group(1)
 print(g("local_ranges"), "|", "sabnzbd-audiobooks.holy-grail.ch" in g("host_whitelist"))' "$SAB" 2>&1)"
+  check mouse.sab-xff '^10\.24\.25\.3/32,? \| 1$' "$(python3 -c 'import re,sys
+m = open(sys.argv[1]).read().split("[misc]")[1].split("\n[")[0]
+g = lambda k: (re.search(rf"^{k} = (.*)$", m, re.M) or [None, "unset"])[1]
+print(g("xff_trusted_hosts"), "|", g("verify_xff_header"))' "$SAB" 2>&1)"
   check mouse.sab-localhost '^200$' "$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/)"
 fi
 if want mousehole; then
