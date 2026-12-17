@@ -357,6 +357,7 @@ name = "Graphics card"
 make = "EVGA"
 model = "GeForce RTX 3060 XC GAMING 12 GB (GDDR6)"
 facts = "12 GB graphics memory, 360 GB/s, non-LHR (device 2503), ex-mining card, stock vBIOS 94.06.14.40.45"
+notes = "Power limit 150 W at every boot (gpu-power-limit.service, default 170 W) since 2026-12-17, after a hard reset under image load; also runs the image models (ComfyUI) in turns with llama"
 
 [[item]]
 id = "ai-server-ssd-boot"
