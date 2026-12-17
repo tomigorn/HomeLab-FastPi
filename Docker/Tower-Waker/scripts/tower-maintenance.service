@@ -1,9 +1,9 @@
 [Unit]
-Description=Weekly maintenance wake of tower: wake, hold awake until backup-local, flash backup and updater reported, release (docs/specs/tower-weekly-maintenance.md)
+Description=Weekly maintenance wake of tower: wake, hold awake until backup-local, flash backup and updater reported, Unraid OS update last, release (docs/specs/tower-weekly-maintenance.md)
 
 [Service]
 Type=oneshot
 ExecStart=%h/Projects/Docker/Tower-Waker/scripts/tower-maintenance.sh
 ExecStopPost=%h/Projects/Docker/Tower-Waker/scripts/tower-maintenance.sh --release
-# hard cap 2 h inside the script, plus slack for the final release
-TimeoutStartSec=2h10min
+# hard cap 2 h for the jobs inside the script, then the OS update (download, reboot, verification) and the final release
+TimeoutStartSec=3h

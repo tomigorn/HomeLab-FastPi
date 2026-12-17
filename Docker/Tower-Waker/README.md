@@ -14,7 +14,7 @@ Since v2.0.0 the waker is Rust (`rust/`, static binary in a `scratch` image, uid
 | `rust/` | the waker (`src/main.rs` routes + Nextcloud policy + wake failure state, `alert.rs` Alertmanager POST and `tower_wake.prom`, `web.rs` HTTP layer, `wol.rs` magic packet; `web.rs`/`wol.rs` are identical copies of Beefy-Waker's) |
 | `tests/blackbox/` | black-box suite (39 tests, fakes for tower, the WoL broadcast and Alertmanager, network-less `ctest.sh` container): `tests/blackbox/run.sh old` (Python) / `run.sh new` (binary from `tower-waker:local`) |
 | `scripts/tower-idle-pull.*` | user timer: tower's idle verdict into Prometheus (see Idle verdict) |
-| `scripts/tower-maintenance.*` | weekly maintenance wake (service, timer, script), see Weekly maintenance; test: `bash tests/test-maintenance.sh` (26 checks, fake tower and clock) |
+| `scripts/tower-maintenance.*` | weekly maintenance wake (service, timer, script), see Weekly maintenance; test: `bash tests/test-maintenance.sh` (31 checks, fake tower and clock) |
 | `tests/check_tower_routes.py` | every Traefik router to tower has a wake gate or a deny (post-update check `tower-waker.routes`); test: `python3 tests/test_check_tower_routes.py` |
 | `app/` | legacy Python app + `VERSION` (mounted at `/app/VERSION`, shown in the pages) |
 
@@ -170,9 +170,10 @@ tower sleeps for weeks, and its `backup-local`, the updater and the flash backup
 | Hold | creates `/boot/config/no-autoshutdown`; only a file it created is removed again (`ExecStopPost --release` too) |
 | Jobs | runs the updater and the flash backup, waits for `backup-local` (cron every 30 min on tower) |
 | Done | backup-local ok-line of today + dumps + trees, `~/backups/tower-flash/<today>`, updater `done-day` today |
-| End | all done: inhibit removed, idle-shutdown powers tower off (15 min idle + 30 min HDD settle). Cap 2 h: gives up, releases, Telegram line |
+| OS | last, only once both backups are done: `~/HomeLab-Unraid-Tower/bin/tower-os-update.sh --apply` (Unraid patch/minor of the same major, manual zip method, reboot, `bin/tower-verify.sh`); log `~/.local/state/tower-maintenance/os.log` |
+| End | all done: inhibit removed, idle-shutdown powers tower off (15 min idle + 30 min HDD settle). Cap 2 h for the jobs (unit limit 3 h with the OS step): gives up, releases, Telegram line |
 
-Metrics `tower_maintenance_*` in `/var/lib/node-exporter/textfile/tower_maintenance.prom` (`last_result` 1/0, `last_success_timestamp_seconds`, `duration_seconds`, `step_ok{step}`). Alerts `TowerMaintenanceStale` (no success for 8 days) and `TowerMaintenanceNeverRan` (`grafana/prometheus/rules/tower-maintenance.yml`).
+Metrics `tower_maintenance_*` in `/var/lib/node-exporter/textfile/tower_maintenance.prom` (`last_result` 1/0, `last_success_timestamp_seconds`, `duration_seconds`, `step_ok{step}`). `step_ok{step}` covers wake, backup_local, flash_backup, update, os. Alerts, all critical (Telegram + email): `TowerMaintenanceFailed` (a step not done, for a day after the run), `TowerMaintenanceStale` (no success for 8 days), `TowerMaintenanceNeverRan` (`grafana/prometheus/rules/tower-maintenance.yml`); failed or rolled-back updates: `TowerUpdateFailed`, `TowerOsUpdateFailed` (`rules/tower-updates.yml`).
 
 ```
 scripts/tower-maintenance.sh --dry-run        # only looks: which jobs are done today, never wakes
