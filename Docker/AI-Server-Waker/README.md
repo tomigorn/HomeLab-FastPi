@@ -6,7 +6,7 @@ Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) whe
 |---|---|
 | `rust/` | `src/main.rs` routes, stages, wake campaign, plug power-cycle; `alert.rs` Alertmanager POST + `ai_wake.prom`; `web.rs`, `wol.rs` identical copies of Tower-Waker's; `client.rs` copy of Beefy-Waker's |
 | `tests/blackbox/` | 30 black-box tests (fakes for ai-server ssh/Open WebUI/llama router behind TLS with a required client cert, WoL, Alertmanager, Home Assistant; network-less `ctest.sh`; `run.sh` makes a throwaway test CA): `tests/blackbox/run.sh` |
-| `scripts/ai-idle-pull.*` | user timer: ai-server's idle verdict into Prometheus; test `bash tests/test-idle-pull.sh` |
+| `scripts/ai-idle-pull.*` | user timer: ai-server's idle verdict and health file (`ai_health_*`: Open WebUI, queue, mounts, ECC) into Prometheus; test `bash tests/test-idle-pull.sh` |
 | `secrets/llama-api-key` | copy of HomeLab-AI-Server `Docker/Llama-Cpp/secrets/api-keys`, owner 65070, mode 400 (gitignored) |
 | `secrets/waker.crt`, `waker.key`, `ai-ca.crt` | client certificate CN=waker + our CA for ai-server's TLS proxy (HomeLab-AI-Server README "Backend TLS"), owner 65070; probes go to `:3443` (`/health`) and `:8443` (`/v1/models`) over TLS 1.3 only, `AI_TLS_*` in `.env`; missing or bad certs = no start |
 | `../Traefik/traefik/dynamic/ai-wake.yml` | middleware `ai-wake` (forwardAuth `/gate`) |
@@ -17,9 +17,9 @@ Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) whe
 | Part | What |
 |---|---|
 | Idle → power off | `ai-idle` timer on ai-server, every minute, **30 min** idle (HomeLab-AI-Server `scripts/idle-watcher/`) |
-| Busy signals | llama request in flight or tokens since the last check, Open WebUI requests (not health checks or an open tab's polling), interactive SSH, any container besides `llama-server` / `open-webui`, `/etc/ai-keep-awake`, a failed probe |
+| Busy signals | llama request in flight or tokens since the last check, Open WebUI requests (not health checks or an open tab's polling), interactive SSH, any container outside `BASE_CONTAINERS` (the always-on stack; ComfyUI is stopped while image work is paused), `/etc/ai-keep-awake`, a failed probe |
 | Pause auto-off | `sudo touch /etc/ai-keep-awake` on ai-server (survives reboots), release with `sudo rm` |
-| In Prometheus | `ai-idle-pull` → `ai_idle_busy{reason}`, `AiServerAwakeLong` (6 h up, daily digest) |
+| In Prometheus | `ai-idle-pull` → `ai_idle_busy{reason}`, `AiServerAwakeLong` (6 h up, daily digest), `ai_health_*` and its alerts (grafana README "AI stats") |
 | Wake | signed-in page load → WoL every 20 s until ssh answers |
 | No ssh after 180 s | plug power-cycle through Home Assistant (`switch.ai_socket` off 60 s, on; BIOS powers on after AC), at most once per 6 h |
 | Not ready after 480 s | "AI chat did not start" page + **Try again**, `AiServerWakeFailed` 🆘 (route `telegram-power`, once per 6 h); `AiServerWakeRecovered` ✅ when ready again |
