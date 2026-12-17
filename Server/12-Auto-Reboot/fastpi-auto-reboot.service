@@ -1,0 +1,11 @@
+[Unit]
+Description=fastpi automatic reboot, only when required and nothing runs (logs the reason when skipped)
+Documentation=file:///home/pi/Projects/Server/12-Auto-Reboot/README.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/libexec/fastpi/fastpi-auto-reboot.sh
+StateDirectory=fastpi-auto-reboot
+StateDirectoryMode=0755
+TimeoutStartSec=120
