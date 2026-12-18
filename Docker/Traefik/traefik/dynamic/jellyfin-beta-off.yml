@@ -1,0 +1,20 @@
+http:
+  routers:
+    # Beta paused (beefy Jellyfin-Beta README "Paused"): every beta address goes to the wiki notice; never wakes beefy. Beta routes: traefik/paused/jellyfin-beta.yml.
+    jellyfin-beta-off:
+      rule: "Host(`jellyfin-beta.holy-grail.ch`)"
+      entryPoints: ["websecure"]
+      priority: 1
+      service: noop@internal
+      middlewares:
+        - default-rate-limit@file
+        - jellyfin-beta-to-notice
+      tls:
+        certResolver: cloudflare
+
+  middlewares:
+    jellyfin-beta-to-notice:
+      redirectRegex:
+        regex: ".*"
+        replacement: "https://wiki.holy-grail.ch/apps/beta/"
+        permanent: false
