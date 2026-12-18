@@ -18,6 +18,7 @@ printf '# Batch 2026-11-21 — handoff\n' > "$c/batches/2026-11-21.md"
 printf '# Batch 2026-11-22 — handoff\n' > "$c/batches/2026-11-22.md"
 printf '# 🌙🛠️📋 Batch report — 2026-11-21\n\n**3 done · 03:00→04:00 (1h)**\n' > "$c/reports/2026-11-21.md"
 printf '# Reports — 2026-10-23\n\n- [Old](archive/2026-10-23/old.md)\n' > "$c/reports/2026-10-23.md"
+printf '# Batch report — 2026-10-24\n\n**2 done · 1/2 night · next: [AI chats](../reminders.md#ai-chats)**\n\n**Second run**\n' > "$c/reports/2026-10-24.md"
 cat > "$c/reports/2026-11-22.md" <<'EOF'
 # 🌙🛠️📋 Batch report — 2026-11-22
 
@@ -81,6 +82,9 @@ check "reports index lists newest first" "$c/reports/index.md" "2026-11-22"
 check "reports index shows the runs' stats" "$c/reports/index.md" "6 done"
 check "reports index lists a page without summary" "$c/reports/index.md" "(2026-10-23.md)"
 check "reports index skips shots folders" "$c/reports/index.md" "shots" absent
+check "reports index keeps a slash in a summary" "$c/reports/index.md" "1/2 night"
+check "reports index shows a summary link as text" "$c/reports/index.md" "next: AI chats · next run: Second run"
+check "reports index drops summary link targets" "$c/reports/index.md" "reminders.md#ai-chats" absent
 check "handoff index" "$c/batches/index.md" "(2026-11-22.md)"
 check "roadmap copied" "$c/roadmaps/alpha.md" "Thing"
 check "roadmap relative link made plain" "$c/roadmaps/alpha.md" "](specs/thing.md)" absent
