@@ -19,10 +19,10 @@ STUB
 chmod +x "$T/ssh"
 export T PATH="$T:$PATH" DEST="$T/ai_idle.prom" HEALTH_DEST="$T/ai_health.prom"
 S="$HERE/../scripts/ai-idle-pull.sh"
-good() { printf '%s\n' '# TYPE ai_idle_busy gauge' 'ai_idle_busy{reason="ssh"} 1' 'ai_idle_checks 0' 'ai_idle_required_checks 6' 'ai_boot_time_seconds 1795997248' 'ai_idle_updated_timestamp_seconds 1796003421' > "$T/src"; }
+good() { printf '%s\n' '# TYPE ai_idle_busy gauge' 'ai_idle_busy{reason="ssh"} 1' 'ai_idle_last_busy_timestamp_seconds{reason="webui"} 1796003361' 'ai_idle_checks 0' 'ai_idle_required_checks 6' 'ai_boot_time_seconds 1795997248' 'ai_idle_updated_timestamp_seconds 1796003421' > "$T/src"; }
 
 good; bash "$S"
-grep -q '^ai_idle_busy{reason="ssh"} 1$' "$DEST" && grep -q '^ai_boot_time_seconds ' "$DEST" && ok "copies the idle metrics" || bad "copies the idle metrics"
+grep -q '^ai_idle_busy{reason="ssh"} 1$' "$DEST" && grep -q '^ai_idle_last_busy_timestamp_seconds{reason="webui"} 1796003361$' "$DEST" && grep -q '^ai_boot_time_seconds ' "$DEST" && ok "copies the idle metrics" || bad "copies the idle metrics"
 [[ $(stat -c %a "$DEST") == 644 ]] && ok "file 0644" || bad "file 0644" "$(stat -c %a "$DEST")"
 grep -q 'ai-server-direct' "$T/ssh.log" && grep -q 'BatchMode=yes' "$T/ssh.log" && ok "direct ssh, never the waking alias" || bad "direct ssh, never the waking alias" "$(cat "$T/ssh.log")"
 
@@ -32,6 +32,9 @@ good; bash "$S"; printf '%s\n' 'ai_idle_checks{host="tower"} 3' 'ai_idle_updated
 [[ ! -e $DEST ]] && ok "a host label rejects the copy" || bad "a host label rejects the copy"
 good; bash "$S"; printf '%s\n' 'ai_idle_checks 3' > "$T/src"; bash "$S"
 [[ ! -e $DEST ]] && ok "a copy without the update stamp is rejected" || bad "a copy without the update stamp is rejected"
+
+good; bash "$S"; printf '%s\n' 'ai_idle_busy{reason="ssh"} 7' 'ai_idle_updated_timestamp_seconds 1' > "$T/src"; bash "$S"
+[[ ! -e $DEST ]] && ok "a busy flag other than 0/1 rejects the copy" || bad "a busy flag other than 0/1 rejects the copy"
 
 FAKE_DOWN=1 bash "$S"
 [[ ! -e $DEST ]] && ok "ai-server asleep: metrics removed" || bad "ai-server asleep: metrics removed"

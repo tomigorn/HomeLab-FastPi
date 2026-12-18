@@ -18,9 +18,9 @@ Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) whe
 | Part | What |
 |---|---|
 | Idle → power off | `ai-idle` timer on ai-server, every minute, **30 min** idle (HomeLab-AI-Server `scripts/idle-watcher/`) |
-| Busy signals | llama request in flight or tokens since the last check, Open WebUI requests (not health checks or an open tab's polling), interactive SSH, any container outside `BASE_CONTAINERS` (the always-on stack; ComfyUI is stopped while image work is paused), `/etc/ai-keep-awake`, a failed probe |
+| Busy signals | llama request in flight or tokens since the last check, an open chat tab (ai-status `/activity`), interactive SSH and ssh commands open ≥ 10 s, any container outside `BASE_CONTAINERS`, `/etc/ai-keep-awake` (ignored when older than 12 h), a failed probe |
 | Pause auto-off | `sudo touch /etc/ai-keep-awake` on ai-server (survives reboots), release with `sudo rm` |
-| In Prometheus | `ai-idle-pull` → `ai_idle_busy{reason}`, `AiServerAwakeLong` (6 h up, daily digest), `ai_health_*` and its alerts (grafana README "AI stats") |
+| In Prometheus | `ai-idle-pull` every 5 min → `ai_idle_busy{reason}`, `ai_idle_last_busy_timestamp_seconds{reason}` (idle graph ends at 25–29 min = powered off), `AiServerAwakeLong` (6 h up, daily digest), `ai_health_*` and its alerts (grafana README "AI stats") |
 | Wake | signed-in page load → WoL every 20 s until ssh answers |
 | No ssh after 180 s | plug power-cycle through Home Assistant (`switch.ai_socket` off 60 s, on; BIOS powers on after AC), at most once per 6 h |
 | Not ready after 480 s | "AI chat did not start" page + **Try again**, `AiServerWakeFailed` 🆘 (route `telegram-power`, once per 6 h); `AiServerWakeRecovered` ✅ when ready again |
