@@ -1,0 +1,36 @@
+.wn-filter {
+  position: sticky;
+  top: 2.4rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.8rem 0;
+  padding: 0.5rem 0;
+  background: var(--md-default-bg-color);
+}
+.wn-filter[hidden], .wn-entry[hidden], h2[hidden] { display: none; }
+.wn-filter button {
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 0.25em 0.8em;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 1em;
+  background: none;
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+}
+.wn-filter button[aria-pressed="true"] {
+  background: var(--md-primary-fg-color);
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+.wn-tags { margin: 0.2em 0 0; font-size: 0.65rem; }
+.wn-tag {
+  display: inline-block;
+  margin: 0 0.4em 0.2em 0;
+  padding: 0 0.6em;
+  border-radius: 1em;
+  background: var(--md-default-fg-color--lightest);
+  color: var(--md-default-fg-color--light);
+}

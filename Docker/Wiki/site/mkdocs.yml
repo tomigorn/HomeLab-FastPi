@@ -71,3 +71,6 @@ nav:
 extra_css:
   - assets/css/nav.css
   - assets/css/toc.css
+  - assets/css/whats-new.css
+extra_javascript:
+  - assets/js/whats-new.js
