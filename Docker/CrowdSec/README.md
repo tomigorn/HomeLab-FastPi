@@ -325,6 +325,7 @@ Seerr's Requests page fires one API call per request card (~40 at once), which t
 | Rule | `config/parsers/requests-signed-in.yaml` (`local/requests-signed-in`, s02-enrich whitelist) |
 | Whitelisted | router `requests@file` or `tech-radar@file` **and** a backend URL in the log line, i.e. Authentik let it through |
 | Tech Stack (2026-11-30) | opening `stack.holy-grail.ch` once fires ~76 Next.js prefetches (`/_next/data/…json`, one per card) in 2 s, over the scenario's 40 distinct paths: banned the owner's IP for 4 h, every site incl. SSO looked down. Live change: file rewritten in place (bind mount keeps the inode), SIGHUP reload |
-| Still counted | everything a middleware answers on that router (302 to login, bouncer 403, wake-gate 503), all other routers |
-| Test | `tests/test_requests_whitelist.sh` (runs `cscli explain` on the live engine) |
+| Tech Stack prefetch, cancelled (2026-12-18) | the browser cancels many prefetches (499, no backend URL), so the rule above missed them: alert 9287 banned the owner's IP for 4 h. Second parser `config/parsers/tech-radar-prefetch.yaml` (`local/tech-radar-prefetch`): router `tech-radar@file` (= Host `stack.holy-grail.ch`, the log line has no host) **and** GET **and** path `^/_next/(data|static)/`, whatever the status. Owner OK 2026-12-18. Live: file copied into the `crowdsec_config` volume + SIGHUP (a new bind mount needs a recreate, which is next time) |
+| Still counted | everything a middleware answers on that router, outside `/_next/data|static` (302 to login, bouncer 403, wake-gate 503), all other routers |
+| Test | `tests/test_requests_whitelist.sh` (runs `cscli explain` on the live engine, 13 checks incl. 120-line bursts) |
 | Unban someone | `docker exec crowdsec cscli decisions delete --ip <ip>` (exact IP) |
