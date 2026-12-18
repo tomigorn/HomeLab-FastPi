@@ -4,11 +4,21 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 18 December 2026
 
+**Audiobooks: complete details and author photos.** New books get their description, year and genres filled in, authors get a photo (11 new ones), and the books of a series now share a matching cover style. Older books with missing details were filled in too. [Audiobooks](apps/audiobookshelf.md)
+
+**Tidy audio and subtitle menus for older titles too.** The cleanup from 16 December now also runs every night over films and episodes that were already in the library, and hearing-impaired subtitles are marked **SDH**. [Audio & subtitles](audio-subtitles.md#only-the-languages-we-use)
+
+**Translated subtitles work again.** For some titles the night translation had stopped; it runs for all of them now. [Translated subtitles](audio-subtitles.md#translated-subtitles)
+
+<!-- only: streaming-requesters -->
+**Faster night downloads.** Requested series arrive sooner: at night several episodes download one after another without pauses. Downloads that got stuck or were replaced by a better one are cleaned up automatically. [Requesting](apps/requests.md)
+<!-- /only -->
+
 **Report a bug.** Something wrong that isn't one film or episode, like skipping that doesn't work on your TV? On `report.holy-grail.ch` tap **Report a bug** (phone) or **+ Report a bug** on the right (computer), describe it and optionally name the device or app. You see each bug report's status (open, in progress, fixed, won't fix) and the admin's reply; you can change or delete it while it's open. [Report a bug](apps/report.md#report-a-bug)
 
 ## 17 December 2026
 
-**Tracker Discover: book covers.** The **Coming soon** row under Books now shows real covers for most upcoming books, and entries that are not real books (no ISBN, old reprints) are gone. A few new books have no cover anywhere yet and keep a grey box until one appears. [Discover covers](apps/tracker.md#discover)
+**Tracker Discover: book covers.** The **Coming soon** row under Books hides entries that are not real books (no ISBN, old reprints) for good. Covers are only shown when we are sure they belong to the book, so many upcoming books show a grey placeholder for now; it is checked again every day. [Discover covers](apps/tracker.md#discover)
 
 <!-- only: ai-users -->
 **AI chat: privacy page more complete.** It now names the web search engine for copyright-removed content (Yandex, through the VPN), the login alerts and the attack protection, and gives the log timings more honestly (about a week, 10 minutes). [Privacy](ai/privacy.md)

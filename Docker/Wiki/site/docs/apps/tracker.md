@@ -27,7 +27,7 @@ Audiobookshelf is linked automatically; Jellyfin is linked per person by the adm
 Audiobookshelf syncs by itself after your first Tracker login (same username in both). Jellyfin watches: sign in to the Tracker once, then ask the admin to link you.
 
 ## Discover
-**Discover** suggests titles per type (films, series, books, …). In **Coming soon** under Books each book shows its cover. If no cover exists yet anywhere (very new books), the grey placeholder stays and is checked again every day. The list refreshes about every 15 minutes.
+**Discover** suggests titles per type (films, series, books, …). In **Coming soon** under Books a cover is shown only when we are sure it belongs to the book; many upcoming books keep a grey placeholder and are checked again every day. The list refreshes about every 15 minutes.
 
 ## On your phone
 Open the address in your phone's browser → menu → **Install app** / **Add to Home screen**.

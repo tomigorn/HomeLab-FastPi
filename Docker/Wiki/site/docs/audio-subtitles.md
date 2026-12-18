@@ -40,7 +40,7 @@ Streaming downloads carry every language, sometimes 20–50 tracks. The server n
 - Tracks have plain names: *English*, *German (forced)*, *English (SDH)*, *Japanese (Original)*.
 - No subtitle switches itself on; your settings decide (below).
 - Every kept subtitle is checked: is it really the language in its name, and does it match the voices? Off by more than half a second → fixed.
-- New downloads are tidied right after they arrive; older titles follow later.
+- New downloads are tidied right after they arrive; older titles are tidied over the following nights.
 
 Missing a language that used to be there? Ask the admin: removed tracks are kept 30 days and can be put back.
 
