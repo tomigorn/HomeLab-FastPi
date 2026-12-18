@@ -23,7 +23,7 @@ All recurring jobs run 22:00-06:00 (low tariff), nothing 02:00-03:00 (DST), time
 | `beefy-night-downloads-wake` | new | 22:05, wakes beefy only when downloads wait for the night (`Docker/Beefy-Waker/README.md` "Night downloads wake") |
 | `night-search` (beefy) | new | 04:17 on beefy: episodes aired and films released recently without a file, plus 5+5 cutoff-unmet titles, max 200 Treasure Maps searches (`HomeLab-BeefyServer`, `Docker/Movie-Downloads/README.md` "Upgrades") |
 | `subtitle-check` (beefy) | new | 04:21 on beefy: subtitles changed since the last run (SSD only) checked for broken encoding, unambiguous ones repaired; findings reach the 19:00 digest through the queue-watchdog file (`beefy_watchdog.prom`, kinds `subtitle_repaired`, `subtitle_suspect`) (`HomeLab-BeefyServer`, `Docker/Movie-Downloads/README.md` "Subtitle check") |
-| `vl-feeder-pass` (CVE import) | every 2 h, day and night | 22:30, 01:00, 03:30, 05:45 only (owner 2026-12-17: fastpi stays light 07:00-22:00); a pass starts 22:00-06:30 only and is stopped at 06:55, the next one continues; auto-reboot skips while it runs (`Docker/Vulnerability-Lookup/README.md` "Feeders") |
+| `vl-feeder-pass` (CVE import; paused since 2026-12-18) | every 2 h, day and night | 22:30, 01:00, 03:30, 05:45 only (owner 2026-12-17: fastpi stays light 07:00-22:00); a pass starts 22:00-06:30 only and is stopped at 06:55, the next one continues; auto-reboot skips while it runs (`Docker/Vulnerability-Lookup/README.md` "Feeders") |
 
 All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the truth):
 
@@ -32,7 +32,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | 22:05 | `beefy-night-downloads-wake` | wakes beefy for waiting night downloads (`Docker/Beefy-Waker`) |
 | 22:10 | `beefy-pgs-wake` (disabled) | wakes beefy for its PGS run 22:15-01:45 when PGS files wait (`Docker/Beefy-Waker`) |
 | 22:30 | `clamav-hostscan` | whole-host ClamAV, resumable (`Docker/antivirus`) |
-| 22:30 / 01:00 / 03:30 / 05:45 | `vl-feeder-pass` | CVE sources import, stopped at 06:55 at the latest (`Docker/Vulnerability-Lookup`) |
+| 22:30 / 01:00 / 03:30 / 05:45 | `vl-feeder-pass` | (paused since 2026-12-18) CVE sources import, stopped at 06:55 at the latest (`Docker/Vulnerability-Lookup`) |
 | Sun 00:47 | `version-bump` | newer tags, digest pins, own base images, lockfiles with checks and rollback (`Server/4-Security-Monitoring/auto-updates.md` "Version bumps") |
 | 01:50 | `beefy-chapters-wake` | wakes beefy for its chapters run 01:55-03:55 when chapters files wait (`Docker/Beefy-Waker`) |
 | 03:10 | `auto-update` | tiered image updates with rollback (`Docker/_global/UPDATE-RUNBOOK.md`) |
