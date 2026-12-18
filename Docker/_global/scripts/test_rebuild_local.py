@@ -290,7 +290,7 @@ def test_tech_radar_is_rebuilt_weekly_with_its_post_update_check():
 
 
 # Local builds with another rebuild path; everything else with a compose build: must be in rebuild-local.conf.
-NOT_REBUILT = {"LoyaltyCards-Sync": "parked", "Seerr": "seerr-rebuild timer (beefy)", "Movie-Downloads": "flaresolverr-rebuild timer (beefy)"}
+NOT_REBUILT = {"LoyaltyCards-Sync": "parked", "Seerr": "seerr-rebuild timer (beefy)", "Movie-Downloads": "flaresolverr-rebuild timer (beefy)", "Vulnerability-Lookup": "paused 2026-12-18 (CVE feeds)"}
 
 
 def test_every_local_build_is_rebuilt_weekly():
@@ -309,6 +309,54 @@ def test_every_local_build_is_rebuilt_weekly():
             continue
     missing = sorted(built - rows - set(NOT_REBUILT))
     assert not missing, f"local builds missing from rebuild-local.conf: {missing}"
+
+
+# Dockerfiles of the weekly rebuilds whose last stage is not scratch must pull the distro's own fixes: a base image lags the apk/apt repos by days, and --pull only moves to the base's newest tag.
+NO_UPGRADE_NEEDED = {}
+
+
+def _final_stage(text):
+    """Lines of the last stage, followed through `FROM <earlier stage>` chains; -> (base of the chain, its lines)."""
+    import re
+    stages = {}
+    cur = None
+    order = []
+    for line in text.splitlines():
+        m = re.match(r"\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?", line, re.I)
+        if m:
+            cur = {"base": m.group(1), "lines": []}
+            order.append(cur)
+            if m.group(2):
+                stages[m.group(2).lower()] = cur
+        elif cur is not None:
+            cur["lines"].append(line)
+    stage, lines = order[-1], []
+    while True:
+        lines = stage["lines"] + lines
+        parent = stages.get(stage["base"].lower())
+        if parent is None or parent is stage:
+            return stage["base"], lines
+        stage = parent
+
+
+def test_rebuilt_images_with_an_os_in_the_last_stage_upgrade_its_packages():
+    import re
+    docker = Path(__file__).parent.parent.parent
+    rows = [r["project"] for r in parse_conf((docker / "_global" / "rebuild-local.conf").read_text()) if not r["project"].startswith("/")]
+    upgrade = re.compile(r"apk\s+(?:-\S+\s+)*upgrade|apt-get\s+(?:-\S+\s+)*(?:dist-)?upgrade")
+    bad = []
+    for project in rows:
+        base_dir = docker / project
+        for df in sorted(base_dir.rglob("Dockerfile*")):
+            rel = df.relative_to(docker)
+            if {"legacy", "tests", "node_modules"} & set(rel.parts) or df.name.endswith(".legacy") or df.name.endswith(".python"):
+                continue
+            base, lines = _final_stage(df.read_text())
+            if base.lower() == "scratch" or str(rel) in NO_UPGRADE_NEEDED:
+                continue
+            if not upgrade.search("\n".join(lines)):
+                bad.append(str(rel))
+    assert not bad, f"last stage has an OS but no apk/apt upgrade: {bad}"
 
 
 def _fake_rebuild(tmp, update_rc=None, build_exc=None):

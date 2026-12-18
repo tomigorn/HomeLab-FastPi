@@ -1,6 +1,6 @@
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
-RUN apk add --no-cache clamav-scanner clamav-libs freshclam clamav-daemon clamav-clamdscan
+RUN apk upgrade --no-cache && apk add --no-cache clamav-scanner clamav-libs freshclam clamav-daemon clamav-clamdscan
 
 # apk creates clamav as 100/101 (the host's messagebus); pin it to a dedicated uid/gid.
 RUN deluser clamav 2>/dev/null; delgroup clamav 2>/dev/null; \
