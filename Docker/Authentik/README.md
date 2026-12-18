@@ -119,6 +119,21 @@ Change the worker count (restarts the SSO: owner's yes first):
 3. Verify: `docker inspect authentik-server --format '{{.HostConfig.Memory}}'`, `bash scripts/canary-verify.sh`, `docker logs traefik --since 5m`.
 4. Watch the row "Authentik workers" in Grafana `fastpi-resources` for a week.
 
+## Upgrade to 2026.11 (tried 2026-12-18, rolled back)
+
+Live stays 2026.8.6; `.env.example` already names 2026.11.1. No 2026.10 exists, so 2026.8 → 2026.11 is the sequential path ([release notes](https://docs.goauthentik.io/releases/2026.11/)).
+
+| Topic | State |
+|---|---|
+| Base URL (now required) | already set: `AUTHENTIK_WEB__BASE_URL`, copied into System → Settings on upgrade (seen: `https://sso.holy-grail.ch`) |
+| Passwords → password devices | migrated fine: every user with a password got one device, owner accounts kept password + TOTP |
+| Tenant settings | moved to `authentik.admin.models.SystemSettings` (avatars, footer links, event retention kept); post-update check reads either |
+| Reset by the upgrade (why rolled back) | `default-authentication-flow` title back to "Welcome to authentik!"; `default-password-change-prompt` bound to `default-password-change-password-policy` (min 8) instead of `password-check-vault-hint`; `default-user-settings` lost `unique-email` |
+| Next try | owner's yes to rerun `flow-titles.py`, `password-vault-hint.py`, `password-policies.py`, `unique-email.py` right after the upgrade, then post-update check |
+| Breaks on 2026.11 | `scripts/canary-create.sh`, `scripts/provision-admin-account.py` call `user.set_password()` / `set_unusable_password()`, which now raise: use `PasswordDevice.set_password(user, pw)` |
+
+Backups: `backups/authentik-db-2026-12-18-pre-2026.11.1.dump` (restored), `…-post-2026.11.1-failed.dump` (the migrated DB).
+
 ## First-time setup
 
 1. **Shared proxy network** (once, if it does not already exist):
