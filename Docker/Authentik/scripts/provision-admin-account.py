@@ -1,6 +1,6 @@
 # Idempotent separate admin account for the owner (least privilege: everyday account tomigorn, admin account tomigorn-admin).
-# Run (twice is fine):
-#   cd Docker/Authentik && docker compose exec -T server ak shell < scripts/provision-admin-account.py
+# Run (twice is fine; password_compat.py first, it works on 2026.8 and 2026.11):
+#   cd Docker/Authentik && cat scripts/password_compat.py scripts/provision-admin-account.py | docker compose exec -T server ak shell
 # Email = the everyday account's address as plus-address (+admin): same inbox, but unique, so apps that match users by email never mix the two.
 # Creates the account active, without a usable password; the owner sets password + MFA via a one-time recovery link:
 #   docker compose exec -T server ak create_recovery_key 60 tomigorn-admin
@@ -29,8 +29,8 @@ def main():
     user = User.objects.filter(username=ADMIN).first()
     if user is None:
         user = User(username=ADMIN, type=UserTypes.INTERNAL, **want)
-        user.set_unusable_password()
         user.save()
+        set_user_password(user, None)  # noqa: F821  (from password_compat.py, prepended)
         print(f"CHANGE {ADMIN} created (no password, no groups)")
     else:
         changes = diff({k: getattr(user, k) for k in want}, want)
@@ -50,4 +50,6 @@ try:
 except ImportError:
     pass
 else:
+    if "set_user_password" not in globals():
+        raise SystemExit("FAIL prepend scripts/password_compat.py (see the Run line)")
     main()

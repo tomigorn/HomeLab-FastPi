@@ -15,15 +15,15 @@ PW="$(openssl rand -base64 24)"
 read -r HEXKEY B32KEY < <(python3 -c "import os,base64; b=os.urandom(20); print(b.hex(), base64.b32encode(b).decode())")
 
 cd "$PROJ"
-sudo docker compose exec -T server ak shell <<PY
+# password_compat.py first: 2026.11 keeps the password on a PasswordDevice, 2026.8 on the user.
+{ cat "$PROJ/scripts/password_compat.py"; cat <<PY; } | sudo docker compose exec -T server ak shell
 from authentik.core.models import User
 from authentik.stages.authenticator_totp.models import TOTPDevice
 u, created = User.objects.update_or_create(
     username="$USERNAME",
     defaults={"name": "SSO Canary (test only)", "is_active": False},
 )
-u.set_password("$PW")
-u.save()
+set_user_password(u, "$PW")
 u.groups.clear()
 TOTPDevice.objects.filter(user=u).delete()
 TOTPDevice.objects.create(user=u, name="canary-totp", confirmed=True, digits=6, key="$HEXKEY")
