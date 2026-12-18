@@ -19,9 +19,11 @@
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
+| Authentik: customizations as blueprints, one at a time, re-applied and checked after every upgrade ([spec](specs/authentik-blueprints.md)) | 📋 spec for OK 2026-12-18; starts after tonight's 2026.11.1 upgrade |
 
 ## Open questions
 
+- Authentik blueprints: Q1–Q5 in the spec (scope dashboard/brand, geo/AI/lockout stay scripts, sandbox for the repair test, instances vs explicit apply, who applies after an upgrade), each with ⭐. [spec](specs/authentik-blueprints.md)
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 - Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`
 - Impossible travel: also alert when a sign-in is blocked (someone far away typed the right password)? Today only the user sees the block. Options: ⭐ yes, add a matcher for blocked sign-ins to the same Telegram + email alert (a few lines in `Authentik/scripts/sso-geo-policy.py`); or no, the person tells the admin. [spec](specs/sso-direct.md)
