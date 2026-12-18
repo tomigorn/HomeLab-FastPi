@@ -1,6 +1,6 @@
 # Authentik: customizations as blueprints
 
-Status: 📋 spec for the owner's OK (2026-12-18); starts after tonight's 2026.11.1 upgrade
+Status: ✅ spec OK 2026-12-18 (all ⭐); build starts after tonight's 2026.11.1 upgrade
 
 ## Goal
 Owner 2026-12-18: "move the customization scripts to blueprints, one at a time, each with validation and the post-update check. That way no update can silently reset our customizations again."
@@ -77,14 +77,11 @@ If Q3 is no: item 3 is replaced by the dry-run on live plus the next real upgrad
 - The unmounted `blueprints/*.yaml`, the provision scripts, the canary.
 
 ## Decisions
+- 2026-12-18, owner: "all ok" = spec OK with every ⭐: Q1 dashboard/brand later as the last step; Q2 geo, AI MFA, lockout stay scripts; Q3 throwaway Authentik sandbox on an internal network, removed after each run; Q4 blueprints tracked by Authentik; Q5 apply is a fixed step of the upgrade script.
 - 2026-12-18, owner: yes; blueprints one at a time, each with validation and the post-update check; start after tonight's upgrade.
 - Only `blueprints/custom/` is mounted; the README decision against mounting `blueprints/` keeps holding for the other files.
 - One file for all prompt-stage validation lists (M2M lists are replaced whole).
 - The old script stays as fallback until its blueprint survived one upgrade.
 
 ## Open questions
-- **Q1 Scope: dashboard look and brand as blueprints too?** Matters because tiles change often and an apply would revert UI edits; the post-update check parses `dashboard-look.py`. Options: ⭐ later, as step 8 after steps 1–7 are done (check rewritten then); now in the same run; never (stays a script).
-- **Q2 Geo policy, AI MFA, lockout as blueprints?** Options: ⭐ stay scripts (no stock blueprint touches them, their wrappers dump, canary-check and roll back by themselves); convert after Q1.
-- **Q3 Sandbox for the repair test?** The repo allows only `ctest.sh` (read-only, no network), where Postgres cannot run. Options: ⭐ allow a one-off throwaway compose (internal network, no ports, removed after each run; about 1 GB RAM of the 2.5 GB available, at a quiet hour), which proves the repair on the real reset DB; no sandbox: dry-run on live only, proof comes with the next real upgrade.
-- **Q4 Blueprint instances or explicit apply only?** Options: ⭐ instances (auto-applied on file change, status visible in Admin → Customization → Blueprints, readable by the check); label `blueprints.goauthentik.io/instantiate: "false"` (only explicit applies, nothing goes live on a git pull, but no status for the check).
-- **Q5 Who runs the apply after an upgrade?** It writes stages and bindings of the SSO, which needs a yes. Options: ⭐ step of the attended upgrade runbook (Authentik upgrades are attended anyway, DB migrations); standing yes for `update-project.sh` to apply them after any Authentik image change, including unattended patch updates.
+- none: all answered 2026-12-18 (see Decisions)
