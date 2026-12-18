@@ -13,4 +13,4 @@ Coding clients that talk to the OpenAI-compatible API of ai-server.
 - **Continue:** plan and build models with different thinking caps
 - **Status:** tried out, none is the daily tool yet
 
-**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [AI chat guide](https://wiki.holy-grail.ch/ai/) · [llama.cpp (server-cuda)](https://stack.holy-grail.ch/services/llama-cpp) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md)
+**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [AI chat guide](https://wiki.holy-grail.ch/ai/) · [llama.cpp (server-cuda)](https://stack.holy-grail.ch/services/llama-cpp) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md) · [AI setup (chat, code, images)](https://stack.holy-grail.ch/services/ai-setup)

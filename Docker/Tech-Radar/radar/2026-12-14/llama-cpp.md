@@ -13,4 +13,4 @@ Inference server on ai-server: runs the local models behind an OpenAI-compatible
 - **GPU memory:** 360 GB/s (GDDR6, 12 GB) · prompt 680 to 1160 tok/s, generation 34 tok/s live (35.8 on one chat without MTP)
 - **System RAM:** about 68 GB/s theoretical (DDR4-2133, 4 channels, 256 GB) · uncensored model: prompt 970, generation 34 tok/s
 
-**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Qwen4 Heretic (uncensored)](https://stack.holy-grail.ch/services/uncensored-heretic) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md)
+**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Qwen4 Heretic (uncensored)](https://stack.holy-grail.ch/services/uncensored-heretic) · [Benchmarks (resources)](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md#6-resources) · [AI setup (chat, code, images)](https://stack.holy-grail.ch/services/ai-setup)

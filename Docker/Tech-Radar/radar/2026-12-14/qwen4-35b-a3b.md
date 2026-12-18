@@ -12,4 +12,4 @@ Default model for chat and coding.
 - **Quality:** HumanEval+ 89.6 % (full set) · Aider Polyglot 45.0 % with thinking capped at 8k, 18.3 % without
 - **Memory:** VRAM about 10 GB of 12 GB live · routed experts of 38 layers in RAM · 36 GB on disk
 
-**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [llama.cpp (server-cuda)](https://stack.holy-grail.ch/services/llama-cpp) · [Qwen4 Heretic (uncensored)](https://stack.holy-grail.ch/services/uncensored-heretic) · [Open WebUI](https://stack.holy-grail.ch/services/open-webui) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md)
+**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [llama.cpp (server-cuda)](https://stack.holy-grail.ch/services/llama-cpp) · [Qwen4 Heretic (uncensored)](https://stack.holy-grail.ch/services/uncensored-heretic) · [Open WebUI](https://stack.holy-grail.ch/services/open-webui) · [Benchmarks (placement vs Claude)](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md#5-comparison-and-timeline) · [AI setup (chat, code, images)](https://stack.holy-grail.ch/services/ai-setup)

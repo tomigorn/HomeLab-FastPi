@@ -12,4 +12,4 @@ Describe a picture or upload a photo in the chat: a local model makes or changes
 - **Hard block:** minors in a sexual context and sexual or compromising pictures of real people refused in the queue before any job
 - **Privacy:** ComfyUI on an internal network without a route out · pictures live in the encrypted chat volume and go with the chat · ComfyUI's own copies and job history removed every minute once idle
 
-**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Open WebUI](https://stack.holy-grail.ch/services/open-webui) · [llama.cpp (server-cuda)](https://stack.holy-grail.ch/services/llama-cpp) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md)
+**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Open WebUI](https://stack.holy-grail.ch/services/open-webui) · [llama.cpp (server-cuda)](https://stack.holy-grail.ch/services/llama-cpp) · [Benchmarks (image bake-off)](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md#9-image-generation) · [AI setup (chat, code, images)](https://stack.holy-grail.ch/services/ai-setup)

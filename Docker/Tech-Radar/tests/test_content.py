@@ -69,7 +69,8 @@ class ContentTest(unittest.TestCase):
                 self.assertIsNone(re.search(r"\b20\d\d-\d\d-\d\d\b", body), "no dates")
                 self.assertIsNone(re.search(r"(^|[\s(`])(/home/|/var/|/etc/|/srv/|~/)", body), "no paths")
                 self.assertIsNone(re.search(r"notes\.holy-grail\.ch", body), "no notes links")
-                self.assertLessEqual(max(len(l) for l in lines), 400, "no run-on lines")
+                self.assertLessEqual(max(len(l) for l in lines if not l.startswith("**Links:**")), 400, "no run-on lines")
+                self.assertLessEqual(max(len(l) for l in lines), 1000, "Links line too long")
 
     def test_required_items(self):
         required = {
@@ -85,6 +86,18 @@ class ContentTest(unittest.TestCase):
                     self.assertEqual(found.get(i), quadrant)
         self.assertGreaterEqual(len(found), 40)
         self.assertLessEqual(len(found), 100)
+
+    def test_ai_setup_links_benchmarks(self):
+        # owner 2026-12-18: the AI section shows the current setup and points to the benchmark document
+        bench = "github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md"
+        found = {p.stem: p for p in items()}
+        self.assertIn("ai-setup", found)
+        meta, body = parse(found["ai-setup"])[1:]
+        self.assertEqual((meta["quadrant"], meta["ring"]), ("services", "production"))
+        self.assertIn(bench, body)
+        for i in ("qwen4-35b-a3b", "flash-next-planner", "ai-coding-clients", "image-generation", "llama-cpp"):
+            with self.subTest(item=i):
+                self.assertIn("/services/ai-setup", parse(found[i])[2])
 
     def test_no_ldaps_item(self):
         self.assertFalse(list((ROOT / "radar").glob("**/ldaps.md")))
