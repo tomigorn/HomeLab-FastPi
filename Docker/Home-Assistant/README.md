@@ -340,6 +340,7 @@ The Tuya plug's own ~1.2 W is not counted anywhere. Wall-power lookup for a time
 
 | Automation | Does |
 |---|---|
+| `ai_wake_power_push` | pushes `sensor.ai_power` to the waker (`rest_command.ai_power_push`, token `ai_power_push_token`) on change, every minute and at start; the waker cuts only with a fresh reading <= 20 W |
 | `ai_wake_plug_cycle` | stores the start in `input_datetime.ai_plug_cycle_started`, `switch.ai_socket` off, 60 s, on (BIOS powers on after AC); `mode: single` |
 | `ai_wake_plug_resume` | HA start: plug off and a cut began < 10 min ago → back on (a restart inside the cut) |
 

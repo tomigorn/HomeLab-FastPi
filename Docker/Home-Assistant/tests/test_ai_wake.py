@@ -71,7 +71,27 @@ class AiWake(unittest.TestCase):
         self.assertEqual(entities(a["actions"]), ["switch.ai_socket"])
 
     def test_secret_in_example(self):
-        self.assertIn("ai_wake_cycle_webhook:", (CONFIG / "secrets.yaml.example").read_text())
+        ex = (CONFIG / "secrets.yaml.example").read_text()
+        self.assertIn("ai_wake_cycle_webhook:", ex)
+        self.assertIn("ai_power_push_token:", ex)
+
+    def test_power_push_command_posts_watts_to_the_waker_with_the_token(self):
+        c = pkg()["rest_command"]["ai_power_push"]
+        self.assertEqual(c["method"], "post")
+        self.assertTrue(c["url"].startswith("http://192.168.1.2:9003/power?w="))
+        self.assertIn("{{ watts }}", c["url"])
+        self.assertEqual(c["headers"]["X-Power-Token"], "!secret ai_power_push_token")
+
+    def test_power_push_runs_on_change_every_minute_and_at_start_only_with_a_number(self):
+        a = automation("ai_wake_power_push")
+        trig = a["triggers"]
+        self.assertIn({"trigger": "state", "entity_id": "sensor.ai_power"}, trig)
+        self.assertIn({"trigger": "time_pattern", "minutes": "/1"}, trig)
+        self.assertIn("homeassistant", [t["trigger"] for t in trig])
+        self.assertIn("is_number", a["conditions"][0]["value_template"])
+        act = a["actions"][0]
+        self.assertEqual(act["action"], "rest_command.ai_power_push")
+        self.assertIn("sensor.ai_power", act["data"]["watts"])
 
 
 if __name__ == "__main__":
