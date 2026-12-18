@@ -363,6 +363,8 @@ def test_help_and_unknown_options_print_usage_and_do_nothing():
 
 # Projects on purpose outside auto-update.conf: parked or stopped, no live compose project.
 UNMANAGED = {"LoyaltyCards", "LoyaltyCards-Sync"}
+# Paused 2026-12-18 (Miniflux README "Paused"): their rows are "#paused " in the conf.
+PAUSED = {"CVE-Techstack", "Miniflux", "Vulnerability-Lookup"}
 # auto / edge-auto rows whose customization check does not exist yet.
 NO_CHECK_YET = {"M4b-Merge-Dashboard", "DDNS", "sbb-easyride-taxreport"}
 
@@ -381,7 +383,7 @@ def test_every_compose_project_is_in_the_conf_or_unmanaged():
         return
     listed = {r["project"] for r in _conf_rows()}
     projects = _compose_projects()
-    assert not (projects - listed - UNMANAGED), sorted(projects - listed - UNMANAGED)
+    assert not (projects - listed - UNMANAGED - PAUSED), sorted(projects - listed - UNMANAGED - PAUSED)
     assert not (listed - projects), sorted(listed - projects)
     assert not (listed & UNMANAGED)
 

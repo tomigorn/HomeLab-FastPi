@@ -142,7 +142,8 @@ check "container + reboot rules loaded" '^ok$' "$(curl -s -m 5 http://127.0.0.1:
 echo "== Apps on fastpi"
 pinned fastpi "$(docker inspect $(docker ps -q) 2>/dev/null)"
 policy fastpi "$(python3 "$(dirname "$0")/policy_check.py" 2>&1)" "python3 Docker/_global/scripts/policy_check.py"
-running adguardhome portainer audiobookshelf prowlarr_mouse prowlarr-gate audiobookrequest audiobook-importer books-proxy homeassistant clamav duckdns noip Cup homelab-dashboard claude-mockups server-specs wiki notes backdrop-carousel stonks m4b-merge-dashboard m4b-auto-merge loyalty-sync socket-proxy-ro beefy-waker tower-waker ai-server-waker tang tech-radar navidrome feishin vl-web vl-feeder vl-kvrocks vl-cache vl-db vl-severity-feed vl-search miniflux miniflux-db cve-techstack
+running adguardhome portainer audiobookshelf prowlarr_mouse prowlarr-gate audiobookrequest audiobook-importer books-proxy homeassistant clamav duckdns noip Cup homelab-dashboard claude-mockups server-specs wiki notes backdrop-carousel stonks m4b-merge-dashboard m4b-auto-merge loyalty-sync socket-proxy-ro beefy-waker tower-waker ai-server-waker tang tech-radar navidrome feishin
+#paused running vl-web vl-feeder vl-kvrocks vl-cache vl-db vl-severity-feed vl-search miniflux miniflux-db cve-techstack
 check "prowlarr MAM rules, gate, seeding" '^OK MAM rules, gate and seed-forever hold$' "$(sudo -n python3 /home/pi/Projects/Docker/mouse/scripts/prowlarr-setup.py --check 2>&1 | tail -1)"
 check "books public -> sso"         'sso\.holy-grail\.ch/application/o/authorize/' "$(curl -s -m 10 -o /dev/null -w '%{redirect_url}' -A 'Mozilla/5.0 smoke-test' --resolve books.holy-grail.ch:443:$(dig +short @1.1.1.1 books.holy-grail.ch | head -1) https://books.holy-grail.ch/ | cut -c1-60)"
 check "prowlarr UI closed to non-Traefik" '^403$' "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://10.24.32.2:9697/)"
@@ -183,8 +184,8 @@ check "wiki -> sso"              '^https://sso\.holy-grail\.ch/application/o/aut
 check "wiki-admin -> sso"              '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve wiki-admin.holy-grail.ch:443:192.168.1.2 https://wiki-admin.holy-grail.ch/ | cut -c1-60)"
 check "notes -> sso"             '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve notes.holy-grail.ch:443:192.168.1.2 https://notes.holy-grail.ch/ | cut -c1-60)"
 check "stack -> sso"             '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve stack.holy-grail.ch:443:192.168.1.2 https://stack.holy-grail.ch/ | cut -c1-60)"
-check "cve -> sso"               '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve cve.holy-grail.ch:443:192.168.1.2 https://cve.holy-grail.ch/ | cut -c1-60)"
-check "news -> sso"              '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve news.holy-grail.ch:443:192.168.1.2 https://news.holy-grail.ch/ | cut -c1-60)"
+#paused check "cve -> sso"               '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve cve.holy-grail.ch:443:192.168.1.2 https://cve.holy-grail.ch/ | cut -c1-60)"
+#paused check "news -> sso"              '^https://sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve news.holy-grail.ch:443:192.168.1.2 https://news.holy-grail.ch/ | cut -c1-60)"
 check "claude-mockups inbox POST -> sso" '^https://sso\.holy-grail\.ch/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve claude-mockups.holy-grail.ch:443:192.168.1.2 -X POST --data '{}' https://claude-mockups.holy-grail.ch/_inbox/submit | cut -c1-40)"
 check "beefy waker"                '"up"' "$(curl -s -m 5 http://192.168.1.2:9001/status)"
 check "ai-server waker"            '"phase"' "$(curl -s -m 8 http://192.168.1.2:9003/status)"
