@@ -27,6 +27,13 @@ const WAKING_PAGE: &str = include_str!("pages/waking.html");
 const BROKEN_PAGE: &str = include_str!("pages/broken.html");
 const ASLEEP_TEXT: &str = "AI chat is asleep. Open it in the browser to start it.\n";
 
+/// Why the plug cut was skipped; decides the failure reason of a wake that never got ssh.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum CutSkip {
+    BoxOn,
+    NoReading,
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Phase {
     Idle,
@@ -81,7 +88,13 @@ impl Snapshot {
         self.webui && matches!(self.model, Model::Loaded | Model::Unknown)
     }
 
-    fn fail_reason(&self) -> (usize, &'static str, &'static str) {
+    fn fail_reason(&self, skipped: Option<CutSkip>) -> (usize, &'static str, &'static str) {
+        if let (Some(skip), false, false) = (skipped, self.ssh, self.webui) {
+            return match skip {
+                CutSkip::BoxOn => (3, "box_on", "No ssh answer, but the plug reads more than 20 W: ai-server is on and still booting or hung, so the plug was not power-cycled (a cut would hard-power-off it). Check on fastpi: ssh ai-server-direct."),
+                CutSkip::NoReading => (4, "no_power_reading", "No ssh answer and no fresh plug power reading from Home Assistant, so the plug was not power-cycled (it could cut a box that is on). Check Home Assistant (sensor.ai_power, automation ai_wake_power_push)."),
+            };
+        }
         if !self.ssh && !self.webui {
             (0, "no_boot", "No answer from ai-server at all: it did not power on (Wake-on-LAN does not work after a power cut, and the plug power-cycle did not help) or it hangs in the BIOS.")
         } else if !self.webui {
@@ -217,6 +230,10 @@ struct Cfg {
     recovery_poll: Duration,
     ha_url: Option<client::BaseUrl>,
     ha_hook: String,
+    power_token: String,
+    power_from: String,
+    cut_max_w: f64,
+    power_fresh: Duration,
     alert_url: String,
     metrics_path: String,
 }
@@ -228,6 +245,8 @@ struct State {
     cycled_this: bool,
     power_cycled: bool,
     last_cycle: Option<Instant>,
+    power: Option<(f64, Instant)>,
+    cut_skip: Option<CutSkip>,
     alerted: Option<Instant>,
     healthy_until: Option<Instant>,
     last_probe_err: String,
@@ -326,6 +345,7 @@ impl App {
             let mut st = self.st();
             st.started = Some(Instant::now());
             st.cycled_this = false;
+            st.cut_skip = None;
             st.power_cycled = false;
             st.snap = Snapshot::DOWN;
         }
@@ -380,6 +400,20 @@ impl App {
         if self.st().last_cycle.is_some_and(|t| t.elapsed() < LATCH) {
             println!("no ssh after {} s - plug already power-cycled within 6 h, no second cut", self.cfg.cycle_after.as_secs());
             return;
+        }
+        let reading = self.st().power.filter(|(_, at)| at.elapsed() <= self.cfg.power_fresh);
+        match reading {
+            None => {
+                self.st().cut_skip = Some(CutSkip::NoReading);
+                println!("no ssh after {} s - no fresh power reading, no power cut", self.cfg.cycle_after.as_secs());
+                return;
+            }
+            Some((w, _)) if w > self.cfg.cut_max_w => {
+                self.st().cut_skip = Some(CutSkip::BoxOn);
+                println!("no ssh after {} s - box is on ({w} W), no power cut", self.cfg.cycle_after.as_secs());
+                return;
+            }
+            Some(_) => {}
         }
         let path = format!("{}/api/webhook/{}", ha.base, self.cfg.ha_hook);
         let r = client::request(None, "POST", &ha.host, ha.port, &path, &[("content-type", "application/json")], Some(b"{}".to_vec()), 4096, HTTP_TIMEOUT).await;
@@ -441,7 +475,8 @@ impl App {
     }
 
     async fn on_failed(self: &Arc<Self>, snap: Snapshot) {
-        let (idx, reason, details) = snap.fail_reason();
+        let skipped = self.st().cut_skip;
+        let (idx, reason, details) = snap.fail_reason(skipped);
         self.set_phase(Phase::Broken);
         self.update(|s| {
             s.failures[idx] += 1;
@@ -554,6 +589,24 @@ impl App {
         }
     }
 
+    /// Home Assistant pushes the plug's watts (`POST /power?w=7.1`, header X-Power-Token) from the host only; the cut needs a fresh reading.
+    fn power_push(&self, r: &Req) -> Resp {
+        if r.method != "POST" {
+            return Resp::json(405, r#"{"error": "POST only"}"#);
+        }
+        let token = r.header_or("X-Power-Token");
+        if r.peer != self.cfg.power_from || self.cfg.power_token.is_empty() || !const_eq(token, &self.cfg.power_token) {
+            return Resp::json(403, r#"{"error": "forbidden"}"#);
+        }
+        match parse_watts(&web::qs_first(&r.query(), "w").unwrap_or_default()) {
+            Some(w) => {
+                self.st().power = Some((w, Instant::now()));
+                Resp::json(200, r#"{"ok": true}"#)
+            }
+            None => Resp::json(400, r#"{"error": "w must be 0..5000"}"#),
+        }
+    }
+
     async fn status(&self) -> Resp {
         let snap = if self.campaign.load(Ordering::SeqCst) { self.st().snap } else { self.snapshot().await };
         let (phase, cycled) = {
@@ -569,10 +622,19 @@ impl App {
             "/healthz" => Resp::text(200, "ok\n"),
             "/status" => self.status().await,
             "/wake" => self.manual_wake(&r),
+            "/power" => self.power_push(&r),
             "/gate" => self.gate(&r).await,
             _ => Resp::not_found(),
         }
     }
+}
+
+fn parse_watts(s: &str) -> Option<f64> {
+    s.trim().parse::<f64>().ok().filter(|w| w.is_finite() && (0.0..=5000.0).contains(w))
+}
+
+fn const_eq(a: &str, b: &str) -> bool {
+    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
 }
 
 /// CSRF guard: a cross-site page cannot add X-Wake without a CORS preflight, which the waker never answers.
@@ -675,6 +737,10 @@ fn main() {
         recovery_poll: env_secs("WAKE_RECOVERY_POLL", "30"),
         ha_url: client::BaseUrl::parse(&ha),
         ha_hook: env_or("HA_WEBHOOK_ID", ""),
+        power_token: read_key(&env_or("AI_POWER_TOKEN_FILE", "/run/secrets/ai-power-token")).unwrap_or_default(),
+        power_from: env_or("POWER_PUSH_FROM", "127.0.0.1"),
+        cut_max_w: env_or("POWER_CUT_MAX_W", "20").parse().unwrap_or(20.0),
+        power_fresh: env_secs("POWER_FRESH", "180"),
         alert_url: env_or("ALERTMANAGER_URL", ""),
         metrics_path: env_or("WAKE_METRICS", ""),
         mac_str,
@@ -683,10 +749,13 @@ fn main() {
     if cfg.ha_url.is_none() || cfg.ha_hook.is_empty() {
         println!("no plug webhook configured (HA_URL, HA_WEBHOOK_ID): a failed wake gets no power-cycle");
     }
+    if cfg.power_token.is_empty() {
+        println!("no power-push token (AI_POWER_TOKEN_FILE): no power readings, so a failed wake gets no power-cycle");
+    }
     let app = Arc::new(App {
         page: WAKE_PAGE.replace("__USUAL__", &usual_text(countdown)).replace("__VERSION__", &version),
         cfg,
-        state: Mutex::new(State { phase: Phase::Idle, started: None, snap: Snapshot::DOWN, cycled_this: false, power_cycled: false, last_cycle: None, alerted: None, healthy_until: None, last_probe_err: String::new() }),
+        state: Mutex::new(State { phase: Phase::Idle, started: None, snap: Snapshot::DOWN, cycled_this: false, power_cycled: false, last_cycle: None, power: None, cut_skip: None, alerted: None, healthy_until: None, last_probe_err: String::new() }),
         stats: Mutex::new(alert::Stats::default()),
         campaign: AtomicBool::new(false),
         watching: AtomicBool::new(false),
@@ -749,9 +818,9 @@ mod tests {
 
     #[test]
     fn fail_reasons() {
-        assert_eq!(Snapshot::DOWN.fail_reason().1, "no_boot");
-        assert_eq!(Snapshot { ssh: true, webui: false, model: Model::Down }.fail_reason().1, "service_down");
-        assert_eq!(Snapshot { ssh: true, webui: true, model: Model::Unloaded }.fail_reason().1, "model_not_loaded");
+        assert_eq!(Snapshot::DOWN.fail_reason(None).1, "no_boot");
+        assert_eq!(Snapshot { ssh: true, webui: false, model: Model::Down }.fail_reason(None).1, "service_down");
+        assert_eq!(Snapshot { ssh: true, webui: true, model: Model::Unloaded }.fail_reason(None).1, "model_not_loaded");
     }
 
     #[test]
@@ -764,6 +833,23 @@ mod tests {
         assert!(!is_navigation(&req(t, &[("Sec-Fetch-Mode", "cors"), ("Accept", "text/html")])));
         assert!(is_navigation(&req(t, &[("Accept", "text/html,*/*")])));
         assert!(!is_navigation(&req(t, &[("Accept", "*/*")])));
+    }
+
+    #[test]
+    fn watts_parse() {
+        assert_eq!(parse_watts("7.1"), Some(7.1));
+        assert_eq!(parse_watts(" 20 "), Some(20.0));
+        for bad in ["", "x", "-1", "nan", "inf", "5000.1"] {
+            assert_eq!(parse_watts(bad), None, "{bad}");
+        }
+        assert!(const_eq("abc", "abc") && !const_eq("abc", "abd") && !const_eq("abc", "ab"));
+    }
+
+    #[test]
+    fn skipped_cut_reasons() {
+        assert_eq!(Snapshot::DOWN.fail_reason(Some(CutSkip::BoxOn)).1, "box_on");
+        assert_eq!(Snapshot::DOWN.fail_reason(Some(CutSkip::NoReading)).1, "no_power_reading");
+        assert_eq!(Snapshot { ssh: true, webui: false, model: Model::Down }.fail_reason(Some(CutSkip::BoxOn)).1, "service_down");
     }
 
     #[test]

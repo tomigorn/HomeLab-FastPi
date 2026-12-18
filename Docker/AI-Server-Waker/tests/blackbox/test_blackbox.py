@@ -31,8 +31,10 @@ AI = "127.0.0.2"
 PORT = 9003
 KEY = "not-a-real-key"
 HOOK = "ai-cycle-test-hook"
+PTOKEN = "power-test-token"
 TMP = os.environ.get("TMPDIR", "/tmp")
 KEY_FILE = os.path.join(TMP, "llama-key")
+PTOKEN_FILE = os.path.join(TMP, "ai-power-token")
 METRICS = os.path.join(TMP, "ai_wake.prom")
 CERTS = os.environ.get("CERTS", "/certs")
 
@@ -43,7 +45,7 @@ BASE_ENV = {
     "LLAMA_KEY_FILE": KEY_FILE, "TRUSTED_PROXY": "127.0.0.1",
     "WAKE_COUNTDOWN": "240", "WAKE_PROBE_INTERVAL": "1", "WAKE_RETRY_INTERVAL": "1",
     "PLUG_CYCLE_AFTER": "2", "WAKE_GIVEUP": "8", "WAKE_RECOVERY_POLL": "1",
-    "HA_URL": "http://127.0.0.5:8123", "HA_WEBHOOK_ID": HOOK,
+    "HA_URL": "http://127.0.0.5:8123", "HA_WEBHOOK_ID": HOOK, "AI_POWER_TOKEN_FILE": PTOKEN_FILE,
     "ALERTMANAGER_URL": "http://127.0.0.4:9093", "WAKE_METRICS": METRICS,
     "WAKER_VERSION_FILE": "/nonexistent", "PATH": "/usr/local/bin:/usr/bin:/bin", "TZ": "UTC",
 }
@@ -290,6 +292,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         with open(KEY_FILE, "w") as f:
             f.write(KEY + "\n")
+        with open(PTOKEN_FILE, "w") as f:
+            f.write(PTOKEN + "\n")
         self.ssh = TcpPort(AI, 22)
         self.webui = HttpFake(AI, 3443, webui_handler, ai_tls())
         self.llama = Llama()
@@ -320,6 +324,10 @@ class Base(unittest.TestCase):
 
     def hooks(self):
         return [p for p in HA.paths()]
+
+    def push_power(self, watts, token=PTOKEN, source="127.0.0.1", method="POST"):
+        h = {"X-Power-Token": token} if token is not None else {}
+        return request(method, "/power?w=" + str(watts), h, source=source)[0]
 
 
 class Basics(Base):
@@ -452,6 +460,7 @@ class Wake(Base):
 
 class PlugCycle(Base):
     def test_no_ssh_cycles_plug_once_then_fails(self):
+        self.assertEqual(self.push_power(7.1), 200)
         request("GET", "/gate", NAV)
         self.assertTrue(wait_for(lambda: self.hooks(), 5))
         self.assertEqual(self.hooks(), ["/api/webhook/" + HOOK])
@@ -472,6 +481,7 @@ class PlugCycle(Base):
         self.assertIn('ai_wake_failures_total{reason="no_boot"} 1', t)
 
     def test_broken_page_and_retry_without_second_cycle(self):
+        self.push_power(7.1)
         request("GET", "/gate", NAV)
         self.assertTrue(wait_for(lambda: status()["phase"] == "broken", 12))
         n = WOL.count()
@@ -514,11 +524,100 @@ class PlugCycle(Base):
         self.assertEqual(request("GET", "/gate", NAV)[0], 200)
 
     def test_recovered_after_cycle(self):
+        self.push_power(7.1)
         request("GET", "/gate", NAV)
         self.assertTrue(wait_for(lambda: self.hooks(), 5))
         self.up()
         self.assertTrue(wait_for(lambda: "AiServerWakeRecovered" in self.alert_names(), 4))
         self.assertNotIn("AiServerWakeFailed", self.alert_names(), self.sut.log())
+
+
+class PowerGuard(Base):
+    ENV = {"POWER_FRESH": "3"}
+
+    def failed_reason(self):
+        self.assertTrue(wait_for(lambda: "AiServerWakeFailed" in self.alert_names(), 12), self.sut.log())
+        return self.alerts()[0]["labels"]["reason"]
+
+    def test_box_on_no_cut_and_failed_with_reason(self):
+        self.assertEqual(self.push_power(88.5), 200)
+        request("GET", "/gate", NAV)
+        self.assertEqual(self.failed_reason(), "box_on")
+        self.assertEqual(self.hooks(), [])
+        self.assertIn("box is on (88.5 W), no power cut", self.sut.log())
+        self.assertIn('ai_wake_failures_total{reason="box_on"} 1', open(METRICS).read())
+        self.assertIn("ai_wake_power_cycles_total 0", open(METRICS).read())
+
+    def test_just_above_threshold_no_cut(self):
+        self.push_power(20.1)
+        request("GET", "/gate", NAV)
+        self.assertEqual(self.failed_reason(), "box_on")
+        self.assertEqual(self.hooks(), [])
+
+    def test_at_threshold_cuts(self):
+        self.push_power(20)
+        request("GET", "/gate", NAV)
+        self.assertTrue(wait_for(lambda: self.hooks(), 5))
+
+    def test_no_reading_no_cut(self):
+        request("GET", "/gate", NAV)
+        self.assertEqual(self.failed_reason(), "no_power_reading")
+        self.assertEqual(self.hooks(), [])
+        self.assertIn("no fresh power reading, no power cut", self.sut.log())
+
+    def test_stale_reading_no_cut(self):
+        self.push_power(7.1)
+        time.sleep(3.5)
+        request("GET", "/gate", NAV)
+        self.assertEqual(self.failed_reason(), "no_power_reading")
+        self.assertEqual(self.hooks(), [])
+
+    def test_latest_reading_counts(self):
+        self.push_power(90)
+        self.push_power(7.0)
+        request("GET", "/gate", NAV)
+        self.assertTrue(wait_for(lambda: self.hooks(), 5))
+
+    def test_box_on_recovers_when_it_finishes_booting(self):
+        self.push_power(90)
+        request("GET", "/gate", NAV)
+        time.sleep(3)
+        self.up()
+        self.assertTrue(wait_for(lambda: status()["phase"] == "idle", 6))
+        self.assertEqual(self.hooks(), [])
+        self.assertNotIn("AiServerWakeFailed", self.alert_names())
+
+
+class PowerPush(Base):
+    def test_wrong_or_missing_token_rejected(self):
+        self.assertEqual(self.push_power(7, token="nope"), 403)
+        self.assertEqual(self.push_power(7, token=None), 403)
+
+    def test_other_source_rejected(self):
+        self.assertEqual(self.push_power(7, source="127.0.0.9"), 403)
+
+    def test_post_only(self):
+        self.assertEqual(self.push_power(7, method="GET"), 405)
+
+    def test_bad_values_rejected(self):
+        for w in ("abc", "", "-1", "nan", "inf", "100000"):
+            self.assertEqual(self.push_power(w), 400, w)
+
+    def test_token_never_logged_and_no_phase_change(self):
+        self.push_power(7.1)
+        self.assertNotIn(PTOKEN, self.sut.log())
+        self.assertEqual(status()["phase"], "idle")
+
+
+class NoPowerToken(Base):
+    ENV = {"AI_POWER_TOKEN_FILE": "/nonexistent"}
+
+    def test_push_disabled_and_no_cut(self):
+        self.assertEqual(self.push_power(7, token=""), 403)
+        request("GET", "/gate", NAV)
+        self.assertTrue(wait_for(lambda: "AiServerWakeFailed" in self.alert_names(), 12))
+        self.assertEqual(self.hooks(), [])
+        self.assertIn("no power-push token", self.sut.log())
 
 
 class NoHook(Base):

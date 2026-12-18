@@ -6,7 +6,7 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const PHASES: [&str; 4] = ["idle", "waking", "power_cycle", "broken"];
-pub const REASONS: [&str; 3] = ["no_boot", "service_down", "model_not_loaded"];
+pub const REASONS: [&str; 5] = ["no_boot", "service_down", "model_not_loaded", "box_on", "no_power_reading"];
 const TIMEOUT: Duration = Duration::from_secs(5);
 
 pub fn now() -> u64 {
@@ -133,7 +133,7 @@ pub struct Stats {
     pub phase: usize,
     pub campaigns: u64,
     pub power_cycles: u64,
-    pub failures: [u64; 3],
+    pub failures: [u64; 5],
     pub recoveries: u64,
     pub last: BTreeMap<&'static str, u64>,
 }
@@ -215,7 +215,7 @@ mod tests {
 
     #[test]
     fn textfile_lines() {
-        let mut s = Stats { phase: 3, campaigns: 3, power_cycles: 2, failures: [1, 0, 0], ..Default::default() };
+        let mut s = Stats { phase: 3, campaigns: 3, power_cycles: 2, failures: [1, 0, 0, 0, 0], ..Default::default() };
         s.last.insert("failure", 5);
         let t = textfile(&s);
         assert!(t.contains("ai_wake_phase{phase=\"broken\"} 1\n"));
