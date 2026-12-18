@@ -4,7 +4,7 @@ Network-bound disk encryption key server ([latchset/tang](https://github.com/lat
 
 | Part | What |
 |---|---|
-| Image | `tang:local`: `debian:trixie-slim` (digest pinned) + Debian's `tang` 15-2; uid 65071, read-only, no caps |
+| Image | `tang:local`: `debian:trixie-slim` (digest pinned) + `apt-get upgrade` + Debian's `tang` 15-2, rebuilt weekly (Sun, `rebuild-local.conf`); uid 65071, read-only, no caps |
 | Command | `tangd -l -p 7500 /var/db/tang` (standalone mode, [tang(8)](https://github.com/latchset/tang/blob/master/doc/tang.8.adoc)) |
 | Keys | `db/` → `/var/db/tang` read-only, gitignored, owner 65071, dir 700 |
 | Firewall | `_global/scripts/host-input-guard.sh` HOST-LAN-GUARD: `:7500` only from ai-server `192.168.1.196` |
