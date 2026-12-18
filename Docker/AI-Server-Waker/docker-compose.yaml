@@ -24,6 +24,8 @@ services:
       - ./secrets/waker.crt:/run/secrets/waker.crt:ro
       - ./secrets/waker.key:/run/secrets/waker.key:ro # leak-check: ok
       - ./secrets/ai-ca.crt:/run/secrets/ai-ca.crt:ro
+      # Token for Home Assistant's POST /power push (= ai_power_push_token in HA secrets.yaml), owned by 65070
+      - ./secrets/ai-power-token:/run/secrets/ai-power-token:ro # leak-check: ok
     # /healthz answers whenever the server loop is alive; --health calls /status (probes ai-server, ~1 s while it sleeps).
     healthcheck:
       test: ["CMD", "/ai-server-waker", "--health"]
