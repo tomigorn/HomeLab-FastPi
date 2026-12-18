@@ -40,6 +40,20 @@ Add a page: write `site-admin/docs/<name>.md`, add it to `nav` in `site-admin/mk
 ## Rules
 
 - **Every user-visible change gets an entry in `site/docs/whats-new.md`** (same change): date heading, newest first, 1–3 lines with what's new, where to click, a link to the detail page; a screenshot where useful (`site/docs/assets/whats-new/`, no personal data: no real names, usernames, mail addresses).
+- **Every What's new entry gets 1-3 tags**: a line `<!-- tags: video-streaming, ai-chat -->` right under its first line. An unknown or missing tag fails the build. The page shows a filter bar (chips, `?tag=ai-chat` in the URL, remembered per browser); only tags that still have entries for the viewer's group appear. List in `TAGS` in `site/hooks/groups.py`:
+
+| Tag | For |
+|---|---|
+| `video-streaming` | watching in Jellyfin/Moonfin, players, subtitles, audio, skip |
+| `audio-streaming` | music and listening to audiobooks |
+| `video-requests` | requesting films/series, reports, downloads |
+| `audio-requests` | requesting audiobooks |
+| `ai-chat` | the AI chat |
+| `cloud` | Nextcloud |
+| `tracker` | Tracker / Discover |
+| `account` | login, profile picture, start page |
+| `guide` | the wiki itself |
+
 - Menu: sections in `site/mkdocs.yml` `nav` (Start, Watching, Requesting, Audiobooks, AI chat, Your account, About). Moving a page between sections keeps its URL; renaming a file changes it.
 
 ## Files

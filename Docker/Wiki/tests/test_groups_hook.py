@@ -124,5 +124,35 @@ class Wiring(unittest.TestCase):
             groups.filter_blocks(text, set(), gates)
 
 
+class NewsTags(unittest.TestCase):
+    ENTRY = "## 1 January 2027\n\n**A.** text\n<!-- tags: ai-chat, guide -->\n\n![x](a.jpg)\n\n"
+
+    def test_entry_wrapped_with_tags_and_filter(self):
+        out = groups.tag_entries(self.ENTRY)
+        self.assertIn('data-tags="ai-chat guide"', out)
+        self.assertIn('<span class="wn-tag">AI chat</span>', out)
+        self.assertIn('data-tag="ai-chat"', out)
+        self.assertNotIn('data-tag="cloud"', out)
+        self.assertNotIn("<!-- tags", out)
+        self.assertLess(out.index("wn-filter"), out.index("1 January"))
+
+    def test_image_stays_in_entry(self):
+        out = groups.tag_entries(self.ENTRY)
+        self.assertLess(out.index("![x]"), out.index("</div>"))
+
+    def test_entry_without_tags_fails(self):
+        with self.assertRaises(ValueError):
+            groups.tag_entries("## d\n\n**A.** text\n")
+
+    def test_unknown_tag_fails(self):
+        with self.assertRaises(ValueError):
+            groups.tag_entries("## d\n\n**A.** text\n<!-- tags: nope -->\n")
+
+    def test_every_real_entry_has_known_tags(self):
+        text = (WIKI / "site/docs/whats-new.md").read_text()
+        out = groups.tag_entries(groups.filter_blocks(text, set(), {"ai-users", "streaming-requesters"}))
+        self.assertIn("wn-entry", out)
+
+
 if __name__ == "__main__":
     unittest.main()
