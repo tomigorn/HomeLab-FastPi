@@ -19,7 +19,6 @@
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
-| Notes: features from all repo roadmaps in "Recently changed", broad tags (Material tags plugin, automatic rules) ([spec](specs/notes-recent-features-tags.md)) | 📋 spec 2026-12-18, waiting for the owner's OK |
 
 ## Open questions
 
@@ -42,6 +41,7 @@
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
+- ✅ Notes: features from all repo roadmaps in "Recently changed", broad tags on every page, 2026-12-18 ([spec](specs/archive/notes-recent-features-tags.md))
 - ✅ MAM down alert: Telegram once when Prowlarr's MyAnonamouse indexer is down more than 6 h, note when back (2026-12-17, [spec](specs/archive/mam-down-alert.md))
 - ✅ Due dates page: one private file (`/var/lib/due-dates`) for all due dates + MAM points, page at due-dates.holy-grail.ch, the whole chain in Rust, MAM-Points merged in (2026-12-10, [spec](specs/archive/due-dates-page.md))
 - ✅ Tech Stack: all 81 entries readable (summary, labelled bullets, links to Machines and wiki), shape checked by the build (2026-12-14, [spec](specs/archive/tech-radar-readable.md))
