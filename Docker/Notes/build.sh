@@ -17,7 +17,7 @@ build_once() {
   [ "$(stat -c %u "$NOTES_DIR/www")" = 65059 ] || sudo chown 65059:1000 "$NOTES_DIR/www"
   docker run --rm --user 65059:65059 --cap-drop ALL --security-opt no-new-privileges:true \
     --read-only --tmpfs /tmp \
-    -v "$NOTES_DIR:/docs:ro" -v "$NOTES_DIR/www:/out" \
+    -v "$NOTES_DIR:/docs:ro" -v "$NOTES_DIR/www:/out" -v "$PWD/tags:/tags:ro" \
     --entrypoint mkdocs "$image" build --strict --clean -f /docs/mkdocs.yml -d /out
 }
 
