@@ -2,7 +2,7 @@
 
 | Feature | Status |
 |---|---|
-| News + CVE restored 2026-12-17 (owner: management showcase): Miniflux (news), Vulnerability-Lookup (cve), CVE-Techstack, as of November; feeder passes only at night (22:30, 01:00, 03:30, 05:45) | 🔨 live on the LAN 2026-12-17 (canary login, 12 screenshots, post-update checks); next: first night catch-up 22:30, scan snapshot 04:10, ✋ Cloudflare public hostnames (By hand) |
+| News + CVE restored 2026-12-17 (owner: management showcase): Miniflux (news), Vulnerability-Lookup (cve), CVE-Techstack, as of November; feeder passes only at night (22:30, 01:00, 03:30, 05:45) | ⏸️ paused 2026-12-18 (owner: showcase done): containers down, timers off, route and SSO apps out, data kept; re-enable: Miniflux README "Paused" |
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Tower weekly maintenance wake: backup-local, flash backup and updater run weekly, tower powers off after ([spec](specs/tower-weekly-maintenance.md)) | 🔨 built 2026-12-17 (timer Sat 03:20, alert 8 days); real wake verified 2026-12-17; next: first scheduled run Sat 19 Dec |
 | Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
@@ -30,7 +30,7 @@
 
 ## By hand
 
-- ✋ Cloudflare: add the public hostnames `news.holy-grail.ch` and `cve.holy-grail.ch` again (Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames, same service as the other hostnames). Why: deleted 2026-11-22 with the decommission; News + CVE are back since 2026-12-17 and work on the LAN.
+- ✋ (only when News + CVE are re-enabled) Cloudflare: add the public hostnames `news.holy-grail.ch` and `cve.holy-grail.ch` again (Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames, same service as the other hostnames). Why: deleted 2026-11-22 with the decommission; News + CVE are back since 2026-12-17 and work on the LAN.
 - ✋ Cloudflare: delete the unused public hostnames `sso.holy-grail.ch` (and `ai.holy-grail.ch`) in Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames; keep the DNS records (they are the direct CNAMEs now). Why: both are DNS only since 2026-12-14, the tunnel routes get no traffic ([spec](specs/sso-direct.md))
 - ✋ Cloudflare: remove the public hostname `due-dates.holy-grail.ch` (Zero Trust → Tunnels → Public hostnames). Why: the page stays LAN/VPN only ([spec](specs/archive/due-dates-page.md)).
 - ✋ Hardware inventory: fill in purchase date, price (CHF), shop, warranty end and location in `Docker/Server-Specs/inventory.toml`, plus the open models; the notes page `hardware-inventory` lists what is missing under "For the owner". Why: only receipts and shop accounts know it ([spec](specs/archive/hardware-inventory.md)).
