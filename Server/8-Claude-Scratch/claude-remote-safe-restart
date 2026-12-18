@@ -6,8 +6,10 @@
 #
 # Restart is BLOCKED when: any transcript was written in the last IDLE_MIN minutes
 #                          (a session is chatting/thinking/using tools), or any process
-#                          other than claude itself runs in any unit's cgroup
-#                          (a tool command / background job is still going).
+#                          other than claude itself runs in any unit's cgroup below a live
+#                          claude process (a tool command / background job is still going).
+#                          Orphans (their session's shell exited, reparented to systemd) are
+#                          ignored: no session waits for them, and they blocked it for days.
 # Writes claude_remote_restart.prom (node-exporter textfile): when the deferral started and
 # what blocks it; ClaudeRemoteRestartBlocked alerts after a day.
 # DRY_RUN=1 prints the decision without restarting or writing metrics.
@@ -41,7 +43,7 @@ write_metrics() {  # $1 deferred_since (0 = not deferred), $2 reason, $3 blocker
 defer() {  # $1 reason, $2 blocker, $3 log message
   local since
   since=$(awk '/^claude_remote_restart_deferred_since_timestamp_seconds/ {print $NF}' "$PROM" 2>/dev/null || true)
-  [[ "$since" =~ ^[0-9]+$ && "$since" != 0 ]] || since=$(date +%s)
+  [[ "$since" =~ ^[0-9]+$ && "$since" != 0 && "$since" -ge "$units_started" ]] || since=$(date +%s)
   write_metrics "$since" "$1" "$2"
   log "deferred ($reason): $3; retrying in 15 min"
   exit 75
@@ -53,6 +55,22 @@ if (( ${#units[@]} == 0 )); then
   exit 0
 fi
 main_pid=$(systemctl --user show -p MainPID --value "${units[0]}")
+units_started=0
+for unit in "${units[@]}"; do
+  t=$(systemctl --user show -p ActiveEnterTimestamp --timestamp=unix --value "$unit"); t=${t#@}
+  [[ "$t" =~ ^[0-9]+$ ]] && (( units_started == 0 || t < units_started )) && units_started=$t
+done
+
+is_claude() { [[ "$(readlink "$PROC_ROOT/$1/exe" 2>/dev/null)" == "$HOME"/.local/share/claude/versions/* ]]; }
+under_claude() {  # $1 pid: true when a live claude process is among its ancestors
+  local pid=$1 n=0
+  while (( n++ < 64 )); do
+    pid=$(awk '/^PPid:/ {print $2}' "$PROC_ROOT/$pid/status" 2>/dev/null)
+    [[ "$pid" =~ ^[0-9]+$ ]] && (( pid > 1 )) || return 1
+    is_claude "$pid" && return 0
+  done
+  return 1
+}
 
 running=$(basename "$(readlink -f "$PROC_ROOT/$main_pid/exe")")
 installed=$(basename "$(readlink -f "$HOME/.local/bin/claude")")
@@ -64,19 +82,22 @@ if (( recent > 0 )); then
   defer sessions "$recent active" "$recent session(s) active in last ${IDLE_MIN}min"
 fi
 
-busy=()
+busy=(); orphans=()
 for unit in "${units[@]}"; do
   cgroup=$CGROUP_ROOT$(systemctl --user show -p ControlGroup --value "$unit")
   [[ -r $cgroup/cgroup.procs ]] || continue
   while read -r pid; do
-    exe=$(readlink "$PROC_ROOT/$pid/exe" 2>/dev/null) || continue
-    [[ "$exe" == "$HOME"/.local/share/claude/versions/* ]] && continue
+    [[ -e "$PROC_ROOT/$pid/exe" || -L "$PROC_ROOT/$pid/exe" ]] || continue
+    is_claude "$pid" && continue
+    if ! under_claude "$pid"; then orphans+=("$pid"); continue; fi
     busy+=("$pid:$(tr '\0' ' ' <"$PROC_ROOT/$pid/cmdline" 2>/dev/null | sed 's/ $//' | cut -c1-80)")
   done < "$cgroup/cgroup.procs"
 done
 if (( ${#busy[@]} > 0 )); then
   defer processes "${busy[0]#*:}" "${#busy[@]} tool process(es) running: ${busy[*]}"
 fi
+
+(( ${#orphans[@]} > 0 )) && log "ignoring ${#orphans[@]} orphaned process(es) no session waits for (the restart ends them): ${orphans[*]}"
 
 if [[ "${DRY_RUN:-0}" == 1 ]]; then
   log "DRY_RUN: would restart ${units[*]} now ($reason)"

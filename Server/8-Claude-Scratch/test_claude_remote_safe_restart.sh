@@ -9,12 +9,13 @@ PROM=$W/textfile/claude_remote_restart.prom
 CG=$W/cg/user.slice/claude-remote.service
 CG2=$W/cg/user.slice/claude-remote@auto:-home-pi.service
 
-mkdir -p "$W/bin" "$W/textfile" "$CG" "$CG2" "$W/home/.claude/projects/p" "$W/home/.local/share/claude/versions" "$W/home/.local/bin" "$W/proc/100" "$W/proc/200"
+mkdir -p "$W/bin" "$W/textfile" "$CG" "$CG2" "$W/home/.claude/projects/p" "$W/home/.local/share/claude/versions" "$W/home/.local/bin" "$W/proc/100" "$W/proc/200" "$W/proc/300" "$W/proc/400"
 cat > "$W/bin/systemctl" <<'F'
 #!/usr/bin/env bash
 case "$*" in
   *list-units*) printf '%s\n' claude-remote.service 'claude-remote@auto:-home-pi.service' ;;
   *MainPID*) echo 100 ;;
+  *ActiveEnterTimestamp*) echo "@${FAKE_START:-0}" ;;
   *ControlGroup*) echo "/user.slice/${@: -1}" ;;
   *restart*) echo "restart ${@: -1}" >> "$FAKE_LOG" ;;
 esac
@@ -26,6 +27,10 @@ ln -s "$W/home/.local/share/claude/versions/2.1.0" "$W/proc/100/exe"
 echo "0::/user.slice/claude-remote.service" > "$W/proc/100/cgroup"
 ln -s /usr/bin/node "$W/proc/200/exe"
 printf 'node\0--test\0"x"\\y\0' > "$W/proc/200/cmdline"
+printf 'PPid:\t1\n' > "$W/proc/100/status"
+printf 'PPid:\t100\n' > "$W/proc/200/status"
+ln -s /usr/bin/sleep "$W/proc/300/exe"; printf 'sleep\0003\0' > "$W/proc/300/cmdline"; printf 'PPid:\t1\n' > "$W/proc/300/status"
+ln -s /usr/bin/bash "$W/proc/400/exe"; printf 'bash\0-c\0loop\0' > "$W/proc/400/cmdline"; printf 'PPid:\t300\n' > "$W/proc/400/status"
 
 run() { PATH="$W/bin:$PATH" HOME="$W/home" PROC_ROOT="$W/proc" CGROUP_ROOT="$W/cg" TEXTFILE="$W/textfile" FAKE_LOG="$W/log" "$HERE/claude-remote-safe-restart" >/dev/null; }
 metric() { grep "^claude_remote_restart_$1" "$PROM" 2>/dev/null; }
@@ -61,6 +66,19 @@ echo 200 > "$CG2/cgroup.procs"; rm -f "$W/log"
 run; rc=$?
 [[ $rc == 75 && ! -e $W/log ]] && ok "tool process in another instance: deferred" || bad "tool process in another instance" "rc=$rc"
 : > "$CG2/cgroup.procs"
+
+printf '100\n300\n400\n' > "$CG/cgroup.procs"; rm -f "$W/log"
+run; rc=$?
+[[ $rc == 0 && $(cat "$W/log" 2>/dev/null) == "$ALL" ]] && ok "orphaned leftovers (no live session above them): ignored, restarts" || bad "orphaned leftovers ignored" "rc=$rc"
+
+printf '100\n200\n300\n' > "$CG/cgroup.procs"; printf 'PPid:\t200\n' > "$W/proc/400/status"; echo 400 >> "$CG/cgroup.procs"; rm -f "$W/log"
+run; rc=$?
+[[ $rc == 75 && ! -e $W/log ]] && ok "grandchild of a session: deferred" || bad "grandchild of a session" "rc=$rc"
+
+sed -i "s/ [0-9]*\$/ 1000/" "$PROM"; FAKE_START=5000 run; rc=$?
+since=$(value deferred_since_timestamp_seconds)
+[[ $rc == 75 && $since -gt $(( $(date +%s) - 60 )) ]] && ok "units restarted since the deferral began (reboot): deferred_since starts over" || bad "deferral resets after unit restart" "$since"
+echo 100 > "$CG/cgroup.procs"
 
 rm -f "$PROM" "$W/log"
 DRY_RUN=1 run; rc=$?
