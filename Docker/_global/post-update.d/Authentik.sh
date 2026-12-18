@@ -23,7 +23,12 @@ from authentik.providers.proxy.models import ProxyProvider
 from authentik.rbac.models import Role
 from authentik.stages.user_login.models import UserLoginStage
 from authentik.stages.user_write.models import UserWriteStage
-from authentik.tenants.models import Tenant
+try:
+    from authentik.admin.models import SystemSettings
+    tn = SystemSettings.objects.get()
+except ImportError:  # before 2026.11 the settings lived on the tenant
+    from authentik.tenants.models import Tenant
+    tn = Tenant.objects.get(schema_name="public")
 want = json.loads(SPEC)
 def out(k, v): print(f"@{k}={v}")
 b = Brand.objects.get(default=True)
@@ -35,7 +40,6 @@ bad = [s for s in want["hidden"] if not Application.objects.filter(slug=s, meta_
 out("hidden", f"{len(want['hidden']) - len(bad)}/{len(want['hidden'])} {' '.join(bad)}")
 t = Flow.objects.filter(slug__in=["default-authentication-flow", "default-source-authentication", "default-source-enrollment", "initial-setup"])
 out("flows", f"{t.count()} flows, authentik in title: {sum('authentik' in (f.title or '').lower() for f in t)}")
-tn = Tenant.objects.get(schema_name="public")
 out("footer", any("holy-grail.ch" in (l.get("href") or "") for l in (tn.footer_links or [])))
 from datetime import timedelta as _td
 from django.db.models import F as _F
