@@ -73,6 +73,10 @@ APPS = {
     "wiki-admin":        ("Account", "Admin guide", "fa://fa-user-shield"),
 }
 
+# Apps paused on purpose (removed from Authentik): skipped here and by the post-update check.
+# Re-enable: empty this set (Docker/Miniflux/README.md "Paused").
+PAUSED = {"cve", "news"}
+
 # Technical helpers: hidden from the dashboard with meta_hide. Their providers,
 # launch URLs and bindings are untouched, so the wake-on-sign-in flows keep working.
 HIDDEN = ["jellyfin-wake", "nextcloud-wake", "requests-login", "tracker-login", "dt-login", "books-login", "ai-login"]
@@ -301,6 +305,8 @@ def icon_for(slug, literal):
 
 
 for slug, (group, desc, literal) in APPS.items():
+    if slug in PAUSED:
+        continue
     fields = {"group": group, "meta_description": desc, "meta_publisher": "",
               "open_in_new_tab": True, "meta_hide": False}
     icon = icon_for(slug, literal)

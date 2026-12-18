@@ -5,9 +5,9 @@ if want server worker; then
 import ast, hashlib, json, sys
 ns = {}
 for n in ast.parse(open(sys.argv[1]).read()).body:
-    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in {"BEEFY", "TOWER", "AI_SERVER", "APPS", "HIDDEN", "CUSTOM_CSS"}:
+    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in {"BEEFY", "TOWER", "AI_SERVER", "APPS", "PAUSED", "HIDDEN", "CUSTOM_CSS"}:
         ns[n.targets[0].id] = eval(compile(ast.Expression(n.value), "x", "eval"), {"__builtins__": {}}, ns)
-print(repr(json.dumps({"css": hashlib.md5(ns["CUSTOM_CSS"].encode()).hexdigest(), "apps": {k: v[:2] for k, v in ns["APPS"].items()}, "hidden": ns["HIDDEN"]})))
+print(repr(json.dumps({"css": hashlib.md5(ns["CUSTOM_CSS"].encode()).hexdigest(), "apps": {k: v[:2] for k, v in ns["APPS"].items() if k not in ns["PAUSED"]}, "hidden": ns["HIDDEN"]})))
 PY
 )
   AK=$({ echo "SPEC = $AKSPEC"; cat <<'PY'; } | docker exec -i authentik-server ak shell 2>/dev/null | sed -n 's/^@//p'

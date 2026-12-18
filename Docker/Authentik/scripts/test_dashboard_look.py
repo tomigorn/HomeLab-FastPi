@@ -202,5 +202,18 @@ class CaptionFits(unittest.TestCase):
             self.assertLessEqual(len(desc.split("\n")[0]), 30, f"{slug}: {desc!r}")
 
 
+class Paused(unittest.TestCase):
+    def test_paused_apps_are_declared_once_and_still_listed(self):
+        paused = next(ast.literal_eval(n.value) for n in ast.parse(SOURCE).body
+                      if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "PAUSED")
+        self.assertEqual(paused, {"cve", "news"})
+        self.assertIn('"cve":', SOURCE)
+
+    def test_post_update_check_skips_paused_apps(self):
+        sh = (Path(__file__).resolve().parents[2] / "_global" / "post-update.d" / "Authentik.sh").read_text()
+        self.assertIn('"PAUSED"', sh)
+        self.assertIn("PAUSED", sh.split('out("apps"')[0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
