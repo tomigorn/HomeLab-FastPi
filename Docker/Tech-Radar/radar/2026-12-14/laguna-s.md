@@ -11,4 +11,4 @@ Tested as planner for Qwen4, not adopted: Flash-Next planned better and ran fast
 - **Model:** 118 B total, 8 B active · Q4_K_XL, 69 GB on disk
 - **Also not adopted:** Q6 quant of Qwen4 as default (76 % prompt and 79 % generation speed of Q4, 49 GB)
 
-**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Qwen3.8-Flash-Next (precise planner)](https://stack.holy-grail.ch/services/flash-next-planner) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md)
+**Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Qwen3.8-Flash-Next (precise planner)](https://stack.holy-grail.ch/services/flash-next-planner) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Benchmarks](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md) · [AI setup (chat, code, images)](https://stack.holy-grail.ch/services/ai-setup)
