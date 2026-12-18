@@ -19,6 +19,7 @@
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
+| Notes: features from all repo roadmaps in "Recently changed", broad tags (Material tags plugin, automatic rules) ([spec](specs/notes-recent-features-tags.md)) | 📋 spec 2026-12-18, waiting for the owner's OK |
 
 ## Open questions
 
