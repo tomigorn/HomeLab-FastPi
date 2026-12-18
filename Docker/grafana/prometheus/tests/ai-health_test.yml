@@ -163,3 +163,37 @@ tests:
         values: '0+60x3000'
     alert_rule_test:
       - {eval_time: 40h, alertname: AiChatBackupOld, exp_alerts: []}
+
+  - name: ECC and MCE alerts keep firing while ai-server sleeps (no re-alert on every wake), clear once a fresh count is 0
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x30 _x119 9000+60x30'
+      - series: 'ai_health_ecc_corrected_24h{instance="n",job="raspberry-pi"}'
+        values: '5+0x30 _x119 0+0x30'
+      - series: 'ai_health_mce_7d{instance="n",job="raspberry-pi"}'
+        values: '1+0x30 _x119 0+0x30'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: AiEccCorrectedErrors
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "ai-server: corrected ECC memory errors in the last 24 h"
+              description: "5 corrected RAM errors (rasdaemon) in the last 24 h. Recurring ones on the same page mean stuck cells or a bad DIMM; see the review 2026-12-17 H3. <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -20'</code>."
+      - eval_time: 2h
+        alertname: AiEccCorrectedErrors
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "ai-server: corrected ECC memory errors in the last 24 h"
+              description: "5 corrected RAM errors (rasdaemon) in the last 24 h. Recurring ones on the same page mean stuck cells or a bad DIMM; see the review 2026-12-17 H3. <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -20'</code>."
+      - eval_time: 2h
+        alertname: AiEccUncorrectedOrMce
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "ai-server: uncorrected RAM error or machine check in the last 7 days"
+              description: "rasdaemon logged an uncorrected memory error or a machine-check exception on ai-server (the box can reset under load). Stop GPU and RAM stress. <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -30'</code>."
+      - {eval_time: 2h40m, alertname: AiEccCorrectedErrors, exp_alerts: []}
+      - {eval_time: 2h40m, alertname: AiEccUncorrectedOrMce, exp_alerts: []}

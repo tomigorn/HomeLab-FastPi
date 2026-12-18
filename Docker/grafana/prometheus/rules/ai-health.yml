@@ -1,5 +1,5 @@
 # ai-server health (HomeLab-AI-Server scripts/health/ai-health, /run/ai-health.prom every minute; copied by AI-Server-Waker scripts/ai-idle-pull.sh as ai_health.prom, removed while ai-server is off).
-# Every rule needs a fresh file (< 15 min): nothing fires while ai-server sleeps. Web search down is AiWebVpnDown (rules/ai-stats.yml).
+# Every rule needs a fresh file (< 15 min): nothing fires while ai-server sleeps. Except the ECC/MCE counts: they use the last known value over their own window, else each wake fired them again (7 times 2026-12-17/18). Web search down is AiWebVpnDown (rules/ai-stats.yml).
 groups:
   - name: ai-health
     rules:
@@ -67,8 +67,7 @@ groups:
 
       - alert: AiEccCorrectedErrors
         expr: |-
-          max(ai_health_ecc_corrected_24h) > 0
-            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+          max(last_over_time(ai_health_ecc_corrected_24h[24h])) > 0
         for: 5m
         labels:
           severity: warning
@@ -80,8 +79,7 @@ groups:
 
       - alert: AiEccUncorrectedOrMce
         expr: |-
-          (max(ai_health_ecc_uncorrected_7d) > 0 or max(ai_health_mce_7d) > 0)
-            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+          max(last_over_time(ai_health_ecc_uncorrected_7d[7d])) > 0 or max(last_over_time(ai_health_mce_7d[7d])) > 0
         labels:
           severity: critical
         annotations:
