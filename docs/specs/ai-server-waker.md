@@ -32,3 +32,10 @@ ai-server (local LLM box, repo HomeLab-AI-Server) powers itself off after 30 min
 - The HA automation does the 60 s cut itself (the waker only POSTs once): a waker restart cannot leave the plug off; an HA restart inside the cut switches it back on (2026-12-14).
 - Idle watcher: Rust binary built on fastpi for x86_64 (static, musl), in HomeLab-AI-Server `scripts/idle-watcher/`; installed in dry-run until the cold-wake test (2026-12-14).
 - Waker uid 65070 (65007 was taken by Stonks) (2026-12-14).
+
+## Decisions (owner 2026-12-18, "fix it", checked on the 12-17/18 data)
+- The idle off works (6 power-offs at 30 min); the "reset at ~26 min" in Prometheus is the 5-min pull: the series ends when ai-server is off. New `ai_idle_last_busy_timestamp_seconds{reason}` shows what reset it between pulls.
+- No automated wake found: wakes were signed-in page loads, Claude sessions (`ssh ai-server` WoL) and manual canary tests; boot checks and blackbox probes never reach the gate signed in.
+- ssh commands open ≥ 10 s (deploys, builds) count as busy (one deploy was powered off mid-build on 12-17 17:54); interactive logins as before; monitoring pulls stay below 10 s.
+- `/etc/ai-keep-awake` older than 12 h is ignored (log line, `ai_idle_keep_awake_stale 1`), not deleted.
+- Failed wakes 12-17 20:27 and 20:40: the LAN cable was on `eno1` (carrier there, none on `eno2` until 20:48:30), not a timeout; WoL to ssh 100–126 s and model loaded ~195 s fit `PLUG_CYCLE_AFTER=180` / `WAKE_GIVEUP=480`, unchanged.
