@@ -163,3 +163,15 @@ groups:
           summary: "beefy SSD wear: {{ $value | printf \"%.0f\" }} P/E cycles used"
           description: >-
             Wear_Leveling_Count raw is {{ $value | printf "%.0f" }} (QVO rated about 1000 P/E cycles). Plan the replacement.
+
+      # The NVMe is the OS disk and holds SABnzbd's temporary download folder (/srv/scratch/sabnzbd); SABnzbd pauses itself at 150 GB free. Data: beefy_nvme_* in storage.prom (indexer-usage.py).
+      - alert: BeefyNvmeLow
+        expr: beefy_nvme_avail_bytes < 250e9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "beefy NVMe has {{ $value | humanize }}B free"
+          description: >-
+            The NVMe (OS, Docker, all container state and SABnzbd's temporary download folder) has {{ $value | humanize }}B free.
+            SABnzbd pauses itself below 150 GB. Check <code>du -sh /srv/scratch/sabnzbd</code> and <code>sudo docker system df</code> on beefy.

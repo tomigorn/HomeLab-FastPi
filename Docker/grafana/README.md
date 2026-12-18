@@ -201,6 +201,7 @@ No alert rules (removed 2026-11-12): the service polls only while the page is vi
 | Alert | Fires when | Severity |
 |---|---|---|
 | `BeefySsdFilling` | SSD used >= 80 % for 10 min (the mover keeps it <= 70 %; at 80 % mergerfs sends new downloads to the HDD) | warning |
+| `BeefyNvmeLow` | beefy NVMe (OS + SABnzbd scratch `/srv/scratch/sabnzbd`) under 250 GB free for 10 min; SABnzbd pauses itself at 150 GB (`beefy_nvme_*` from `indexer-usage.py`) | warning |
 | `BeefyHddFilling` | HDD used 80-90 % for 10 min | warning |
 | `BeefyHddFull` | HDD used >= 90 % for 10 min (Radarr/Sonarr refuse imports); replaces `BeefyHddFilling` (exclusive expressions) | critical |
 | `BeefyMoverFailed` | last run `success == 0` and not a dry run, for 10 min; names the failed titles, points at `journalctl -u beefy-mover` | warning |
