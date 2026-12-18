@@ -5,9 +5,9 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage: gen-pages.sh NOTES_DIR
-Writes docs/recent.md, docs/hardware-inventory.md and, under docs/claude/: batches/index.md, reports/index.md, roadmaps/*.md, open-questions.md, due-dates.md.
+Writes docs/recent.md (tags/recent.py: notes pages + roadmap features, with tags), docs/hardware-inventory.md and, under docs/claude/: batches/index.md, reports/index.md, roadmaps/*.md, open-questions.md, due-dates.md.
 A page is replaced only when its content changes. Run by build.sh before the MkDocs build.
-ROADMAP_REPOS: space-separated name=path list; each repo's docs/roadmap.md or docs/working/roadmap.md is copied.
+ROADMAP_REPOS: space-separated name=path list; each repo's docs/roadmap.md or docs/working/roadmap.md is copied, the committed docs/roadmap.md history gives the feature rows. beefy: a GitHub clone in BEEFY_CLONE.
 DUE_DATES_JSON: the Due-Dates list (default /var/lib/due-dates/due-dates.json), rendered by `due-dates md` (Docker/Due-Dates).
 Hardware inventory: `inventory md` (Docker/Server-Specs), joined with NOTES_DIR/data/hardware-serials.toml (private) when it exists.
 EOF
@@ -15,7 +15,9 @@ EOF
 case "${1:-}" in -h|--help|'') usage; [ -n "${1:-}" ]; exit ;; esac
 
 notes=$1; docs="$notes/docs"; c="$docs/claude"
-ROADMAP_REPOS=${ROADMAP_REPOS:-"claude-config=$HOME/development/private/claude-config fastpi=$HOME/Projects landingpage=$HOME/landingpage tower=$HOME/HomeLab-Unraid-Tower"}
+here=$(cd "$(dirname "$0")" && pwd)
+BEEFY_CLONE=${BEEFY_CLONE:-$HOME/.cache/notes-roadmaps/HomeLab-BeefyServer}
+ROADMAP_REPOS=${ROADMAP_REPOS:-"claude-config=$HOME/development/private/claude-config fastpi=$HOME/Projects landingpage=$HOME/landingpage tower=$HOME/HomeLab-Unraid-Tower ai-server=$HOME/HomeLab-AI-Server beefy=$BEEFY_CLONE"}
 DUE_DATES_JSON=${DUE_DATES_JSON:-/var/lib/due-dates/due-dates.json}
 DUE_DATES_BIN=${DUE_DATES_BIN:-/usr/local/bin/due-dates}
 INVENTORY_BIN=${INVENTORY_BIN:-/usr/local/bin/inventory}
@@ -24,14 +26,15 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$c/batches" "$c/reports" "$c/roadmaps"
 title() { sed -n 's/^# //p' "$1" | head -1; }
 
-# Recently changed: one row per page from git history (first commit = added, last commit = updated), newest first.
-{ printf '# Recently changed\n\nNewest first, from the notes history. New pages are marked 🆕.\n\n| Date | Page | |\n|---|---|---|\n'
-  (cd "$docs" && find . -name '*.md' -not -path './working/*' -not -path './claude/reports/archive/*' -not -path './claude/roadmaps/*' | sed 's#^\./##') | while read -r p; do
-    case $p in index.md|recent.md|chapter-*|*/index.md|claude/open-questions.md) continue;; esac
-    last=$(git -C "$notes" log -1 --format=%cs -- "docs/$p" 2>/dev/null || true); first=$(git -C "$notes" log --diff-filter=A --format=%cs -- "docs/$p" 2>/dev/null | tail -1 || true)
-    [ -n "$last" ] || continue; t=$(title "$docs/$p")
-    printf '%s|| %s | [%s](%s) | %s |\n' "$last" "$last" "${t:-$p}" "$p" "$([ "$first" = "$last" ] && echo 🆕 new || echo updated)"
-  done | sort -r | awk 'NR<=20' | cut -d'|' -f3- | sed 's/^/|/'; } > "$tmp/recent.md"
+# beefy's roadmap from GitHub (pushed state, so the build never wakes beefy): blobless clone, pulled at most hourly; a failed fetch keeps the last copy.
+refresh_clone() {
+  [ -d "$1/.git" ] || { timeout 120 git clone -q --filter=blob:none "$2" "$1" 2>/dev/null || return 0; }
+  [ -n "$(find "$1/.git/FETCH_HEAD" -mmin -60 2>/dev/null)" ] || timeout 60 git -C "$1" pull -q --ff-only 2>/dev/null || true
+}
+case " $ROADMAP_REPOS " in *"=$BEEFY_CLONE "*) refresh_clone "$BEEFY_CLONE" https://github.com/tomigorn/HomeLab-BeefyServer.git ;; esac
+
+# Recently changed: notes pages and the repo roadmaps' features, newest first, with their tags (tags/recent.py, tags/tags.conf).
+ROADMAP_REPOS="$ROADMAP_REPOS" python3 -I "$here/tags/recent.py" "$notes" > "$tmp/recent.md"
 replace_if_changed "$tmp/recent.md" "$docs/recent.md"
 
 # Batch handoffs: one row per batches/<date>.md, newest first.
