@@ -119,7 +119,7 @@ Change the worker count (restarts the SSO: owner's yes first):
 3. Verify: `docker inspect authentik-server --format '{{.HostConfig.Memory}}'`, `bash scripts/canary-verify.sh`, `docker logs traefik --since 5m`.
 4. Watch the row "Authentik workers" in Grafana `fastpi-resources` for a week.
 
-## Upgrade to 2026.11 (tried 2026-12-18, rolled back)
+## Upgrade to 2026.11 (tried 2026-12-18, rolled back; second try 2026-12-19 02:30)
 
 Live stays 2026.8.6; `.env.example` already names 2026.11.1. No 2026.10 exists, so 2026.8 → 2026.11 is the sequential path ([release notes](https://docs.goauthentik.io/releases/2026.11/)).
 
@@ -129,10 +129,34 @@ Live stays 2026.8.6; `.env.example` already names 2026.11.1. No 2026.10 exists, 
 | Passwords → password devices | migrated fine: every user with a password got one device, owner accounts kept password + TOTP |
 | Tenant settings | moved to `authentik.admin.models.SystemSettings` (avatars, footer links, event retention kept); post-update check reads either |
 | Reset by the upgrade (why rolled back) | `default-authentication-flow` title back to "Welcome to authentik!"; `default-password-change-prompt` bound to `default-password-change-password-policy` (min 8) instead of `password-check-vault-hint`; `default-user-settings` lost `unique-email` |
-| Next try | owner's yes to rerun `flow-titles.py`, `password-vault-hint.py`, `password-policies.py`, `unique-email.py` right after the upgrade, then post-update check |
-| Breaks on 2026.11 | `scripts/canary-create.sh`, `scripts/provision-admin-account.py` call `user.set_password()` / `set_unusable_password()`, which now raise: use `PasswordDevice.set_password(user, pw)` |
+| Second try | owner's yes 2026-12-18: unattended, 2026-12-19 02:30, `scripts/upgrade-2026.11.sh --run` (below) |
+| Passwords in scripts | `scripts/password_compat.py` (prepended to `canary-create.sh`, `provision-admin-account.py`): `PasswordDevice.set_password` on 2026.11, `user.set_password` on 2026.8 |
+| Reset customizations | `flow-titles.py`, `password-vault-hint.py`, `password-policies.py`, `unique-email.py` re-apply them; `-e DRY_RUN=1` prints `WOULD` lines only. Rehearsed on a throwaway copy of the migrated DB: 4 changes, then post-update values all back, second run 0 changes |
 
 Backups: `backups/authentik-db-2026-12-18-pre-2026.11.1.dump` (restored), `…-post-2026.11.1-failed.dump` (the migrated DB).
+
+### Night run (`scripts/upgrade-2026.11.sh`)
+
+| Step | Fails → |
+|---|---|
+| Preflight: live tag 2026.8.x, images 2026.11.1 + 2026.8.7 pulled, RAM ≥ 700 MB available, disk ≥ 5 GB free, Telegram path, start 02:00–02:50 (`--now` skips) | not started, Telegram |
+| Pre-check: canary login + MFA + specs forward auth, OIDC discovery, post-update check baseline, owner accounts password + TOTP | not started, Telegram |
+| Maintenance silence 1 h, pg_dump + throwaway restore (equal counts) + files tar | not started, Telegram |
+| `.env` → 2026.11.1, `up -d server worker`, ready + "migrations completed" in both | rollback |
+| The 4 customization scripts, after 180 s a dry run (re-applied once if the worker's blueprints reset them) | rollback |
+| Post-update check (no failure beyond the baseline), canary, OIDC, owner accounts | rollback |
+
+Rollback: stop server + worker, restore the dump, `.env` → **2026.8.7** (same migrations as 2026.8.6, carries the security fixes), up, canary + post-update check; Telegram 🟠. Rollback fails: Telegram 🔴 through `oob-alert.sh` (direct, not through Traefik). Success: Telegram ✅.
+
+```bash
+# fastpi, ~/Projects/Docker/Authentik:
+scripts/upgrade-2026.11.sh --dry-run                 # read-only steps + plan
+systemctl list-timers authentik-upgrade-night.timer  # scheduled?
+sudo systemctl stop authentik-upgrade-night.timer    # cancel tonight's run
+tail -f ~/.cache/claude-work/edge-cutover/night-log.md
+journalctl -u authentik-upgrade-night.service        # after the run
+```
+Scheduled with `sudo systemd-run --unit=authentik-upgrade-night --on-calendar='2026-12-19 02:30:00 Europe/Zurich' --property=User=pi … scripts/upgrade-2026.11.sh --run` (transient, gone after it ran or a reboot).
 
 ## First-time setup
 
@@ -567,7 +591,7 @@ To add a new app, add a block to `provision-admin-sso.py` using the helpers:
 
 ### Admin account (least privilege)
 
-The owner has two accounts: `jane` (everyday) and `jane-admin` (admin rights, email = everyday address as `+admin` plus-address). Config as code: `scripts/provision-admin-account.py` (idempotent, never touches groups; `docker compose exec -T server ak shell < scripts/provision-admin-account.py`). Password + MFA via a one-time link: `docker compose exec -T server ak create_recovery_key 60 jane-admin`. Moving the admin groups over: `docs/admin-split-plan.md`.
+The owner has two accounts: `jane` (everyday) and `jane-admin` (admin rights, email = everyday address as `+admin` plus-address). Config as code: `scripts/provision-admin-account.py` (idempotent, never touches groups; `cat scripts/password_compat.py scripts/provision-admin-account.py | docker compose exec -T server ak shell`). Password + MFA via a one-time link: `docker compose exec -T server ak create_recovery_key 60 jane-admin`. Moving the admin groups over: `docs/admin-split-plan.md`.
 
 ### Media groups
 
