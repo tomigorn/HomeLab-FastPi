@@ -18,7 +18,7 @@ COPY --from=lock /src/Cargo.lock /Cargo.lock
 
 # The orchestrator this triggers (m4b-merge/orchestrate.py, mounted read-only) is Python and needs ssh, rsync and ffprobe, so the final stage keeps that runtime.
 FROM python:3.12-alpine@sha256:cacea6413405af7efdaae645a67f890109dc8a3b5f138162491a2e56e87306a8
-RUN apk add --no-cache openssh-client rsync ffmpeg \
+RUN apk upgrade --no-cache && apk add --no-cache openssh-client rsync ffmpeg \
  && adduser -D -u 65018 merger
 COPY --from=build /m4b-auto-merge /usr/local/bin/m4b-auto-merge
 USER merger
