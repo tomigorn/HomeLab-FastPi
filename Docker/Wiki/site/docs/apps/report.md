@@ -2,10 +2,10 @@
 
 **Address:** `https://report.holy-grail.ch`
 
-A film or episode won't play, has broken picture or sound, or is the wrong one? Report it: the server fixes most problems by itself, no admin needed. Works on the phone too.
+A film or episode won't play, has broken picture or sound, or is the wrong one? Report it: the server fixes most problems by itself, no admin needed. Works on the phone too. Something else broken (the app, the TV, skipping)? [Report a bug](#report-a-bug).
 
 ## Baby steps
-1. Open `https://report.holy-grail.ch`.
+1. Open `https://report.holy-grail.ch`. On the phone, tap **Report a single movie/episode**.
 2. Search the title, or pick it from the list below the search (**Films** | **Series**, sort A–Z, release year, recently added or **recently watched by you**).
 3. Series: pick the season, then tap **one or more episodes** (or **Select all**) — several wrong episodes go into one report.
 4. Pick **what is wrong**. Add a note if you like (needed for **Other**).
@@ -30,3 +30,21 @@ A film or episode won't play, has broken picture or sound, or is the wrong one? 
 ## Limits
 - **5 reports per day.** A report with several episodes counts as one.
 - **1 open report per film or episode.** Someone was faster? You see their report's status instead; in a report with several episodes, those are skipped and the page says how many.
+
+## Report a bug
+
+For problems that aren't one title: the app, the TV, skipping, login…
+
+1. Open `https://report.holy-grail.ch`. Phone: tap **Report a bug**. Computer: **+ Report a bug** on the right.
+2. Describe what's wrong. Add the device or app if you like (e.g. *Samsung TV, Moonfin*).
+3. Send. It shows up under **Your bug reports**.
+
+| Status | Means |
+|---|---|
+| Open | sent, nobody has looked yet; you can still **Edit** or **Delete** it |
+| In progress | the admin is on it |
+| Fixed | done; the reply says what changed or what to do |
+| Won't fix | can't or won't be changed; the reply says why |
+
+- **5 bug reports per day**, separate from the 5 film/episode reports. Deleting one doesn't give it back.
+- Only you and the admins see your bug reports.

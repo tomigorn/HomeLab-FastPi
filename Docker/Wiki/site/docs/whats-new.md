@@ -2,6 +2,10 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 18 December 2026
+
+**Report a bug.** Something wrong that isn't one film or episode, like skipping that doesn't work on your TV? On `report.holy-grail.ch` tap **Report a bug** (phone) or **+ Report a bug** on the right (computer), describe it and optionally name the device or app. You see each bug report's status (open, in progress, fixed, won't fix) and the admin's reply; you can change or delete it while it's open. [Report a bug](apps/report.md#report-a-bug)
+
 ## 17 December 2026
 
 **Tracker Discover: book covers.** The **Coming soon** row under Books now shows real covers for most upcoming books, and entries that are not real books (no ISBN, old reprints) are gone. A few new books have no cover anywhere yet and keep a grey box until one appears. [Discover covers](apps/tracker.md#discover)
