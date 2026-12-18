@@ -3,7 +3,16 @@
 # =========================================================
 # The waker (fastpi Docker/AI-Server-Waker) POSTs the local-only webhook when a signed-in wake got no ssh answer within 180 s
 # (Wake-on-LAN does not work after a power cut). The BIOS powers ai-server on when AC comes back (Restore on AC Power Loss = Power On).
-# The waker sends it at most once per 6 h. Tests: tests/test_ai_wake.py.
+# The waker sends it at most once per 6 h, and only when its last pushed plug reading (ai_wake_power_push) is fresh and <= 20 W. Tests: tests/test_ai_wake.py.
+
+# Power readings for the waker: it cuts the plug only with a fresh reading <= 20 W (box off). Pushed on change and every minute (the Tuya sensor only updates on change).
+rest_command:
+  ai_power_push:
+    url: "http://192.168.1.2:9003/power?w={{ watts }}"
+    method: post
+    headers:
+      X-Power-Token: !secret ai_power_push_token
+    timeout: 5
 
 input_datetime:
   ai_plug_cycle_started:
@@ -40,6 +49,25 @@ automation:
       - action: switch.turn_on
         target:
           entity_id: switch.ai_socket
+
+  - id: ai_wake_power_push
+    alias: "AI wake: push plug power to the waker"
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: state
+        entity_id: sensor.ai_power
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.ai_power') | is_number }}"
+    actions:
+      - action: rest_command.ai_power_push
+        data:
+          watts: "{{ states('sensor.ai_power') | float }}"
 
   # Home Assistant restarted inside the 60 s cut: the plug would stay off. Switch it back on if the cut began < 10 min ago.
   - id: ai_wake_plug_resume
