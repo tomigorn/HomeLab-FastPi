@@ -19,8 +19,6 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
-              reason: processes
-              blocker: node --test
             exp_annotations:
               summary: "fastpi: claude-remote restart blocked for 1d 1h 0m 0s"
               description: |-
@@ -35,3 +33,31 @@ tests:
       - eval_time: 50h
         alertname: ClaudeRemoteRestartBlocked
         exp_alerts: []
+  - name: a changing blocker stays one alert (no new alert per blocking command)
+    interval: 1h
+    input_series:
+      - series: 'claude_remote_restart_deferred_since_timestamp_seconds{reason="sessions",blocker="2 active"}'
+        values: '3600x26 _x4'
+      - series: 'claude_remote_restart_deferred_since_timestamp_seconds{reason="processes",blocker="sleep 3"}'
+        values: '_x26 3600x4'
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: ClaudeRemoteRestartBlocked
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "fastpi: claude-remote restart blocked for 1d 1h 0m 0s"
+              description: |-
+                The 04:00 restart is deferred (sessions): <code>2 active</code>. Updates and memory cleanup wait until it ends.
+                Check: <code>journalctl --user -u claude-remote-restart -n 5</code>; a hung tool process: <code>systemd-cgls --user-unit claude-remote.service</code>, kill it.
+      - eval_time: 28h
+        alertname: ClaudeRemoteRestartBlocked
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "fastpi: claude-remote restart blocked for 1d 3h 0m 0s"
+              description: |-
+                The 04:00 restart is deferred (processes): <code>sleep 3</code>. Updates and memory cleanup wait until it ends.
+                Check: <code>journalctl --user -u claude-remote-restart -n 5</code>; a hung tool process: <code>systemd-cgls --user-unit claude-remote.service</code>, kill it.

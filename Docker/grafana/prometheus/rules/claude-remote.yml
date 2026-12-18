@@ -3,14 +3,17 @@ groups:
   - name: claude-remote
     rules:
       - alert: ClaudeRemoteRestartBlocked
+        # Blocker and reason only in the text: as labels every new blocking command started a new alert (7 in one day, 2026-12-18).
         expr: >-
-          time() - claude_remote_restart_deferred_since_timestamp_seconds > 86400
-          and claude_remote_restart_deferred_since_timestamp_seconds > 0
+          max without (reason, blocker) (
+            time() - claude_remote_restart_deferred_since_timestamp_seconds > 86400
+            and claude_remote_restart_deferred_since_timestamp_seconds > 0
+          )
         for: 0m
         labels:
           severity: warning
         annotations:
           summary: "fastpi: claude-remote restart blocked for {{ $value | humanizeDuration }}"
           description: |-
-            The 04:00 restart is deferred ({{ $labels.reason }}): <code>{{ $labels.blocker | html }}</code>. Updates and memory cleanup wait until it ends.
+            The 04:00 restart is deferred ({{ with query "claude_remote_restart_deferred_since_timestamp_seconds > 0" }}{{ (. | first).Labels.reason }}): <code>{{ (. | first).Labels.blocker | html }}{{ end }}</code>. Updates and memory cleanup wait until it ends.
             Check: <code>journalctl --user -u claude-remote-restart -n 5</code>; a hung tool process: <code>systemd-cgls --user-unit claude-remote.service</code>, kill it.
