@@ -27,6 +27,26 @@
 - Releases (GitHub release notes) dropped 2026-11-16 (owner).
 - Read over `vl_feeds` (internal, no SSO); `FETCHER_ALLOW_PRIVATE_NETWORKS=1` is needed for that, `HTTP_CLIENT_TIMEOUT=120` stays from the direct watchlist feed.
 
+## Paused
+
+Paused 2026-12-18 (owner: the management showcase is done). Security news (this), CVE lookup (`../Vulnerability-Lookup`) and their Tech stack pages (`../CVE-Techstack`) are off; data volumes and repo files stay.
+
+| Off | Where |
+|---|---|
+| Containers | `docker compose down` in the 3 projects (volumes kept) |
+| Timers | `vl-feeder-pass`, `vl-telegram-restore`, `miniflux-feed-sync`, `techstack-resources` disabled |
+| Route | `Traefik/traefik/paused/cve-feeds.yml` (moved out of `dynamic/`) |
+| SSO apps | `cve`, `news` removed (`Authentik/scripts/remove-cve-feeds-sso.py`) |
+| Nightly | rows `#paused ` in `_global/auto-update.conf`, `rebuild-local.conf`, `scripts/smoke-test.sh`; `PAUSED` in `scripts/test_auto_update.py` |
+
+Re-enable (fastpi, `~/Projects`):
+1. `git mv Docker/Traefik/traefik/paused/cve-feeds.yml Docker/Traefik/traefik/dynamic/`, then `docker logs --since 1m traefik`
+2. `cd Docker/Authentik && docker compose exec -T server ak shell < scripts/provision-cve-feeds-sso.py`, then `scripts/dashboard-look.py` (Authentik README)
+3. `docker compose up -d` in `Docker/Vulnerability-Lookup`, `Docker/Miniflux`, `Docker/CVE-Techstack`
+4. `sudo systemctl enable --now vl-feeder-pass.timer vl-telegram-restore.timer miniflux-feed-sync.timer techstack-resources.timer`
+5. `sed -i 's/^#paused //' Docker/_global/auto-update.conf Docker/_global/rebuild-local.conf Docker/_global/scripts/smoke-test.sh`, drop `PAUSED` from the test, then `Docker/_global/scripts/smoke-test.sh` and the 3 post-update checks
+6. The first feeder pass catches up on the missed CVE sources (night slots only).
+
 ## Users
 
 | What | How |
