@@ -1,0 +1,19 @@
+# SABnzbd paused as a whole during beefy's night window (low tariff 22:00-06:00, Sundays).
+# Data: beefy's night-downloads.py writes night-downloads.prom every 2 min while awake; the series exists only while SABnzbd is paused in the low tariff. Server/4-Security-Monitoring/beefy-idle-pull.sh copies it every 5 min as beefy_night_downloads.prom and removes it while beefy is down (a kept copy would alert all day).
+# 2026-12-18: queued jobs kept their old incomplete path after a download_dir move, SABnzbd paused the whole queue on a disk error and nothing downloaded for 3.5 h. The night script sends its own Telegram at once; this is the backstop.
+# Routing (alertmanager.yml): warning = Telegram only, muted 22:00-07:00, no resolved; so a night pause shows up in the morning, the script's Telegram is the night message.
+# Tests: prometheus/tests/sab-night_test.yml
+groups:
+  - name: sab-night
+    rules:
+      - alert: SabnzbdPausedAtNight
+        expr: time() - beefy_night_downloads_sab_paused_since_timestamp_seconds > 900
+        labels:
+          severity: warning
+        annotations:
+          summary: "SABnzbd paused for {{ $value | humanizeDuration }} in the night window"
+          description: >-
+            SABnzbd is paused as a whole during the low tariff, so nothing downloads (2026-12-18: 3.5 h lost to a disk error on the old incomplete path).
+            The night script sent its own Telegram with the SABnzbd warning text.
+            On beefy: <code>mode=warnings</code> in the SABnzbd API or its Warnings page, fix the cause, then resume.
+            Movie-Downloads README "SABnzbd scratch on the NVMe".

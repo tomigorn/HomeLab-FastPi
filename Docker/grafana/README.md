@@ -214,6 +214,14 @@ No alert rules (removed 2026-11-12): the service polls only while the page is vi
 | `BeefySsdWearHigh` | SSD `Wear_Leveling_Count` raw (P/E cycles, QVO rated ~1000) >= 800; `notify: digest` | info |
 | `BeefyStorageStale` | `beefy_storage.prom` older than 3 days or missing, for 1 h; `notify: digest` | info |
 
+## SABnzbd paused at night (beefy)
+
+`prometheus/rules/sab-night.yml`, test `prometheus/tests/sab-night_test.yml`. Source: beefy `Movie-Downloads/scripts/night-downloads.py` → `night-downloads.prom` → `beefy-idle-pull.sh` → `beefy_night_downloads.prom` (removed while beefy is down). The script sends its own Telegram at once; this is the backstop (warnings are muted 22:00-07:00, so it shows in the morning).
+
+| Alert | Fires when | Severity |
+|---|---|---|
+| `SabnzbdPausedAtNight` | SABnzbd paused as a whole in the low tariff (22:00-06:00, Sunday) for more than 15 min | warning |
+
 ## Media language (beefy)
 
 `prometheus/rules/media-language.yml`, test `prometheus/tests/media-language_test.yml`. Source: beefy `Movie-Downloads/scripts/language-missing.py` → `security_scan.py media` (04:20 pull) → `media_language_beefy.prom`.
