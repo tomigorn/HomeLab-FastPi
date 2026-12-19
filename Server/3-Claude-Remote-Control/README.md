@@ -26,7 +26,7 @@ claude-here --done                   # inside a batch session: stop it at the ne
 
 ## Rules
 
-- **Allowlist** (`allowlist`, `/*` = every folder directly below): `~/Projects`, `~/landingpage`, `~/notes`, `~/batch`, `~/Documents/development/*`, `~/HomeLab-Unraid-Tower`. Paths are resolved (`readlink -f`), symlinks out of an allowed folder are refused. `~` is only `fastpi`.
+- **Allowlist** (`allowlist`, `/*` = every folder directly below): `~/Projects`, `~/landingpage`, `~/notes`, `~/batch`, `~/Documents/development/*`, `~/HomeLab-Unraid-Tower`, `~/development/private/claude-config`. Paths are resolved (`readlink -f`), symlinks out of an allowed folder are refused. `~` is only `fastpi`.
 - **Trust:** Remote Control refuses an untrusted folder. `claude-here` checks `projects["<repo root>"].hasTrustDialogAccepted` in `~/.claude.json` first; fix: run `claude` once in the folder and accept the dialog. A repo is keyed on its root; a parent's trust does not cover a nested repo.
 - **Start check:** a session that restarts within 15 s is stopped again; the hint names `journalctl --user-unit <unit>` (`--user -u` shows nothing here).
 - **Auto-stop** (`claude-here-reap.timer`, every 15 min): auto after 8 h without a transcript write (`~/.claude/projects/<folder>/`) and no tool process in its cgroup; batch after `--done` or at 10:00 (the first 10:00 after its start). `fastpi`, `fastpi-batch` and `fastpi-Projects` are exempt.
