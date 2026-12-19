@@ -1,7 +1,0 @@
-# Tech Stack (stack.holy-grail.ch) prefetches ~100 /_next/data JSON files at once and the browser cancels many (499, no backend URL), so requests-signed-in misses them. Router tech-radar@file is exactly Host(`stack.holy-grail.ch`).
-name: local/tech-radar-prefetch
-description: "Ignore Tech Stack Next.js prefetch and asset requests (GET /_next/data|static on stack.holy-grail.ch)"
-whitelist:
-  reason: "tech stack next.js prefetch"
-  expression:
-    - "evt.Meta.traefik_router_name == 'tech-radar@file' && evt.Meta.http_verb == 'GET' && evt.Meta.http_path matches '^/_next/(data|static)/'"

@@ -34,7 +34,6 @@ services:
       - ./config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
       - crowdsec_config:/etc/crowdsec
       - ./config/parsers/requests-signed-in.yaml:/etc/crowdsec/parsers/s02-enrich/requests-signed-in.yaml:ro
-      - ./config/parsers/tech-radar-prefetch.yaml:/etc/crowdsec/parsers/s02-enrich/tech-radar-prefetch.yaml:ro
       - crowdsec_data:/var/lib/crowdsec/data
     networks:
       crowdsec:
