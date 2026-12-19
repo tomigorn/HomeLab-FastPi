@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# The proxy-provider token lifetimes stay with scripts/session-ttl.sh and the provision scripts.
+version: 1
+metadata:
+  name: holy-grail-session-ttl
+  labels:
+    blueprints.goauthentik.io/description: "Holy Grail: a login lasts 1 day, or 30 days with 'stay signed in'. Was the login-stage part of scripts/session-ttl.sh."
+entries:
+  - model: authentik_stages_user_login.userloginstage
+    state: present
+    identifiers:
+      name: default-authentication-login
+    attrs:
+      session_duration: days=1
+      remember_me_offset: days=29
