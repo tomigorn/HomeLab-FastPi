@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# Back to three pages: remove this file from blueprints/custom, then: docker compose exec -T -e LOGIN_ONE_PAGE=rollback server ak shell < scripts/login-one-page.py
+version: 1
+metadata:
+  name: holy-grail-login-one-page
+  labels:
+    blueprints.goauthentik.io/description: "Holy Grail: username and password on one page, then 2FA. The password stage stays bound and skips itself. Was scripts/login-one-page.py."
+entries:
+  - model: authentik_stages_identification.identificationstage
+    state: present
+    identifiers:
+      name: default-authentication-identification
+    attrs:
+      password_stage: !Find [authentik_stages_password.passwordstage, [name, default-authentication-password]]
+      # unchanged stock value; the serializer refuses an update without user_fields or sources
+      user_fields:
+        - email
+        - username
