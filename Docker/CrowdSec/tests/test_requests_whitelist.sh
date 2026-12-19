@@ -10,7 +10,6 @@ if [[ $(docker inspect -f '{{.State.Running}}' "$CS_CONTAINER" 2>/dev/null) != t
   trap 'docker kill "$CS_CONTAINER" >/dev/null 2>&1' EXIT
   docker run -d --rm --name "$CS_CONTAINER" -e COLLECTIONS=crowdsecurity/traefik -e DISABLE_ONLINE_API=true -e CROWDSEC_BYPASS_DB_VOLUME_CHECK=true \
     -v "$HERE/../config/parsers/requests-signed-in.yaml:/etc/crowdsec/parsers/s02-enrich/requests-signed-in.yaml:ro" \
-    -v "$HERE/../config/parsers/tech-radar-prefetch.yaml:/etc/crowdsec/parsers/s02-enrich/tech-radar-prefetch.yaml:ro" \
     "crowdsecurity/crowdsec:$tag" >/dev/null || { echo "FAIL could not start the throwaway crowdsec"; exit 1; }
   for _ in $(seq 120); do
     docker exec "$CS_CONTAINER" cscli parsers list 2>/dev/null | grep -q 'crowdsecurity/traefik-logs' && break
@@ -21,7 +20,7 @@ explain() { docker exec "$CS_CONTAINER" cscli explain --type traefik --log "$1" 
 expect() {
   local want=$1 name=$2 line=$3 out got
   out=$(explain "$line")
-  if grep -Eq 'local/(requests-signed-in|tech-radar-prefetch)' <<<"$out" && grep -q 'whitelisted' <<<"$out"; then got=whitelisted; else got=counted; fi
+  if grep -Eq 'local/requests-signed-in' <<<"$out" && grep -q 'whitelisted' <<<"$out"; then got=whitelisted; else got=counted; fi
   if [[ $got == "$want" ]]; then echo "PASS $name"; else echo "FAIL $name: $got, want $want"; fail=1; fi
 }
 ip=203.0.113.7
@@ -40,8 +39,10 @@ expect counted "tech stack answered by a middleware" \
   "$ip - - [$ts] \"GET /login HTTP/1.1\" 302 0 \"-\" \"-\" 6 \"tech-radar@file\" \"-\" 0ms"
 expect whitelisted "tech stack prefetch cancelled by the browser (499, no backend)" \
   "$ip - - [$ts] \"GET /_next/data/abc/devops/grafana.json?quadrant=devops&id=grafana HTTP/1.1\" 499 0 \"-\" \"-\" 7 \"tech-radar@file\" \"-\" 320ms"
-expect whitelisted "tech stack static asset" \
-  "$ip - - [$ts] \"GET /_next/static/chunks/main.js HTTP/2.0\" 404 0 \"-\" \"-\" 8 \"tech-radar@file\" \"-\" 3ms"
+expect whitelisted "tech stack static asset reached the backend" \
+  "$ip - - [$ts] \"GET /_next/static/chunks/main.js HTTP/2.0\" 200 900 \"-\" \"-\" 8 \"tech-radar@file\" \"http://tech-radar:80\" 3ms"
+expect counted "tech stack static asset 404 without backend (not signed in)" \
+  "$ip - - [$ts] \"GET /_next/static/chunks/main.js HTTP/2.0\" 404 0 \"-\" \"-\" 19 \"tech-radar@file\" \"-\" 3ms"
 expect counted "tech stack other path" \
   "$ip - - [$ts] \"GET /wp-login.php HTTP/1.1\" 404 0 \"-\" \"-\" 9 \"tech-radar@file\" \"-\" 3ms"
 expect counted "tech stack POST to _next" \
