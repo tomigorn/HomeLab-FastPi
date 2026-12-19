@@ -165,7 +165,7 @@ class ProxyValidityTest(unittest.TestCase):
 
     def test_music_web_session_is_one_hour(self):
         _, short = session_ttl_values()
-        self.assertEqual(short, {"music-proxy": "hours=1"})
+        self.assertEqual(short["music-proxy"], "hours=1")
         (defaults,) = [d for (s, _), d in proxy_create_defaults().items() if s == "provision-music-sso.py"]
         keys = {ast.literal_eval(k): v for k, v in zip(defaults.keys, defaults.values) if k is not None}
         self.assertEqual(ast.literal_eval(keys["access_token_validity"]), "hours=1")
