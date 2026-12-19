@@ -32,7 +32,7 @@ if [ -e "$REQ" ]; then
   pending_since=$(stat -c %Y "$REQ" 2>/dev/null); num "$pending_since" || pending_since=0
 
   if [ -f "$NOW_MD" ] && [ -r "$NOW_MD" ] && lines=$(cat "$NOW_MD" 2>/dev/null); then
-    grep -i 'batch' <<<"$lines" | grep -i 'running' | grep -qvi 'no batch running' && skip batch "batch running"
+    grep '^\*\*' <<<"$lines" | grep -i 'batch' | grep -i 'running' | grep -qvi 'no batch running' && skip batch "batch running"
   else cannot "now.md ($NOW_MD)"; fi
 
   if [ -d "$CLAUDE_DIR" ] && [ -r "$CLAUDE_DIR" ] && fresh=$(find "$CLAUDE_DIR" -name '*.jsonl' -newermt "@$((NOW - ACTIVE_MIN * 60))" -print -quit 2>/dev/null); then

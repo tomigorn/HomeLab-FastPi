@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# After an automatic reboot (fastpi-auto-reboot): waits for the containers to settle, runs the edge checks and sends a Telegram summary. Other boots: does nothing.
+# Every boot: 10 min after boot starts the containers from the shutdown snapshot that Docker did not bring back, Telegram when it had to. After an automatic reboot (fastpi-auto-reboot) also: waits for the containers to settle, runs the edge checks and sends a Telegram summary.
 # Usage: fastpi-boot-check.sh   (runs at every boot via fastpi-boot-check.service)
 set -uo pipefail
 G=/home/pi/Projects/Docker/_global/scripts
@@ -10,14 +10,64 @@ NOTIFY=${BC_NOTIFY:-$G/notify.sh}
 SETTLE_MIN=${BC_SETTLE_MIN:-120}
 SETTLE_MAX=${BC_SETTLE_MAX:-600}
 NOW=${BC_NOW:-$(date +%s)}
+DOCKER=${BC_DOCKER:-docker}
+SNAPSHOT=${BC_SNAPSHOT:-$STATE/running-containers}
+RESTORE_AFTER=${BC_RESTORE_AFTER:-600}
+RECHECK=${BC_RECHECK:-30}
+snap_ok=0; snap=$(cat "$SNAPSHOT" 2>/dev/null) && snap_ok=1
 
 BOOT_ID=${BC_BOOT_ID:-$(cat /proc/sys/kernel/random/boot_id)}
 BOOT_TIME=${BC_BOOT_TIME:-$(awk '/^btime/ {print $2}' /proc/stat)}
 # last-reboot = "<epoch> <boot id>" written just before systemctl reboot: act only on a different boot that started within 30 min of it
-read -r reboot_at marker_boot < "$AR_STATE/last-reboot" 2>/dev/null
+read -r reboot_at marker_boot 2>/dev/null < "$AR_STATE/last-reboot"
+auto=1
 if ! [[ ${reboot_at:-} =~ ^[0-9]+$ && -n ${marker_boot:-} && $BOOT_TIME =~ ^[0-9]+$ ]] || [ "$marker_boot" = "$BOOT_ID" ] \
   || [ $((BOOT_TIME - reboot_at)) -lt 0 ] || [ $((BOOT_TIME - reboot_at)) -gt 1800 ] || [ "$reboot_at" = "$(cat "$STATE/checked" 2>/dev/null)" ]; then
-  echo "boot-check: not right after an automatic reboot, nothing to do"; exit 0
+  auto=0
+fi
+
+# docker kill -s once flagged containers as stopped by hand, so dockerd skipped them at boot (2026-12-17)
+wait_s=$((BOOT_TIME + RESTORE_AFTER - NOW)); [ "$wait_s" -gt 0 ] && sleep "$wait_s"
+restore_ok=1
+if [ "$snap_ok" = 0 ]; then
+  restore_ok=0
+  echo "boot-check: no container snapshot ($SNAPSHOT)"
+  $NOTIFY action "⚠️ <b>fastpi boot: no container snapshot</b>
+
+• cannot check that every container came back ($SNAPSHOT missing)
+• check: docker ps -a --filter status=exited; systemctl status fastpi-container-snapshot-refresh.timer"
+else
+  running=$($DOCKER ps --format '{{.Names}}')
+  started=(); down=()
+  for c in $snap; do
+    grep -qxF "$c" <<<"$running" && continue
+    echo "boot-check: $c did not come back, starting it"
+    $DOCKER start "$c" >/dev/null 2>&1
+  done
+  [ "$RECHECK" -gt 0 ] && sleep "$RECHECK"
+  now_running=$($DOCKER ps --format '{{.Names}}')
+  for c in $snap; do
+    grep -qxF "$c" <<<"$running" && continue
+    if grep -qxF "$c" <<<"$now_running"; then started+=("$c"); else down+=("$c"); fi
+  done
+  if [ ${#started[@]} -gt 0 ] || [ ${#down[@]} -gt 0 ]; then
+    [ ${#down[@]} -gt 0 ] && restore_ok=0
+    msg="⚠️ <b>fastpi boot: containers Docker did not start</b>
+"
+    [ ${#started[@]} -gt 0 ] && { l=$(printf '%s, ' "${started[@]}"); msg+="
+• started by the boot check: ${l%, }"; }
+    [ ${#down[@]} -gt 0 ] && { l=$(printf '%s, ' "${down[@]}"); msg+="
+• still down: ${l%, }"; }
+    msg+="
+• why: docker ps -a --filter status=exited; journalctl -u docker -b"
+    $NOTIFY action "$msg"
+    echo "boot-check: started ${started[*]:-none}, still down ${down[*]:-none}"
+  else
+    echo "boot-check: all $(wc -w <<<"$snap") snapshot containers came back"
+  fi
+fi
+if [ "$auto" = 0 ]; then
+  echo "boot-check: not right after an automatic reboot, no edge checks"; [ "$restore_ok" = 1 ]; exit
 fi
 
 check() { # check <kind> [arg]

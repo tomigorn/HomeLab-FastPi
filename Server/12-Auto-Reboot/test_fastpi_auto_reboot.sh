@@ -124,11 +124,15 @@ cannot() { # cannot <name> <what> [env...]: a check that cannot be evaluated ski
 }
 setup; rm "$T/s/now.md"; cannot "now.md missing" "now.md"
 setup; chmod 000 "$T/s/now.md"; [ "$(id -u)" = 0 ] || cannot "now.md unreadable" "now.md"
-for l in '## Batch 2026-12-18 running since 01:00' '**Batch 2026-12-18: running** x' '**Batch running (2026-12-18)**' '**Batch 2026-12-18** running since 01:00' '**BATCH 2026-12-18 RUNNING**'; do
+for l in '**Batch 2026-12-18: running** x' '**Batch running (2026-12-18)**' '**Batch 2026-12-18** running since 01:00' '**BATCH 2026-12-18 RUNNING**'; do
   setup; printf '# Now\n\n%s\n' "$l" > "$T/s/now.md"; skip_case "batch line [$l]" "skip:.*batch running"
 done
 setup; printf '# Now\n\nNo batch running. Batch 2026-12-17 finished.\n' > "$T/s/now.md"; run
 eq "finished batch / No batch running: reboots" "0|1" "$RC|$(reboots)"
+for l in 'What the running batch is doing. Reloads every 30 s. States: 📋 queued · 🔨 working · 🔍 verifying · ✅ done · ❌ blocked.' '**No batch running.** Last batch 2026-12-17 22:50 → 12-18 02:20' '## Batch 2026-12-18 running since 01:00' 'Previous batch was running until 15:47'; do
+  setup; printf '# Now\n\n%s\n' "$l" > "$T/s/now.md"; run
+  eq "not a bold batch status line [${l:0:40}]: reboots" "0|1" "$RC|$(reboots)"
+done
 setup; rm -rf "$T/s/claude"; cannot "transcripts folder missing" "claude transcripts"
 setup; rm -rf "$T/s/locks"; cannot "beefy repo locks folder missing" "beefy backup lock"
 setup; UP=x cannot "uptime not a number" "uptime"
@@ -162,10 +166,29 @@ for f in ${FAKE_FAILS:-}; do [ "$f" = "$1" ] && { echo "FAILED: x"; exit 1; }; d
 echo "fine"
 STUB
 chmod +x "$B/check"
+cat > "$B/docker" <<'STUB'
+#!/usr/bin/env bash
+[ -n "${FAKE_DOCKER_FAIL:-}" ] && { echo "Cannot connect to the Docker daemon" >&2; exit 1; }
+case "$1" in
+  ps) if [ "${2:-}" = -q ]; then if [ -s "$FAKE_INSPECT" ]; then echo id1 id2; fi; else cat "$FAKE_RUNNING"; fi ;;
+  inspect) cat "$FAKE_INSPECT" ;;
+  start) echo "docker start $2" >> "$FAKE_CALLS"
+    for n in ${FAKE_NOSTART:-}; do [ "$n" = "$2" ] && { echo "Error: No such container: $2" >&2; exit 1; }; done
+    echo "$2" >> "$FAKE_RUNNING"; echo "$2" ;;
+  *) exit 1 ;;
+esac
+STUB
+cat > "$B/sleep" <<'STUB'
+#!/usr/bin/env bash
+echo "$1" >> "$FAKE_SLEEPS"
+STUB
+chmod +x "$B/docker" "$B/sleep"
+printf 'crowdsec\nprometheus\ntraefik\n' > "$T/snap"; cp "$T/snap" "$T/running"
 bc() {
   : > "$T/calls"
   env -i PATH="$B:$PATH" FAKE_CALLS="$T/calls" BC_AR_STATE="$T/s/state" BC_STATE="$T/s/bc" BC_PROM="$T/s/prom/fastpi_boot_check.prom" \
-    BC_SETTLE_MIN=0 BC_SETTLE_MAX=0 BC_NOTIFY="$B/notify" BC_CHECK="$B/check" BC_NOW="$NOW" BC_BOOT_ID=boot-b BC_BOOT_TIME=$((NOW - 400)) "$@" \
+    BC_SETTLE_MIN=0 BC_SETTLE_MAX=0 BC_NOTIFY="$B/notify" BC_CHECK="$B/check" BC_NOW="$NOW" BC_BOOT_ID=boot-b BC_BOOT_TIME=$((NOW - 400)) \
+    BC_DOCKER="$B/docker" BC_SNAPSHOT="$T/snap" BC_RESTORE_AFTER=0 BC_RECHECK=0 FAKE_RUNNING="$T/running" FAKE_SLEEPS="$T/sleeps" "$@" \
     bash "$HERE/fastpi-boot-check.sh" > "$T/log" 2>&1; RC=$?
 }
 setup; rm -rf "$T/s/bc"; bc
@@ -185,6 +208,45 @@ eq "same reboot again (next boot): not checked twice" "0" "$(wc -l < "$T/calls" 
 echo "$((NOW - 500)) boot-a" > "$T/s/state/last-reboot"; bc FAKE_FAILS="canary dns"
 has "failed checks: Telegram names them" "notify action .*boot check FAILED.*canary.*dns" "$T/calls"
 eq "  metric ok 0, exit 1" "0|1" "$(sed -n 's/^fastpi_boot_check_ok //p' "$T/s/prom/fastpi_boot_check.prom")|$RC"
+
+echo "boot check, every boot: containers from the shutdown snapshot that Docker did not start"
+setup; rm -rf "$T/s/bc"; printf 'traefik\n' > "$T/running"; bc
+eq "two missing (no auto reboot): both started, Telegram, exit 0" "docker start crowdsec|docker start prometheus|0" "$(grep '^docker' "$T/calls" | paste -sd'|')|$RC"
+has "  Telegram names the started ones" "notify action .*started by the boot check.*crowdsec, prometheus" "$T/calls"
+eq "  Telegram HTML: only <b> and <blockquote> tags (a stray <name> makes the API answer 400)" "" "$(grep -oE '<[^>]*>' "$T/calls" | grep -vE '^</?(b|blockquote( expandable)?)>$')"
+eq "  no edge checks without an auto reboot" "0" "$(grep -c '^check' "$T/calls")"
+printf 'traefik\n' > "$T/running"; bc FAKE_NOSTART=prometheus
+has "one cannot be started: Telegram names it as still down" "notify action .*still down: prometheus" "$T/calls"
+has "  and the started one" "notify action .*started by the boot check: crowdsec" "$T/calls"
+eq "  exit 1" "1" "$RC"
+cp "$T/snap" "$T/running"; printf 'traefik\nprometheus\n' > "$T/running"
+echo "$((NOW - 600)) boot-a" > "$T/s/state/last-reboot"; bc
+eq "after an auto reboot: start first, then the edge checks" "docker|check" "$(grep -E "^(docker|check)" "$T/calls" | cut -d" " -f1 | uniq | paste -sd"|")"
+setup; rm -rf "$T/s/bc"; cp "$T/snap" "$T/running"; mv "$T/snap" "$T/snap.bak"; bc
+has "snapshot missing: Telegram says it cannot check" "notify action .*no container snapshot" "$T/calls"
+eq "  exit 1, nothing started" "1|0" "$RC|$(grep -c '^docker' "$T/calls")"
+mv "$T/snap.bak" "$T/snap"
+: > "$T/sleeps"; bc BC_RESTORE_AFTER=600
+eq "restore waits until 10 min after boot (booted 400 s ago)" "200" "$(head -1 "$T/sleeps")"
+: > "$T/sleeps"; bc BC_RESTORE_AFTER=600 BC_BOOT_TIME=$((NOW - 900))
+eq "  booted 15 min ago: no wait" "" "$(grep -v '^0$' "$T/sleeps")"
+
+echo "fastpi-container-snapshot"
+snap() {
+  : > "$T/calls"
+  env -i PATH="$B:$PATH" FAKE_CALLS="$T/calls" FAKE_INSPECT="$T/inspect" SNAP_FILE="$T/snapout" SNAP_DOCKER="$B/docker" "$@" \
+    bash "$HERE/fastpi-container-snapshot.sh" > "$T/log" 2>&1; RC=$?
+}
+printf '/traefik unless-stopped\n/clamav-hostscan-run-1 no\n/cloudflared always\n/job on-failure\n' > "$T/inspect"; rm -f "$T/snapout"; snap
+eq "running containers with restart always/unless-stopped, sorted" "cloudflared|traefik|0" "$(paste -sd'|' "$T/snapout")|$RC"
+snap FAKE_DOCKER_FAIL=1
+eq "docker fails: old snapshot kept, exit 1" "cloudflared|traefik|1" "$(paste -sd'|' "$T/snapout")|$RC"
+: > "$T/inspect"; snap
+eq "nothing running: empty snapshot" "0|0" "$(wc -c < "$T/snapout" | tr -d ' ')|$RC"
+
+echo "repo: reloads use docker exec <c> kill -<SIG> 1 (docker kill -s marks a container manually stopped: no start at boot)"
+hits=$(git -C "$HERE/../.." grep -nE 'docker kill (-s|--signal)[ =]?[A-Z]' -- . ':!docs/specs' ':!docs/roadmap.md' ':!Server/12-Auto-Reboot/test_fastpi_auto_reboot.sh' 2>&1)
+eq "no docker kill -s / --signal in scripts and docs" "" "$hits"
 
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]

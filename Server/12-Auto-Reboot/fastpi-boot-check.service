@@ -1,5 +1,5 @@
 [Unit]
-Description=fastpi boot check after an automatic reboot: edge checks, SSO canary login, DNS, public path, Telegram summary
+Description=fastpi boot check: start containers Docker did not bring back; after an automatic reboot also edge checks, SSO canary login, DNS, public path, Telegram summary
 Documentation=file:///home/pi/Projects/Server/12-Auto-Reboot/README.md
 After=network-online.target docker.service
 Wants=network-online.target
@@ -8,7 +8,7 @@ Wants=network-online.target
 Type=oneshot
 User=pi
 ExecStart=/home/pi/Projects/Server/12-Auto-Reboot/fastpi-boot-check.sh
-TimeoutStartSec=1500
+TimeoutStartSec=2400
 
 [Install]
 WantedBy=multi-user.target

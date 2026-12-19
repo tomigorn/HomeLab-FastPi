@@ -1,0 +1,15 @@
+[Unit]
+Description=fastpi container snapshot at shutdown: running containers for fastpi-boot-check
+Documentation=file:///home/pi/Projects/Server/12-Auto-Reboot/README.md
+After=docker.service docker.socket
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=pi
+ExecStart=/bin/true
+ExecStop=/home/pi/Projects/Server/12-Auto-Reboot/fastpi-container-snapshot.sh
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

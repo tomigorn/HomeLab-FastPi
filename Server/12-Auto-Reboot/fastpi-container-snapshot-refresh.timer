@@ -1,0 +1,10 @@
+[Unit]
+Description=fastpi container snapshot every 5 min, first 15 min after boot (after fastpi-boot-check has read the old one)
+Documentation=file:///home/pi/Projects/Server/12-Auto-Reboot/README.md
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

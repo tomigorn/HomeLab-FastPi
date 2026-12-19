@@ -1,0 +1,9 @@
+[Unit]
+Description=fastpi container snapshot refresh (covers a power loss, when no shutdown snapshot is written)
+Documentation=file:///home/pi/Projects/Server/12-Auto-Reboot/README.md
+After=docker.service
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/home/pi/Projects/Server/12-Auto-Reboot/fastpi-container-snapshot.sh
