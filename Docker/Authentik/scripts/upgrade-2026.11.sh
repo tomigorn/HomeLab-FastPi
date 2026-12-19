@@ -9,7 +9,7 @@ Usage: upgrade-2026.11.sh --dry-run    read-only steps only, prints the plan (no
        upgrade-2026.11.sh --run --now  the upgrade at any time (attended)
        upgrade-2026.11.sh -h | --help
 Steps: preflight, pre-check (canary login + MFA + forward-auth app, OIDC discovery, post-update check baseline, owner accounts),
-backup (pg_dump, throwaway restore with counts, files tar), .env -> 2026.11.1, up server+worker, 4 customization scripts,
+backup (pg_dump, throwaway restore with counts, files tar), .env -> 2026.11.1, up server+worker, migrations applied (migration-state.py), 4 customization scripts,
 post-update check, canary, OIDC, owner accounts. Any failure after the .env change: restore the dump, .env -> 2026.8.7, verify.
 One Telegram line at the end through oob-alert.sh (direct, not through Traefik). Log: NIGHT_LOG (default below).
 Next: tail -f /home/pi/.cache/claude-work/edge-cutover/night-log.md
@@ -238,6 +238,10 @@ BASE_FAILED=$PC_FAILED
 owners_ok || { log "owner accounts not as expected, stop"; [[ $MODE == run ]] && alert "🟠 <b>Authentik upgrade not started</b>
 
 • owner accounts check failed"; exit 1; }
+ms=$(python3 "$D/scripts/migration-state.py" authentik-worker); log "migrations on $cur (ak migrate --check): $ms"
+[[ $ms == applied ]] || { log "migration check does not say applied before the upgrade, stop"; [[ $MODE == run ]] && alert "🟠 <b>Authentik upgrade not started</b>
+
+• migration check broken: $(esc "$ms")"; exit 1; }
 customize dry && log "customizations: nothing to change on $cur" || log "customizations: dry run lists changes on $cur (see lines above)"
 
 if [[ $MODE == dry ]]; then
@@ -245,7 +249,7 @@ if [[ $MODE == dry ]]; then
   rm -f /home/pi/.cache/claude-work/edge-cutover/dryrun-authentik.dump
   (( rc == 0 )) || exit 1
   cat <<EOF
-PLAN (--run): maintenance silence on 1h; backup $DUMP + files tar; .env $cur -> $NEW; up -d server worker; wait ready + migrations;
+PLAN (--run): maintenance silence on 1h; backup $DUMP + files tar; .env $cur -> $NEW; up -d server worker; wait ready, then up to 5 min for "ak migrate --check" = applied;
   apply $CUSTOMIZE; wait 180 s for the worker's blueprints, dry run again (re-apply once if reset); post-update check no new FAILED vs baseline (${BASE_FAILED:-none});
   canary login + MFA + $APP_URL; OIDC $OIDC_SLUGS; owners pw=1 totp>=1; Telegram result.
   Any failure after the .env change: stop server worker, restore $DUMP, .env -> $BACK, up, verify; Telegram; rollback failure -> 🔴 Telegram.
@@ -262,12 +266,12 @@ set_tag "$NEW" || rollback ".env edit failed"
 t0=$(date -Is)
 dc up -d server worker 2>&1 | tail -2
 wait_ready 900 || rollback "$NEW did not become ready"
-for i in $(seq 1 60); do
-  m=$(for c in authentik-server authentik-worker; do docker logs --since "$t0" "$c" 2>&1 | grep -qi 'migrations completed' && echo "$c"; done | wc -l)
-  [[ $m == 2 ]] && break; sleep 5
+for i in $(seq 1 30); do
+  ms=$(python3 "$D/scripts/migration-state.py" authentik-worker); mrc=$?
+  [[ $mrc == 0 ]] && break; sleep 10
 done
-log "migrations completed in $m/2 containers; errors since start: $(docker logs --since "$t0" authentik-server 2>&1 | grep -ciE '"level": ?"(error|critical)"')"
-[[ $m == 2 ]] || rollback "migrations not completed in both containers"
+log "migrations (ak migrate --check): $ms; errors since start: $(docker logs --since "$t0" authentik-server 2>&1 | grep -ciE '"level": ?"(error|critical)"')"
+[[ $mrc == 0 ]] || rollback "migrations not applied: $ms"
 
 customize apply || rollback "a customization script failed"
 sleep 180
