@@ -1,0 +1,25 @@
+# promtool test rules tests/sab-night_test.yml  (README "Run the rule tests")
+rule_files:
+  - ../rules/sab-night.yml
+evaluation_interval: 1m
+tests:
+  - name: paused for more than 15 minutes warns; a resume clears it; no series, no alert
+    interval: 1m
+    input_series:
+      # paused since t=60s, resumed (series gone) after 40 min
+      - series: 'beefy_night_downloads_sab_paused_since_timestamp_seconds'
+        values: '60x40 _x30'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: SabnzbdPausedAtNight
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: SabnzbdPausedAtNight
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "SABnzbd paused for 16m 0s in the night window"
+              description: "SABnzbd is paused as a whole during the low tariff, so nothing downloads (2026-12-18: 3.5 h lost to a disk error on the old incomplete path). The night script sent its own Telegram with the SABnzbd warning text. On beefy: <code>mode=warnings</code> in the SABnzbd API or its Warnings page, fix the cause, then resume. Movie-Downloads README \"SABnzbd scratch on the NVMe\"."
+      - eval_time: 45m
+        alertname: SabnzbdPausedAtNight
+        exp_alerts: []
