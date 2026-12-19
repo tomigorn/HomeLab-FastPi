@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# The two expression policies keep their bodies in scripts/password-vault-hint.py and scripts/unique-email.py: the importer trims a trailing newline, so owning them here would rewrite both.
+version: 1
+metadata:
+  name: holy-grail-prompt-validation
+  labels:
+    blueprints.goauthentik.io/description: "Holy Grail: every password form checks through password-check-vault-hint (rules + password-manager tip); sign-up and user settings refuse an email another account uses. Full validation_policies per prompt stage (an M2M list is replaced whole). Was the bindings of scripts/password-vault-hint.py + unique-email.py."
+entries:
+  - model: authentik_stages_prompt.promptstage
+    state: present
+    identifiers:
+      name: stage-default-oobe-password
+    attrs:
+      validation_policies:
+        - !Find [authentik_policies_expression.expressionpolicy, [name, password-check-vault-hint]]
+  - model: authentik_stages_prompt.promptstage
+    state: present
+    identifiers:
+      name: Change your password
+    attrs:
+      validation_policies:
+        - !Find [authentik_policies_expression.expressionpolicy, [name, password-check-vault-hint]]
+  - model: authentik_stages_prompt.promptstage
+    state: present
+    identifiers:
+      name: default-password-change-prompt
+    attrs:
+      validation_policies:
+        - !Find [authentik_policies_expression.expressionpolicy, [name, password-check-vault-hint]]
+  - model: authentik_stages_prompt.promptstage
+    state: present
+    identifiers:
+      name: invitation-enrollment-prompt-credentials-enrollment
+    attrs:
+      validation_policies:
+        - !Find [authentik_policies_expression.expressionpolicy, [name, password-check-vault-hint]]
+        - !Find [authentik_policies_expression.expressionpolicy, [name, unique-email]]
+  - model: authentik_stages_prompt.promptstage
+    state: present
+    identifiers:
+      name: default-user-settings
+    attrs:
+      validation_policies:
+        - !Find [authentik_policies_expression.expressionpolicy, [name, default-user-settings-authorization]]
+        - !Find [authentik_policies_expression.expressionpolicy, [name, unique-email]]
