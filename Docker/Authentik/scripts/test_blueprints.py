@@ -110,6 +110,29 @@ class PasswordPoliciesTest(BlueprintShape, unittest.TestCase):
         self.assertEqual(got, {("authentik_policies_password.passwordpolicy", n): rules for n in ("enrollment-password-policy", "default-password-change-password-policy")})
 
 
+class PromptValidationTest(BlueprintShape, unittest.TestCase):
+    """The expression bodies stay with password-vault-hint.py and unique-email.py: the importer trims the trailing newline, so owning them here would rewrite both policies."""
+    FILE, NAME = "30-prompt-validation.yaml", "holy-grail-prompt-validation"
+    EP = "authentik_policies_expression.expressionpolicy"
+
+    def test_every_prompt_stage_list_is_complete(self):
+        hint, unique = find(self.EP, "password-check-vault-hint"), find(self.EP, "unique-email")
+        got = {i["name"]: a for m, i, a in entries(blueprint(self.FILE)[1]) if m == "authentik_stages_prompt.promptstage"}
+        want = {
+            "stage-default-oobe-password": [hint],
+            "Change your password": [hint],
+            "default-password-change-prompt": [hint],
+            "invitation-enrollment-prompt-credentials-enrollment": [hint, unique],
+            "default-user-settings": [find(self.EP, "default-user-settings-authorization"), unique],
+        }
+        self.assertEqual(got, {k: {"validation_policies": v} for k, v in want.items()})
+        self.assertEqual(len(entries(blueprint(self.FILE)[1])), len(want))
+
+    def test_policy_names_match_the_scripts(self):
+        self.assertEqual(load_script("password-vault-hint").NAME, "password-check-vault-hint")
+        self.assertEqual(load_script("unique-email").NAME, "unique-email")
+
+
 class PostUpdateCheckTest(unittest.TestCase):
     def test_blueprints_check_counts_the_host_files(self):
         text = (AK.parent / "_global" / "post-update.d" / "Authentik.sh").read_text()
