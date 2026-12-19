@@ -1,6 +1,6 @@
 # Rust build (cargo test runs here), then a scratch image with only the static binary.
 # Targets: lock (export Cargo.lock), bin (export the binary for the black-box suite), default = the image.
-FROM rust:1-alpine@sha256:5c7584b1eeb97b488e5124358520a0d1b00925a0a54c53b00d1175b1947430ef AS build
+FROM rust:1-alpine@sha256:68c96a48cf7f805dc474b7f73379b03b79753d9894bf35d2fbdfa5c59b06e8b0 AS build
 RUN apk add --no-cache musl-dev
 ARG CARGO_BUILD_JOBS=2
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} CARGO_TERM_COLOR=never
