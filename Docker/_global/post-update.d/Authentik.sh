@@ -134,6 +134,11 @@ _rb = FlowStageBinding.objects.filter(target__slug="ai-authorization", stage__na
 _rp = PolicyBinding.objects.filter(target=_rb).first() if _rb else None
 out("ai-reputation-restore", f"order={_rb.order} plan={_rb.evaluate_on_plan} reeval={_rb.re_evaluate_policies} expr={'update_score' in _rp.policy.expressionpolicy.expression and 'return False' in _rp.policy.expressionpolicy.expression}" if _rb and _rp else "missing")
 out("sso-geo", f"{sum(1 for x in _geo if x and PolicyBinding.objects.filter(target=x, negate=True).count() == 2)}/3 rule={NotificationRule.objects.filter(name='sso-login-new-country', transports__name='sso-alertmanager').exists()}")
+from authentik.blueprints.models import BlueprintInstance as _BI
+from authentik.blueprints.v1.tasks import blueprints_find as _bf
+_bpf = [f for f in _bf() if f.path.startswith("custom/")]
+_bpok = sum(_BI.objects.filter(path=f.path, enabled=True, status="successful", last_applied_hash=f.hash).exists() for f in _bpf)
+out("blueprints", f"{_bpok}/{len(_bpf)}")
 PY
 )
   akv() { sed -n "s/^$1=//p" <<<"$AK" | head -1; }
@@ -142,6 +147,9 @@ PY
   check authentik.dashboard-css '^match$' "$(akv css)"
   check authentik.dashboard-apps '^([0-9]+)/\1 $' "$(akv apps)"
   check authentik.dashboard-hidden '^([0-9]+)/\1 $' "$(akv hidden)"
+  # every blueprints/custom file has an enabled instance applied at its current hash (README "Blueprints")
+  _bpn=$(find "$AKD/blueprints/custom" -maxdepth 1 -name '*.yaml' | wc -l)
+  check authentik.blueprints "^$_bpn/$_bpn$" "$(akv blueprints)"
   check authentik.flow-titles '^[1-9] flows, authentik in title: 0$' "$(akv flows)"
   check authentik.footer '^True$' "$(akv footer)"
   check authentik.footer-help '^True$' "$(akv footer-help)"

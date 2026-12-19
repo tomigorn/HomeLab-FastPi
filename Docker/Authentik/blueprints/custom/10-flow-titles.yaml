@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: holy-grail-flow-titles
+  labels:
+    blueprints.goauthentik.io/description: "Holy Grail: titles of the sign-in flows (browser tab: <title> - Holy Grail). Was scripts/flow-titles.py."
+entries:
+  - model: authentik_flows.flow
+    state: present
+    identifiers:
+      slug: default-authentication-flow
+    attrs:
+      title: Sign in
+  - model: authentik_flows.flow
+    state: present
+    identifiers:
+      slug: default-source-authentication
+    attrs:
+      title: Sign in
+  - model: authentik_flows.flow
+    state: present
+    identifiers:
+      slug: default-source-enrollment
+    attrs:
+      title: Pick a username
