@@ -26,6 +26,7 @@ case "${*: -1}" in
   "head -c 262145 /var/lib/transcode-limits/limits.prom") cat "$FAKE_TL" ;;
   "head -c 262145 /var/lib/auto-update/textfile/version_bump.prom") cat "$FAKE_VB" ;;
   "head -c 262145 /var/lib/os-updates/docker_engine_update.prom") cat "$FAKE_EU" ;;
+  "head -c 262145 /home/buntu/.local/state/movie-downloads/night-downloads.prom") cat "$FAKE_ND" ;;
   *) exit 1 ;;
 esac
 STUB
@@ -54,6 +55,8 @@ printf '%s\n' '# TYPE docker_engine_update_result gauge' 'docker_engine_update_r
 export VB_DEST="$T/vb.prom" FAKE_VB="$T/vb" EU_DEST="$T/eu.prom" FAKE_EU="$T/eu"
 export FAKE_ID="$T/id" SM_DEST="$T/sm.prom" MM_DEST="$T/mm.prom" JP_DEST="$T/jp.prom" FAKE_SM="$T/sm" FAKE_MM="$T/mm" FAKE_JP="$T/jp"
 export PATH="$T:$PATH" DEST="$T/idle.prom" WD_DEST="$T/wd.prom" FAKE_WD="$T/wd" ST_DEST="$T/st.prom" MV_DEST="$T/mv.prom" FAKE_ST="$T/st" FAKE_MV="$T/mv"
+printf '%s\n' 'beefy_night_downloads_updated_timestamp_seconds 1600' 'beefy_night_downloads_sab_paused_since_timestamp_seconds 1550' > "$T/nd"
+export ND_DEST="$T/nd.prom" FAKE_ND="$T/nd"
 S="$HERE/beefy-idle-pull.sh"
 
 "$S"
@@ -86,6 +89,8 @@ export RT_DEST="$T/rt.prom" FAKE_RT="$T/rt"
 "$S"
 grep -q '^db_restore_test_ok{host="beefy",db="seerr",engine="sqlite"} 1' "$T/rt.prom" && ok "database restore test metrics copied" || bad "database restore test metrics copied"
 
+grep -q '^beefy_night_downloads_sab_paused_since_timestamp_seconds 1550' "$T/nd.prom" && grep -q 'beefy_night_downloads_updated_timestamp_seconds 1600' "$T/nd.prom" && ok "night downloads (SABnzbd pause) copied" || bad "night downloads (SABnzbd pause) copied"
+
 FAKE_DOWN=1 "$S"
 grep -q 1000 "$T/rt.prom" && ok "restore test metrics kept while beefy is down (weekly job, they only change while beefy runs)" || bad "restore test metrics kept while beefy is down"
 grep -q 900 "$T/dr.prom" && ok "drift kept while beefy is down (it only changes while beefy runs)" || bad "drift kept while beefy is down"
@@ -93,6 +98,7 @@ grep -q 1100 "$T/ou.prom" && ok "OS update metrics kept while beefy is down" || 
 grep -q 1200 "$T/rl.prom" && ok "titles leaving soon kept while beefy is down" || bad "titles leaving soon kept while beefy is down"
 grep -q 1300 "$T/tl.prom" && grep -q 1300 "$T/activity/beefy_transcode_limits.prom" && ok "transcode limits kept while beefy is down (monthly)" || bad "transcode limits kept while beefy is down"
 [[ ! -e $T/hb.prom ]] && ok "job heartbeat removed while beefy is down (a kept copy would read as stale)" || bad "job heartbeat removed while beefy is down"
+[[ ! -e $T/nd.prom ]] && ok "night downloads pause removed while beefy is down (a kept copy would alert forever)" || bad "night downloads pause removed while beefy is down"
 [[ ! -e $T/idle.prom ]] && ok "idle metrics removed while beefy is down" || bad "idle metrics removed while beefy is down"
 grep -q 'timestamp_seconds 100' "$T/wd.prom" && ok "watchdog digest kept while beefy is down" || bad "watchdog digest kept while beefy is down"
 
@@ -126,6 +132,7 @@ good() { printf '%s\n' 'smart_standby{host="beefy",disk="hdd-cold"} 1' 'smart_ex
          printf '%s\n' 'beefy_retention_leaving_titles 0' 'beefy_retention_leaving_updated_timestamp_seconds 1200' > "$T/rl"
          printf '%s\n' 'beefy_transcode_limit_streams{part="hdr"} 2' 'beefy_transcode_limit_run_timestamp_seconds 1300' > "$T/tl"
          printf '%s\n' 'version_bump_result{host="beefy",project="A",kind="tag",name="a",from="1",to="2",age_days="4",result="applied",where=""} 1' 'version_bump_last_run_timestamp_seconds{host="beefy"} 1400' > "$T/vb"
+         printf '%s\n' 'beefy_night_downloads_updated_timestamp_seconds 1600' > "$T/nd"
          printf '%s\n' 'docker_engine_update_result{host="beefy",result="current",from="1",to="1"} 1' 'docker_engine_update_last_run_timestamp_seconds{host="beefy"} 1500' > "$T/eu"
          printf '%s\n' 'beefy_idle_busy{reason="ssh"} 1' > "$T/id"; }
 reject() {  # reject <fixture> <dest> <name> <lines...>
@@ -146,6 +153,7 @@ reject "$T/pb" "$T/pb.prom" "playback: host=fastpi rejected" 'jellyfin_playback_
 reject "$T/mv" "$T/mv.prom" "mover: security family rejected" 'security_rootkit_warnings{host="fastpi",tool="rkhunter"} 0'
 reject "$T/mv" "$T/mv.prom" "mover: TYPE of a foreign family rejected" '# TYPE beefy_backup_snapshots gauge'
 reject "$T/mv" "$T/mv.prom" "mover: host label other than beefy rejected" 'beefy_mover_moved_titles{host="fastpi"} 1'
+reject "$T/nd" "$T/nd.prom" "night downloads: foreign family rejected" 'node_cpu_seconds_total 1'
 reject "$T/hb" "$T/hb.prom" "heartbeat: host=fastpi rejected" 'systemd_job_last_result{host="fastpi",scope="user",unit="a.service"} 0'
 reject "$T/hb" "$T/hb.prom" "heartbeat: series without host rejected" 'systemd_unit_failed{scope="user",unit="a.service"} 1'
 reject "$T/hb" "$T/hb.prom" "heartbeat: foreign family rejected" 'node_cpu_seconds_total{host="beefy"} 1'
