@@ -56,6 +56,7 @@ Closes the gap that `post-update-check.sh` and `smoke-test.sh` only run by hand:
 | Files | `customization_checks.prom`, `port_updater_reattaches.prom`, each with `_status.prom`; a failed collection keeps the old data |
 | Alerts | `grafana/prometheus/rules/customization-checks.yml`: `CustomizationCheckFailing` (two failing runs in a row, up to ~4 h 15 min after the fault), `PortUpdaterReattachLoop` (>= 2 reattaches or >= 4 stack restarts in 6 h), `CustomizationCheckStale` (> 8 h). All warning: Telegram, muted 22:00-07:00 |
 | Sandbox | no `NoNewPrivileges` (checks use `sudo -n`), `ProtectSystem=strict` also holds under sudo |
+| Paused projects | checks in `post-update.d/paused/`, not run |
 | Sleeping hosts | never wakes beefy or tower; checks that depend on them pass with a note (`beefy asleep`, `beefy off at last refresh`, `*-tower` stale subjects) |
 | Side effects | refused or read-only requests only; `wiki`, `notes`, `server-specs` probes overwrite one file in their container's `/tmp` |
 | Install | `sudo install -m 0644 ../systemd/customization-check.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now customization-check.timer` |

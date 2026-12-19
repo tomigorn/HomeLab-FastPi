@@ -116,7 +116,7 @@ if [[ -d $REPO_D && -f $REG ]]; then
   diffs=$(python3 - "$REPO_D" "$REG" <<'PY'
 import pathlib, re, sys
 d, reg = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]).read_text()
-checks = {m for f in d.glob("*.sh") for m in re.findall(r"^\s*check ([a-z0-9][a-z0-9.-]*) ", f.read_text(), re.M)}
+checks = {m for f in [*d.glob("*.sh"), *d.glob("paused/*.sh")] for m in re.findall(r"^\s*check ([a-z0-9][a-z0-9.-]*) ", f.read_text(), re.M)}
 listed, col, width, ragged = set(), None, 0, []
 for n, line in enumerate(reg.splitlines(), 1):
     cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))] if line.startswith("|") else None
@@ -133,9 +133,9 @@ print(" ".join(sorted(f"+{x}" for x in checks - listed) + sorted(f"-{x}" for x i
 PY
 )
   [[ -z $diffs ]] && ok "registry and checks name the same ids" || bad "registry and checks name the same ids" "(+ check without registry row, - row without check, ragged: a row whose cell count differs from the header, e.g. an unescaped |): $diffs"
-  dup=$(grep -hoE '^\s*check [a-z0-9.-]+ ' "$REPO_D"/*.sh | awk '{print $2}' | sort | uniq -d | xargs)
+  dup=$(grep -hoE '^\s*check [a-z0-9.-]+ ' "$REPO_D"/*.sh "$REPO_D"/paused/*.sh | awk '{print $2}' | sort | uniq -d | xargs)
   [[ -z $dup ]] && ok "check ids are unique" || bad "check ids are unique" "$dup"
-  for f in "$REPO_D"/*.sh; do bash -n "$f" || bad "syntax $(basename "$f")"; done
+  for f in "$REPO_D"/*.sh "$REPO_D"/paused/*.sh; do bash -n "$f" || bad "syntax $(basename "$f")"; done
   # auto-update.service runs with NoNewPrivileges: sudo in a check fails and rolls back a good update.
   sudo_auto=$(for p in $(awk '$1 == "auto" || $1 == "edge-auto" {print $2}' "$HERE/../auto-update.conf"); do grep -lw sudo "$REPO_D/$p.sh" 2>/dev/null; done | xargs -r -n1 basename | xargs)
   [[ -z $sudo_auto ]] && ok "checks of auto-applied projects need no sudo" || bad "checks of auto-applied projects need no sudo" "$sudo_auto"

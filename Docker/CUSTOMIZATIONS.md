@@ -9,7 +9,7 @@ Everything changed on a service beyond its stock image: plugins, injected script
 | List projects | `Docker/_global/scripts/post-update-check.sh --list` |
 | Registry vs checks | `Docker/_global/scripts/test_post_update_check.sh` |
 
-- Checks: `Docker/_global/post-update.d/<Project>.sh`, one `check <id> <regex> "<actual>"` per id below, read-only, no secret printed.
+- Checks: `Docker/_global/post-update.d/<Project>.sh`, one `check <id> <regex> "<actual>"` per id below, read-only, no secret printed. Paused projects: `post-update.d/paused/<Project>.sh` (not run by `all`).
 - `update-project.sh` and the nightly auto-update run the project's file after an update and roll back when a check fails ([UPDATE-RUNBOOK](_global/UPDATE-RUNBOOK.md)).
 - After every update, by hand or automatic: run the project's check, fix or roll back before calling it done.
 

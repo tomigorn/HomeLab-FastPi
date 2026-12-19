@@ -398,6 +398,14 @@ def test_every_auto_row_has_a_post_update_check():
     assert not (NO_CHECK_YET - need)
 
 
+def test_paused_projects_have_their_checks_parked():
+    if not (DOCKER / "Traefik").exists():
+        return
+    d = DOCKER / "_global" / "post-update.d"
+    assert not [p for p in PAUSED if (d / f"{p}.sh").exists()], "paused project still checked by post-update-check.sh all"
+    assert not [p for p in PAUSED if not (d / "paused" / f"{p}.sh").exists()], "paused check missing in post-update.d/paused/"
+
+
 def test_seerr_sidecars_auto_update_each_with_its_own_check():
     if not (DOCKER / "Seerr").exists():
         return

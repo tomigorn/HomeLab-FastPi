@@ -37,6 +37,7 @@ Paused 2026-12-18 (owner: the management showcase is done). Security news (this)
 | Timers | `vl-feeder-pass`, `vl-telegram-restore`, `miniflux-feed-sync`, `techstack-resources` disabled |
 | Route | `Traefik/traefik/paused/cve-feeds.yml` (moved out of `dynamic/`) |
 | SSO apps | `cve`, `news` removed (`Authentik/scripts/remove-cve-feeds-sso.py`) |
+| Customization checks | `_global/post-update.d/paused/` (out of `post-update-check.sh all` and the `CustomizationCheckFailing` alert) |
 | Nightly | rows `#paused ` in `_global/auto-update.conf`, `rebuild-local.conf`, `scripts/smoke-test.sh`; `PAUSED` in `scripts/test_auto_update.py` |
 
 Re-enable (fastpi, `~/Projects`):
@@ -44,7 +45,7 @@ Re-enable (fastpi, `~/Projects`):
 2. `cd Docker/Authentik && docker compose exec -T server ak shell < scripts/provision-cve-feeds-sso.py`, then empty `PAUSED` in `Authentik/scripts/dashboard-look.py` and run it (Authentik README)
 3. `docker compose up -d --build` in `Docker/Vulnerability-Lookup` (the image carries the bounded git settings of `entrypoint.sh`, OOM fix 2026-12-18), `docker compose up -d` in `Docker/Miniflux`, `Docker/CVE-Techstack`
 4. `sudo systemctl enable --now vl-feeder-pass.timer vl-telegram-restore.timer miniflux-feed-sync.timer techstack-resources.timer`
-5. `sed -i 's/^#paused //' Docker/_global/auto-update.conf Docker/_global/rebuild-local.conf Docker/_global/scripts/smoke-test.sh`, drop `PAUSED` from the test, then `Docker/_global/scripts/smoke-test.sh` and the 3 post-update checks
+5. `sed -i 's/^#paused //' Docker/_global/auto-update.conf Docker/_global/rebuild-local.conf Docker/_global/scripts/smoke-test.sh`, `git mv Docker/_global/post-update.d/paused/*.sh Docker/_global/post-update.d/`, drop `PAUSED` and its test from `test_auto_update.py`, then `Docker/_global/scripts/smoke-test.sh` and the 3 post-update checks
 6. The first feeder pass catches up on the missed CVE sources (night slots only) and consolidates the clones' packs once (cvelistv5 ~2 min, ~300 MiB RAM); check `journalctl -u vl-feeder-pass -n 30` next morning: no `repack failed`, no `pack-objects died`.
 
 ## Users
