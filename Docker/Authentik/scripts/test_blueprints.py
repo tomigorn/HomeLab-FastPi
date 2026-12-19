@@ -111,9 +111,20 @@ class PasswordPoliciesTest(BlueprintShape, unittest.TestCase):
 
 
 class PromptValidationTest(BlueprintShape, unittest.TestCase):
-    """The expression bodies stay with password-vault-hint.py and unique-email.py: the importer trims the trailing newline, so owning them here would rewrite both policies."""
+    """The file owns both expression policies; the scripts keep the same text (no trailing newline, as the importer stores it) as fallback."""
     FILE, NAME = "30-prompt-validation.yaml", "holy-grail-prompt-validation"
     EP = "authentik_policies_expression.expressionpolicy"
+
+    def test_expression_policies_carry_the_script_text_without_trailing_newline(self):
+        got = {i["name"]: a for m, i, a in entries(blueprint(self.FILE)[1]) if m == self.EP}
+        for script in ("password-vault-hint", "unique-email"):
+            mod = load_script(script)
+            self.assertFalse(mod.EXPRESSION.endswith("\n"), script)
+            self.assertEqual(got[mod.NAME], {"expression": mod.EXPRESSION}, script)
+
+    def test_policies_come_before_the_stage_lists(self):
+        models = [m for m, i, a in entries(blueprint(self.FILE)[1])]
+        self.assertEqual(models, [self.EP] * 2 + ["authentik_stages_prompt.promptstage"] * 5)
 
     def test_every_prompt_stage_list_is_complete(self):
         hint, unique = find(self.EP, "password-check-vault-hint"), find(self.EP, "unique-email")
@@ -126,7 +137,7 @@ class PromptValidationTest(BlueprintShape, unittest.TestCase):
             "default-user-settings": [find(self.EP, "default-user-settings-authorization"), unique],
         }
         self.assertEqual(got, {k: {"validation_policies": v} for k, v in want.items()})
-        self.assertEqual(len(entries(blueprint(self.FILE)[1])), len(want))
+        self.assertEqual(len(got), len(want))
 
     def test_policy_names_match_the_scripts(self):
         self.assertEqual(load_script("password-vault-hint").NAME, "password-check-vault-hint")
