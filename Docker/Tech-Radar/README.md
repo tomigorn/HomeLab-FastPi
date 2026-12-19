@@ -15,7 +15,7 @@ Tech stack showcase at `stack.holy-grail.ch` (Holy Grail login). Static [AOE Tec
 | What | Where |
 |---|---|
 | Route, headers, CSP | `../Traefik/traefik/dynamic/tech-radar.yml` (`script-src 'self'`: the pages have no executable inline script; `style-src` keeps `unsafe-inline` for style attributes) |
-| Login | Authentik app `Tech Stack` (`../Authentik/scripts/provision-admin-sso.py`), groups homelab-admins and homelab-users, Utilities tile (`dashboard-look.py`) |
+| Login | Authentik app `Tech Stack` (`../Authentik/scripts/provision-admin-sso.py`), groups homelab-admins and homelab-users, Utilities tile (`dashboard-look.py`); the canary has no access (owner 2026-12-19): screenshots go straight to the container, `http://172.24.0.10/` |
 | Checks | `../_global/post-update.d/Tech-Radar.sh`, `smoke-test.sh`, Prometheus probes of `stack.holy-grail.ch` |
 
 ## Update
