@@ -4,7 +4,7 @@ HD=${HOME_DDNS:-$(sed -n 's/^HOME_DDNS=//p' "$TR/../DDNS/.env" 2>/dev/null)}; HD
 tcode() { curl -sk -m 10 -o /dev/null -w '%{http_code}' "$@"; }
 if want traefik; then
   check traefik.version-pin '^same traefik:v3\.[0-9]+\.[0-9]+$' "$(pinned_image traefik)"
-  check traefik.local-plugins 'crowdsec-bouncer.*realip' "$(docker logs traefik 2>&1 | grep 'Plugins loaded' | tail -1 | grep -o 'plugins=.*')"
+  check traefik.local-plugins '(crowdsec-bouncer.*realip|realip.*crowdsec-bouncer)' "$(docker logs traefik 2>&1 | grep 'Plugins loaded' | tail -1 | grep -o 'plugins=.*')"
   check traefik.config-reload '^[1-9]' "$(docker exec traefik wget -qO- -T 5 http://127.0.0.1:8080/metrics 2>/dev/null | awk '/^traefik_config_last_reload_success /{print $2}')"
   check traefik.authentik-ip '^10\.24\.15\.3$' "$(docker inspect -f '{{(index .NetworkSettings.Networks "traefik_authentik").IPAddress}}' traefik)"
   check traefik.forward-auth 'sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve traefik.holy-grail.ch:443:192.168.1.2 https://traefik.holy-grail.ch/dashboard/ | cut -c1-60)"
