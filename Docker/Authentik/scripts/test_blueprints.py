@@ -146,6 +146,16 @@ class FlowHardeningTest(BlueprintShape, unittest.TestCase):
         })
 
 
+class LoginOnePageTest(BlueprintShape, unittest.TestCase):
+    FILE, NAME = "60-login-one-page.yaml", "holy-grail-login-one-page"
+
+    def test_identification_stage_shows_the_password_field(self):
+        got = {(m, i["name"]): a for m, i, a in entries(blueprint(self.FILE)[1])}
+        self.assertEqual(got, {("authentik_stages_identification.identificationstage", "default-authentication-identification"):
+                               {"password_stage": find("authentik_stages_password.passwordstage", "default-authentication-password"),
+                                "user_fields": ["email", "username"]}})
+
+
 class PostUpdateCheckTest(unittest.TestCase):
     def test_blueprints_check_counts_the_host_files(self):
         text = (AK.parent / "_global" / "post-update.d" / "Authentik.sh").read_text()
