@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the CrowdSec parsers on sample Traefik lines: signed-in Seerr and Tech Stack traffic is whitelisted, everything else is not. Uses the live crowdsec container, or a throwaway one with the repo's parser (CI).
+# Runs the CrowdSec parsers on sample Traefik lines: signed-in traffic on routers behind Authentik (passed forward auth, or cancelled 499) is whitelisted, everything else is not. Uses the live crowdsec container, or a throwaway one with the repo's parser (CI).
 set -uo pipefail
 fail=0
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -48,16 +48,52 @@ expect counted "tech stack POST to _next" \
   "$ip - - [$ts] \"POST /_next/data/x.json HTTP/1.1\" 404 0 \"-\" \"-\" 10 \"tech-radar@file\" \"-\" 3ms"
 expect counted "_next path on another host" \
   "$ip - - [$ts] \"GET /_next/data/abc/x.json HTTP/1.1\" 404 0 \"-\" \"-\" 11 \"jellyfin@file\" \"-\" 3ms"
-# burst: 120 lines from one IP must (not) reach http-crawl-non_statics
+expect whitelisted "any sso router: passed forward auth (backend set)" \
+  "$ip - - [$ts] \"GET /api/pages/1 HTTP/2.0\" 200 900 \"-\" \"-\" 12 \"wiki@file\" \"http://wiki:3000\" 12ms"
+expect whitelisted "sso router: cancelled by the browser (499, no backend)" \
+  "$ip - - [$ts] \"GET /api/pages/1 HTTP/2.0\" 499 0 \"-\" \"-\" 13 \"wiki@file\" \"-\" 40ms"
+expect counted "sso router: 302 to the sign-in page" \
+  "$ip - - [$ts] \"GET /api/pages/1 HTTP/2.0\" 302 0 \"-\" \"-\" 14 \"wiki@file\" \"-\" 1ms"
+expect counted "sso router: 403 from forward auth" \
+  "$ip - - [$ts] \"GET /api/pages/1 HTTP/2.0\" 403 9 \"-\" \"-\" 15 \"wiki@file\" \"-\" 1ms"
+expect counted "sso router: 404 without backend" \
+  "$ip - - [$ts] \"GET /wp-login.php HTTP/2.0\" 404 9 \"-\" \"-\" 16 \"wiki@file\" \"-\" 1ms"
+expect counted "router without sso: backend set" \
+  "$ip - - [$ts] \"GET /pages/p HTTP/2.0\" 200 9 \"-\" \"-\" 17 \"sso-direct@file\" \"http://authentik:9000\" 1ms"
+expect counted "router without sso: 499" \
+  "$ip - - [$ts] \"GET /pages/p HTTP/2.0\" 499 0 \"-\" \"-\" 18 \"sso-direct@file\" \"-\" 1ms"
+# burst: 150 lines from one IP must (not) reach http-crawl-non_statics; kind signed = alternating 200 with backend and 499 without, sso = 302 without backend, probe = 404 without backend
 burst() {
-  local router=$1 path=$2 f=/tmp/burst-$$.log i
+  local router=$1 path=$2 kind=$3 f=/tmp/burst-$$.log i
   : >"$f"
-  for i in $(seq 120); do echo "2001:db8::336 - - [$ts] \"GET $path$i.json?q=$i HTTP/1.1\" 499 0 \"-\" \"-\" $i \"$router\" \"-\" 3ms" >>"$f"; done
+  for i in $(seq 150); do
+    case $kind in
+      signed) if ((i % 3)); then echo "2001:db8::336 - - [$ts] \"GET $path$i.json?q=$i HTTP/1.1\" 200 31 \"-\" \"-\" $i \"$router\" \"http://backend:80\" 3ms"; else echo "2001:db8::336 - - [$ts] \"GET $path$i.json?q=$i HTTP/1.1\" 499 0 \"-\" \"-\" $i \"$router\" \"-\" 3ms"; fi ;;
+      sso) echo "2001:db8::337 - - [$ts] \"GET $path$i HTTP/2.0\" 302 0 \"-\" \"-\" $i \"$router\" \"-\" 1ms" ;;
+      probe) echo "2001:db8::338 - - [$ts] \"GET $path$i HTTP/2.0\" 404 0 \"-\" \"-\" $i \"$router\" \"-\" 1ms" ;;
+    esac >>"$f"
+  done
   docker cp "$f" "$CS_CONTAINER:$f" >/dev/null && docker exec "$CS_CONTAINER" cscli explain --type traefik --file "$f" 2>&1 | grep -c "Scenarios\|http-crawl-non_statics"
   docker exec "$CS_CONTAINER" rm -f "$f" >/dev/null 2>&1; rm -f "$f"
 }
-n=$(burst tech-radar@file /_next/data/abc/devops/x)
-if [[ $n == 0 ]]; then echo "PASS 120 prefetch lines: no scenario fed"; else echo "FAIL 120 prefetch lines fed the scenario ($n)"; fail=1; fi
-n=$(burst other@file /pages/p)
-if [[ $n != 0 ]]; then echo "PASS 120 page requests elsewhere: still feed the scenario"; else echo "FAIL 120 page requests did not feed the scenario"; fail=1; fi
+n=$(burst tech-radar@file /_next/data/abc/devops/x signed)
+if [[ $n == 0 ]]; then echo "PASS 150 signed-in tech stack lines incl. 499: no scenario fed"; else echo "FAIL 150 signed-in tech stack lines fed the scenario ($n)"; fail=1; fi
+n=$(burst wiki@file /api/pages/ signed)
+if [[ $n == 0 ]]; then echo "PASS 150 signed-in wiki lines incl. 499: no scenario fed"; else echo "FAIL 150 signed-in wiki lines fed the scenario ($n)"; fail=1; fi
+n=$(burst wiki@file /pages/p sso)
+if [[ $n != 0 ]]; then echo "PASS 150 unauthenticated 302s: still feed the crawl scenario"; else echo "FAIL 150 unauthenticated 302s did not feed the scenario"; fail=1; fi
+n=$(burst other@file /pages/p sso)
+if [[ $n != 0 ]]; then echo "PASS 150 page requests elsewhere: still feed the scenario"; else echo "FAIL 150 page requests did not feed the scenario"; fail=1; fi
+n=$(burst wiki@file /probe/ probe)
+if [[ $n != 0 ]]; then echo "PASS 150 unauthenticated 404s: still counted (probing)"; else echo "FAIL 150 unauthenticated 404s not counted"; fail=1; fi
+# the router list in the parser must equal the routers with authentik / authentik-basic in the Traefik dynamic files
+want=$(python3 -I "$HERE/sso_routers.py" "$HERE/../../Traefik/traefik/dynamic" 2>&1)
+have=$(python3 -I - "$HERE/../config/parsers/requests-signed-in.yaml" <<'PY'
+import sys,re
+t=open(sys.argv[1]).read()
+m=re.search(r"router_name in \[([^\]]*)\]",t)
+print(" ".join(sorted(x.strip().strip("'").removesuffix("@file") for x in m.group(1).split(","))))
+PY
+)
+if [[ $want == "$have" ]]; then echo "PASS parser router list matches the Traefik configs"; else echo "FAIL parser router list differs from Traefik: want [$want] have [$have]"; fail=1; fi
 exit $fail
