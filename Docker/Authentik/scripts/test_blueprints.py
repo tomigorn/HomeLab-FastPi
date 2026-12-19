@@ -133,6 +133,19 @@ class PromptValidationTest(BlueprintShape, unittest.TestCase):
         self.assertEqual(load_script("unique-email").NAME, "unique-email")
 
 
+class FlowHardeningTest(BlueprintShape, unittest.TestCase):
+    FILE, NAME = "50-flow-hardening.yaml", "holy-grail-flow-hardening"
+
+    def test_recovery_mfa_and_email_links(self):
+        got = {(m, i["name"]): a for m, i, a in entries(blueprint(self.FILE)[1])}
+        email = "authentik_stages_email.emailstage"
+        self.assertEqual(got, {
+            ("authentik_stages_authenticator_validate.authenticatorvalidatestage", "default-recovery-mfa"): {"not_configured_action": "deny", "device_classes": ["static", "totp", "webauthn"]},
+            (email, "enrollment-email-verify"): {"token_expiry": "minutes=10"},
+            (email, "default-recovery-email"): {"token_expiry": "minutes=10"},
+        })
+
+
 class PostUpdateCheckTest(unittest.TestCase):
     def test_blueprints_check_counts_the_host_files(self):
         text = (AK.parent / "_global" / "post-update.d" / "Authentik.sh").read_text()
