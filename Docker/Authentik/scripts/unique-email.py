@@ -24,8 +24,7 @@ if request.user.is_authenticated:
 if tries > 10 or others.exists():
     ak_message("This email address can't be used. Use a different one, or ask the admin.")
     return False
-return True
-'''
+return True'''
 
 
 def dry_run(env=os.environ):

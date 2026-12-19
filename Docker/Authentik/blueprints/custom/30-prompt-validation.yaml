@@ -1,11 +1,52 @@
 # yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
-# The two expression policies keep their bodies in scripts/password-vault-hint.py and scripts/unique-email.py: the importer trims a trailing newline, so owning them here would rewrite both.
+# The scripts password-vault-hint.py and unique-email.py hold the same policy text as fallback (no trailing newline: the importer trims it).
 version: 1
 metadata:
   name: holy-grail-prompt-validation
   labels:
-    blueprints.goauthentik.io/description: "Holy Grail: every password form checks through password-check-vault-hint (rules + password-manager tip); sign-up and user settings refuse an email another account uses. Full validation_policies per prompt stage (an M2M list is replaced whole). Was the bindings of scripts/password-vault-hint.py + unique-email.py."
+    blueprints.goauthentik.io/description: "Holy Grail: every password form checks through password-check-vault-hint (rules + password-manager tip); sign-up and user settings refuse an email another account uses. Full validation_policies per prompt stage (an M2M list is replaced whole). Was scripts/password-vault-hint.py + unique-email.py."
 entries:
+  - model: authentik_policies_expression.expressionpolicy
+    state: present
+    identifiers:
+      name: password-check-vault-hint
+    attrs:
+      expression: |-
+        from authentik.policies.password.models import PasswordPolicy
+
+        result = PasswordPolicy.objects.get(name="enrollment-password-policy").passes(request)
+        if result.passing:
+            return True
+        for message in result.messages:
+            ak_message(message)
+        ak_message("Tip: use a password manager like KeePassXC or Bitwarden. It creates a long random password and remembers it for you.")
+        return False
+  - model: authentik_policies_expression.expressionpolicy
+    state: present
+    identifiers:
+      name: unique-email
+    attrs:
+      expression: |-
+        from django.core.cache import cache
+
+        from authentik.core.models import User
+
+        email = str((request.context.get("prompt_data") or {}).get("email") or "").strip()
+        if not email:
+            return True
+        if request.user.is_authenticated and email.lower() == (request.user.email or "").lower():
+            return True
+        # At most 10 checks per hour per account (or per client IP during sign-up); after that every address is refused, so guessing reveals nothing.
+        key = f"unique-email:u{request.user.pk}" if request.user.is_authenticated else f"unique-email:ip{ak_client_ip}"
+        cache.add(key, 0, 3600)
+        tries = cache.incr(key)
+        others = User.objects.filter(email__iexact=email)
+        if request.user.is_authenticated:
+            others = others.exclude(pk=request.user.pk)
+        if tries > 10 or others.exists():
+            ak_message("This email address can't be used. Use a different one, or ask the admin.")
+            return False
+        return True
   - model: authentik_stages_prompt.promptstage
     state: present
     identifiers:
