@@ -1,5 +1,6 @@
 """Tests for the customization scripts an Authentik upgrade resets (flow-titles, password-policies, password-vault-hint, unique-email). Run: python3 -m unittest discover -s Docker/Authentik/scripts"""
 import importlib.util
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -78,6 +79,13 @@ class UniqueEmailTest(unittest.TestCase):
         self.assertEqual(ue.expression_plan(None, ue.EXPRESSION), "create")
         self.assertEqual(ue.expression_plan("old", ue.EXPRESSION), "update")
         self.assertEqual(ue.expression_plan(ue.EXPRESSION, ue.EXPRESSION), "ok")
+
+
+class UpgradeScriptTest(unittest.TestCase):
+    def test_node_is_on_path_under_systemd_for_the_vpn_tiles_check(self):
+        env = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/home/pi"}
+        out = subprocess.run(["bash", str(HERE / "upgrade-2026.11.sh"), "--print-path"], capture_output=True, text=True, env=env).stdout
+        self.assertIn("/home/pi/.local/share/fnm/aliases/default/bin", out.split(":"))
 
 
 if __name__ == "__main__":

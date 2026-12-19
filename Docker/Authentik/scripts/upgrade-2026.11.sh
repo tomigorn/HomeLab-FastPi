@@ -16,6 +16,8 @@ Next: tail -f /home/pi/.cache/claude-work/edge-cutover/night-log.md
 EOF
 }
 
+# node (vpn-tiles check) comes from fnm, which a systemd unit's PATH lacks; same PATH as customization-check.service
+export PATH=/home/pi/.local/share/fnm/aliases/default/bin:$PATH
 D=/home/pi/Projects/Docker/Authentik
 G=/home/pi/Projects/Docker/_global/scripts
 LOG=${NIGHT_LOG:-/home/pi/.cache/claude-work/edge-cutover/night-log.md}
@@ -38,6 +40,7 @@ for a in "$@"; do
     --run) MODE=run ;;
     --now) NOW=1 ;;
     -h|--help) usage; exit 0 ;;
+    --print-path) echo "$PATH"; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
 done
