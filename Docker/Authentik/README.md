@@ -218,8 +218,35 @@ Scheduled with `sudo systemd-run --unit=authentik-upgrade-night --on-calendar='2
 
 ## Blueprints
 
-`blueprints/` holds application config as code. They are **not** auto-applied —
-the directory is not mounted into the stack. Apply one by hand:
+### Custom blueprints (`blueprints/custom/`, mounted, since 2026-12-19)
+
+Our customizations an upgrade can reset live as blueprints (spec `docs/specs/authentik-blueprints.md`). Only `blueprints/custom/` is mounted (read-only, server + worker); the worker applies a new or changed file there within seconds, so **an edit there is a live SSO change**.
+
+| File | Owns | Fallback script (retired after one upgrade survived) |
+|---|---|---|
+| `10-flow-titles.yaml` | titles of 3 sign-in flows | `flow-titles.py` |
+| `20-password-policies.yaml` | both password policies: 15+, HIBP, zxcvbn ≥ 2, static rules | `password-policies.py` |
+| `30-prompt-validation.yaml` | full `validation_policies` of 5 prompt stages (vault hint, unique email) | `password-vault-hint.py`, `unique-email.py` (also own the 2 policy bodies: the importer trims a trailing newline) |
+| `50-flow-hardening.yaml` | recovery MFA deny + device classes, email links 10 min | `flow-hardening.py` |
+| `60-login-one-page.yaml` | password field on the identification page | `login-one-page.py` (rollback: remove the file, then `-e LOGIN_ONE_PAGE=rollback`) |
+| `70-session-ttl.yaml` | login stage 1 day / +29 days | `session-ttl.sh` (proxy TTLs stay there) |
+
+```bash
+# fastpi, ~/Projects/Docker/Authentik:
+scripts/blueprints-validate.sh <draft.yaml>   # before a file lands in custom/: validate() in a rolled-back transaction
+scripts/apply-blueprints.sh --dry-run         # validate every custom file, apply nothing
+bash ../_global/scripts/post-update-check.sh Authentik   # authentik.blueprints n/n + the object checks
+```
+
+Why an upgrade resets them: `default/default-brand.yaml` hashes its `!Env` values keyed with the secret key (2026.11); a changed hash re-applies it, and its `metaapplyblueprint` entries re-apply the authentication, password-change and user-settings flows (titles, min 8, stage bindings). Our unchanged files keep their hash and are not re-applied by themselves.
+
+### After every upgrade
+
+A fixed step of every upgrade script, after the new version is up and migrated: `scripts/apply-blueprints.sh` (waits until every enabled stock instance is applied at its file's hash, applies `custom/*.yaml` in name order, checks n/n), then the post-update check and `scripts/canary-verify.sh`. Until a blueprint survived one upgrade, also run its fallback script (`-e DRY_RUN=1` first); then remove the script, its test and its runbook line.
+
+### Other blueprints (unmounted)
+
+The other files in `blueprints/` are **not** auto-applied. Apply one by hand:
 
 ```bash
 docker cp blueprints/<name>.yaml authentik-server:/blueprints/<name>.yaml
@@ -237,7 +264,7 @@ one. Applying is idempotent, so re-running after an edit is safe.
 > *state* survives, because it lives in Postgres; only the source files vanish.
 > After any recreate, re-copy them. They are also absent from `authentik-worker`.
 >
-> Deliberately not bind-mounted: the worker runs `blueprints_discovery` hourly
+> Deliberately not bind-mounted (only `custom/` is): the worker runs `blueprints_discovery` hourly
 > (`19 * * * *`), and `check_blueprint_v1_file()` auto-creates an enabled
 > `BlueprintInstance` for any YAML it finds under `/blueprints`. Mounting the
 > directory would turn these files into continuously-enforced config that silently

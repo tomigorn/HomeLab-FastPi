@@ -1,6 +1,6 @@
 # Authentik: customizations as blueprints
 
-Status: ✅ spec OK 2026-12-18 (all ⭐); build starts after tonight's 2026.11.1 upgrade
+Status: 🔨 steps 1–7 live 2026-12-19 (zero effective change on live, sandbox-proven); open: done-list 7 (verifier), 9 (retire scripts after one upgrade), step 8 (dashboard/brand, last)
 
 ## Goal
 Owner 2026-12-18: "move the customization scripts to blueprints, one at a time, each with validation and the post-update check. That way no update can silently reset our customizations again."
@@ -26,10 +26,10 @@ Files in `Docker/Authentik/blueprints/custom/`, numbered = apply order.
 |---|---|---|---|---|
 | 1 | `flow-titles.py` | `10-flow-titles.yaml` | Flow `default-authentication-flow`, `default-source-authentication` → "Sign in", `default-source-enrollment` → "Pick a username" (`title` only) | reset by 2026.11; cosmetic, lowest risk |
 | 2 | `password-policies.py` | `20-password-policies.yaml` | PasswordPolicy `enrollment-password-policy`, `default-password-change-password-policy`: 15+, HIBP 0, zxcvbn ≥ 2, static rules, error message | reset by 2026.11 (stock min 8); not bound to stages, so low risk |
-| 3 | `password-vault-hint.py` | `30-prompt-validation.yaml` | ExpressionPolicy `password-check-vault-hint`; full `validation_policies` of `stage-default-oobe-password`, `Change your password`, `default-password-change-prompt`, `invitation-enrollment-prompt-credentials-enrollment` (lists taken from the live state after tonight; 2026.11's oobe stage also has `policy-default-oobe-base-url-valid`, kept) | reset by 2026.11; every password form |
-| 4 | `unique-email.py` | same file `30-prompt-validation.yaml` | ExpressionPolicy `unique-email`; `default-user-settings` list = `default-user-settings-authorization` + `unique-email` | reset by 2026.11; shares the enrollment stage list with step 3 (until step 4 the file references `unique-email` with `!Find`, the script still owns its expression) |
+| 3 | `password-vault-hint.py` | `30-prompt-validation.yaml` | full `validation_policies` of `stage-default-oobe-password`, `Change your password`, `default-password-change-prompt`, `invitation-enrollment-prompt-credentials-enrollment` (lists = live state 2026-12-19; the oobe stage on live has only the vault hint, the stock `default-oobe-base-url-valid` was never bound because the OOBE instance is disabled); both policies by `!Find` | reset by 2026.11; every password form |
+| 4 | `unique-email.py` | same file `30-prompt-validation.yaml` | `default-user-settings` list = `default-user-settings-authorization` + `unique-email` | reset by 2026.11; shares the enrollment stage list with step 3 (the scripts keep owning both expression bodies, see Decisions) |
 | 5 | `flow-hardening.py` | `50-flow-hardening.yaml` | AuthenticatorValidateStage `default-recovery-mfa` (deny, static/totp/webauthn); EmailStage `enrollment-email-verify`, `default-recovery-email` token expiry 10 min | not reset so far; recovery path |
-| 6 | `login-one-page.py` | `60-login-one-page.yaml` | IdentificationStage `default-authentication-identification` `password_stage` → `default-authentication-password`; rollback = remove the entry and apply the stock value | every login, so later |
+| 6 | `login-one-page.py` | `60-login-one-page.yaml` | IdentificationStage `default-authentication-identification` `password_stage` → `default-authentication-password` (+ `user_fields` email, username, unchanged stock value the serializer requires); rollback = remove the entry and apply the stock value | every login, so later |
 | 7 | `session-ttl.sh` (login stage part) | `70-session-ttl.yaml` | UserLoginStage `default-authentication-login` session duration + remember-me offset (values from live) | every login; the proxy-provider TTL stays with the provision scripts |
 | 8 | `dashboard-look.py` + brand title/logo/favicon | `80-brand-dashboard.yaml` | default Brand (title, logo, favicon, custom CSS); Application look fields per slug | only if Q1 says so |
 
@@ -50,10 +50,10 @@ Files in `Docker/Authentik/blueprints/custom/`, numbered = apply order.
 - `docker-compose.yaml`: `./blueprints/custom:/blueprints/custom:ro` on server and worker (worker discovers and applies, server for `ak apply_blueprint`). Only `custom/` is mounted. Adding the mount recreates server + worker: owner's yes first.
 - Each file: schema line `# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json`, `metadata.name: holy-grail-<topic>`, description label, `identifiers` by name/slug of the existing object, references with `!Find`, only the customized attrs, no secrets, no `!Env`.
 - **Validation** (`scripts/blueprints-validate.sh <file>`): pipes the file into `ak shell` → importer `validate()` (rolled back, writes nothing), prints valid or the log lines; works on drafts before they land in `custom/`. Runs on every file in the tests and before every edit.
-- **Apply after an upgrade**: `docker compose exec -T server ak apply_blueprint custom/<file>` for each file in name order, after the worker's own discovery finished (stock instances `successful`). Part of the attended upgrade runbook (Q5).
+- **Apply after an upgrade** (`scripts/apply-blueprints.sh [--dry-run]`): waits until every enabled stock instance is applied at its file's hash, then `ak apply_blueprint custom/<file>` for each file in name order, then n/n. A fixed step of every upgrade script (Q5), README "After every upgrade".
 - **Post-update check**: new line `authentik.blueprints`: every `custom/*.yaml` has an enabled instance, status `successful`, `last_applied_hash` = file hash → `n/n`. The existing object lines (`authentik.flow-titles`, `password-min`, `password-vault-hint`, `unique-email`, `flow-hardening`, `login-one-page`, `session-ttl`) stay as the proof of the real state.
 - **Fallback**: the script stays untouched (and in the upgrade runbook) until its blueprint has survived one real upgrade with the check green; then the script, its test and its runbook line are removed, the CUSTOMIZATIONS row's Reapply column points to the blueprint.
-- Sandbox (if Q3 yes): throwaway Postgres + Authentik 2026.11.1 on an `internal` network, no ports, no Traefik, own volume, restored from `backups/authentik-db-2026-12-18-post-2026.11.1-failed.dump` (holds exactly the reset state); removed after the run.
+- Sandbox (Q3): throwaway Postgres + Authentik 2026.11.1 on an `internal` network, no ports, no Traefik; per step (a) the reset-state dump `…-post-2026.11.1-failed.dump`: custom → stock `default/*` → custom, owned fields compared with live; (b) a fresh live dump with worker + server: discovery applies the files, every field compared with live. Uses the live secret key (read-only file mount): with a throwaway key the keyed `!Env` hash of `default-brand.yaml` differs and boot re-applies the stock cascade. Removed after each run.
 
 ## Done-list (per step 1–8, unless noted)
 | # | Item | Verified by |
@@ -82,6 +82,22 @@ If Q3 is no: item 3 is replaced by the dry-run on live plus the next real upgrad
 - Only `blueprints/custom/` is mounted; the README decision against mounting `blueprints/` keeps holding for the other files.
 - One file for all prompt-stage validation lists (M2M lists are replaced whole).
 - The old script stays as fallback until its blueprint survived one upgrade.
+
+- 2026-12-19, build: the expression bodies of `password-check-vault-hint` and `unique-email` stay with their scripts. The importer's serializer trims the trailing newline, so owning them in the blueprint would rewrite both policies (not zero change) and flip-flop with the fallback scripts. Bodies were never reset by an upgrade. Possible later: drop the trailing newline in the scripts, then move the bodies into `30-prompt-validation.yaml`.
+- 2026-12-19, build: cause of the 2026.11 resets found: `default-brand.yaml` hashes its `!Env` values keyed with the secret key (new in 2026.11), so its hash changed, it was re-applied, and its `metaapplyblueprint` entries re-applied the authentication, password-change and user-settings flows. Same cascade after any secret key or `AUTHENTIK_DEFAULT_BRAND_ENABLED` change.
+- 2026-12-19, build: the mount recreate of server + worker re-applied nothing (all 30 enabled instance hashes matched); forward auth down ~30 s.
+
+## Build log 2026-12-19
+| Step | Sandbox (reset DB: custom → stock → custom; live copy) | Live (apply, state diff, checks) |
+|---|---|---|
+| mount | worker sees the dir, write refused | recreate once, state SAME, post-update 46/46, canary OK |
+| 1 flow titles | SAME / SAME | applied ~5 s, SAME, 47/47, canary OK |
+| 2 password policies | SAME / SAME | SAME, 47/47, canary OK |
+| 3+4 prompt validation | 1st try: expressions differ (newline) → stage lists only; SAME / SAME | SAME, 47/47, canary + wrong password OK |
+| 5 flow hardening | SAME / SAME | SAME, 47/47, canary OK |
+| 6 login one page | 1st validate: `user_fields` required → added; SAME / SAME | SAME, 47/47, canary + wrong password OK |
+| 7 session TTL | SAME / SAME | SAME, 47/47, canary OK |
+| apply-blueprints.sh | — | dry run 6 valid; apply 6, SAME, 6/6 |
 
 ## Open questions
 - none: all answered 2026-12-18 (see Decisions)
