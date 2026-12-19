@@ -119,9 +119,9 @@ Change the worker count (restarts the SSO: owner's yes first):
 3. Verify: `docker inspect authentik-server --format '{{.HostConfig.Memory}}'`, `bash scripts/canary-verify.sh`, `docker logs traefik --since 5m`.
 4. Watch the row "Authentik workers" in Grafana `fastpi-resources` for a week.
 
-## Upgrade to 2026.11 (tried 2026-12-18 and 2026-12-19, both rolled back; third try waits for the owner's OK)
+## Upgrade to 2026.11 (live since 2026-12-19 03:38; two earlier tries rolled back)
 
-Live is 2026.8.7; `.env.example` already names 2026.11.1. No 2026.10 exists, so 2026.8 → 2026.11 is the sequential path ([release notes](https://docs.goauthentik.io/releases/2026.11/)).
+Live is 2026.11.1 (third try 2026-12-19 03:31, owner's OK: migrations `applied`, the 4 customization scripts restored the 3 resets, post-update 46/46, canary login + MFA, owner accounts kept password + TOTP). No 2026.10 exists, so 2026.8 → 2026.11 is the sequential path ([release notes](https://docs.goauthentik.io/releases/2026.11/)).
 
 | Topic | State |
 |---|---|
