@@ -31,6 +31,28 @@ class Rows(unittest.TestCase):
         self.assertEqual(rows["crashed"]["running"], 0)
         self.assertEqual(rows["traefik"]["running"], 1)
 
+    def test_running_but_flagged_unless_stopped_is_restart_blocked(self):
+        # a reload signal sent with docker kill sets HasBeenManuallyStopped on a running container; dockerd then skips it at boot
+        rows = {r["name"]: r for r in ex.rows([
+            c("crowdsec", cid="f1"), c("traefik"), c("cloudflared", policy="always", cid="f2"),
+            c("parked", status="exited", cid="f3"), c("job", policy="no", cid="f4")], manually_stopped={"f1", "f2", "f3", "f4"})}
+        self.assertEqual({n: r["blocked"] for n, r in rows.items()},
+                         {"crowdsec": 1, "traefik": 0, "cloudflared": None, "parked": None, "job": None})
+        self.assertEqual((rows["crowdsec"]["expected"], rows["parked"]["expected"]), (1, 0))
+
+    def test_flag_is_read_for_running_and_stopped_containers(self):
+        import tempfile, json
+        root = tempfile.mkdtemp()
+        for cid, flag in (("run1", True), ("run2", False), ("off1", True)):
+            os.makedirs(os.path.join(root, "containers", cid))
+            json.dump({"HasBeenManuallyStopped": flag}, open(os.path.join(root, "containers", cid, "config.v2.json"), "w"))
+        old, ex.DOCKER_ROOT = ex.DOCKER_ROOT, root
+        try:
+            got = ex.manually_stopped([c("a", cid="run1"), c("b", cid="run2"), c("d", status="exited", cid="off1"), c("e", cid="gone")])
+        finally:
+            ex.DOCKER_ROOT = old
+        self.assertEqual(got, {"run1", "off1"})
+
     def test_compose_run_one_offs_are_left_out(self):
         run = c("clamav-hostscan-run-1a2b3c", health="unhealthy", restarts=5, project="clamav")
         run["Config"]["Labels"]["com.docker.compose.oneoff"] = "True"
@@ -98,6 +120,8 @@ class Render(unittest.TestCase):
         self.assertNotIn('container_unhealthy{name="vault"', out)
         self.assertIn('container_started_timestamp_seconds{name="traefik",project="infra__traefik"} 1792461600', out)
         self.assertIn("host_last_boot_unclean 1", out)
+        self.assertIn('container_restart_blocked{name="traefik",project="infra__traefik"} 0', out)
+        self.assertNotIn('container_restart_blocked{name="vault"', out)
         self.assertEqual(out.count("# TYPE container_running gauge"), 1)
 
 

@@ -18,6 +18,19 @@ groups:
             Why: docker ps -a --filter name=^{{ $labels.name }}$; docker logs --tail 50 {{ $labels.name }}; journalctl -u docker -b | grep 'failed to start container'.
             Start: cd to its project ({{ $labels.project }}) and docker compose up -d.
 
+      # 2026-12-17: crowdsec, prometheus and both blackbox exporters stayed down after a reboot; a HUP reload sent with `docker kill` had flagged them.
+      - alert: ContainerRestartBlocked
+        expr: container_restart_blocked == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "fastpi: container {{ $labels.name }} will not start after a reboot"
+          description: >-
+            Docker flagged it as stopped by hand (a docker kill -s reload) although it runs; with restart unless-stopped dockerd skips it at boot.
+            Clear: docker restart {{ $labels.name }} (edge services: owner yes first).
+            Reload signals: docker exec {{ $labels.name }} kill -HUP 1.
+
       # The rate, not the lifetime RestartCount: that one keeps every restart of an outage (cloudflared r53) long after the container is fine again.
       - alert: ContainerCrashLooping
         expr: increase(container_restart_count[15m]) >= 3

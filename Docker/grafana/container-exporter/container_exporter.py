@@ -9,6 +9,8 @@ alert rule reads, so this writes what the rules need (grafana/prometheus/rules/c
   * container_expected_running: 1 when Docker itself would keep the container running
     (restart policy always / unless-stopped and not stopped by hand: Docker's own
     HasBeenManuallyStopped flag), so `docker compose stop` never alerts
+  * container_restart_blocked: 1 when a running unless-stopped container carries that flag
+    (`docker kill -s <SIG>` sets it): dockerd will not start it at the next boot
   * container_running, container_unhealthy, container_restart_count, container_started_timestamp_seconds
   * container_memory_swap_bytes, container_memory_peak_bytes, container_memory_major_faults_total (cgroup v2 memory.swap.current / memory.peak / memory.stat pgmajfault):
     Telegraf's docker input has neither (the Docker stats API reports no swap on cgroup v2)
@@ -85,11 +87,14 @@ def rows(containers: list[dict], manually_stopped: set[str], mem=lambda cid: dic
         st = c.get("State") or {}
         health = (st.get("Health") or {}).get("Status")
         policy = ((c.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name") or "no"
+        running = st.get("Status") == "running"
+        flagged = c["Id"] in manually_stopped
         out.append({
             "name": c["Name"].lstrip("/"),
             "project": ((c.get("Config") or {}).get("Labels") or {}).get("com.docker.compose.project", ""),
-            "expected": int(policy in EXPECTED_POLICIES and c["Id"] not in manually_stopped),
-            "running": int(st.get("Status") == "running"),
+            "expected": int(policy in EXPECTED_POLICIES and (running or not flagged)),
+            "running": int(running),
+            "blocked": int(flagged) if running and policy == "unless-stopped" else None,
             "unhealthy": None if health is None or st.get("Status") != "running" else int(health == "unhealthy"),
             "restarts": int(c.get("RestartCount") or 0),
             "started": parse_ts(st.get("StartedAt")),
@@ -115,6 +120,7 @@ def render(rs: list[dict], unclean: int | None) -> str:
 
     metric("container_expected_running", "1 if Docker would keep this container running (restart policy always/unless-stopped, not stopped by hand).", "expected")
     metric("container_running", "1 if the container is running.", "running")
+    metric("container_restart_blocked", "1 if the running unless-stopped container carries Docker's manual-stop flag (docker kill -s): not started at the next boot.", "blocked")
     metric("container_unhealthy", "1 if the container healthcheck reports unhealthy (only containers with a healthcheck).", "unhealthy")
     metric("container_restart_count", "Restarts by the restart policy since the container was created.", "restarts")
     metric("container_started_timestamp_seconds", "Last start of the container.", "started")
@@ -211,8 +217,6 @@ def send_telegram(text: str) -> None:
 def manually_stopped(containers: list[dict]) -> set[str]:
     out = set()
     for c in containers:
-        if (c.get("State") or {}).get("Status") == "running":
-            continue
         try:
             with open(os.path.join(DOCKER_ROOT, "containers", c["Id"], "config.v2.json")) as f:
                 if json.load(f).get("HasBeenManuallyStopped"):

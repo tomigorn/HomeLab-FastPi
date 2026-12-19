@@ -27,6 +27,7 @@ Provisioned from `provisioning/dashboards/*.json` into folder `Homelab`; edits t
 | Alert | Fires when | Severity |
 |---|---|---|
 | `ContainerDown` | restart policy always/unless-stopped, not stopped by hand, not running for 5 min | warning |
+| `ContainerRestartBlocked` | running `unless-stopped` container carries Docker's manual-stop flag for 15 min (set by `docker kill -s <SIG>`; dockerd skips it at the next boot); clear with `docker restart <c>` | warning |
 | `ContainerCrashLooping` | 3+ restarts in 15 min | warning |
 | `ContainerUnhealthy` | healthcheck unhealthy for 10 min | warning |
 | `ContainerExporterStale` | no export for 10 min | info |

@@ -92,3 +92,22 @@ tests:
             exp_annotations:
               summary: "fastpi: container state not exported for 10+ min"
               description: "ContainerDown and ContainerCrashLooping are blind. Check: systemctl status container-exporter.timer container-exporter.service."
+
+  - name: a running container that will not start at the next boot
+    interval: 1m
+    input_series:
+      - series: 'container_restart_blocked{name="crowdsec",project="crowdsec"}'
+        values: '0 0 1x20'
+      - series: 'container_restart_blocked{name="traefik",project="traefik"}'
+        values: '0x22'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ContainerRestartBlocked
+        exp_alerts: []
+      - eval_time: 18m
+        alertname: ContainerRestartBlocked
+        exp_alerts:
+          - exp_labels: {severity: warning, name: crowdsec, project: crowdsec}
+            exp_annotations:
+              summary: "fastpi: container crowdsec will not start after a reboot"
+              description: "Docker flagged it as stopped by hand (a docker kill -s reload) although it runs; with restart unless-stopped dockerd skips it at boot. Clear: docker restart crowdsec (edge services: owner yes first). Reload signals: docker exec crowdsec kill -HUP 1."
