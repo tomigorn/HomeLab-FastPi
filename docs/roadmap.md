@@ -18,7 +18,6 @@
 | fastpi: automatic reboot only when required, Sun 04:30, boot check with Telegram summary ([spec](specs/fastpi-auto-reboot.md)) | ⚠️ 2026-12-19 bug: containers HUP-reloaded via `docker kill -s HUP` are flagged "manually stopped" and do not come back after a reboot, no alert; now.md header falsely reads as "batch running" (item 13); 🔨 fix 2 live 2026-12-19 (reload rule, `ContainerRestartBlocked`, boot-time container restore, now.md check; verifier pass); next: item 7 at the next real reboot (boot-check Telegram, no container missing) |
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
-| Tech Stack: logo broken on entry pages (relative `logo.svg` in the radar template, since the start) | 📋 |
 | Authentik: customizations as blueprints, one at a time, re-applied and checked after every upgrade ([spec](specs/authentik-blueprints.md)) | 🔨 steps 1–7 live 2026-12-19 (6 files, `apply-blueprints.sh`, check `authentik.blueprints`); next: retire each script after one survived upgrade, then step 8 dashboard/brand (last) |
 
 ## Open questions
@@ -42,6 +41,7 @@
 - ✋ Optional: drop the now unused allow entry `Bash(python3 /home/pi/reports/_web/mkreport.py *)` from `~/Projects/.claude/settings.json` (permissions are your call).
 
 ## Done
+- ✅ Tech Stack: logo on entry pages, Caddy rewrites `/<any>/logo.svg` to the root, check `radar.item-logo` (2026-12-17, 50e9151b)
 - ✅ Notes: features from all repo roadmaps in "Recently changed", broad tags on every page, 2026-12-18 ([spec](specs/archive/notes-recent-features-tags.md))
 - ✅ MAM down alert: Telegram once when Prowlarr's MyAnonamouse indexer is down more than 6 h, note when back (2026-12-17, [spec](specs/archive/mam-down-alert.md))
 - ✅ Due dates page: one private file (`/var/lib/due-dates`) for all due dates + MAM points, page at due-dates.holy-grail.ch, the whole chain in Rust, MAM-Points merged in (2026-12-10, [spec](specs/archive/due-dates-page.md))
