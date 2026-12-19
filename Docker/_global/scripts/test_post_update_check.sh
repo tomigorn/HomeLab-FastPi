@@ -206,5 +206,28 @@ export FAKE_RUN=traefik:v3.8.0
 export FAKE_RUN=traefik:latest FAKE_WANT=traefik:latest
 [[ $(pin Traefik traefik.version-pin) == *FAIL* ]] && ok "pin: unpinned tag fails" || bad "pin: unpinned tag fails" "$(pin Traefik traefik.version-pin)"
 
+# The collector (customization-check.service) runs as a system service: no user bus env, home read-only.
+mkdir -p "$T/fake3" "$T/home/.config/systemd/user"
+printf '#!/bin/sh\n[ -n "$XDG_RUNTIME_DIR" ] || { echo "no user bus" >&2; exit 1; }\necho enabled\n' > "$T/fake3/systemctl"
+chmod +x "$T/fake3/systemctl"
+cp "$HERE/../../Tower-Waker/scripts/tower-maintenance."{service,timer} "$T/home/.config/systemd/user/"
+tw=$(env -u XDG_RUNTIME_DIR HOME="$T/home" PATH="$T/fake3:$T/fake:$PATH" POST_UPDATE_DIR="$HERE/../post-update.d" "$S" Tower-Waker </dev/null 2>&1 | grep -E "^  (PASS|FAIL) tower-waker.maintenance ")
+[[ $tw == *PASS* ]] && ok "tower-waker.maintenance: passes without XDG_RUNTIME_DIR (collector service)" || bad "tower-waker.maintenance: passes without XDG_RUNTIME_DIR (collector service)" "$tw"
+
+if [[ -r /home/pi/Projects/Docker/Traefik/traefik/secrets/crowdsec_lapi_key ]]; then
+  mkdir -p "$T/fake4"
+  cat > "$T/fake4/docker" <<'EOF4'
+#!/bin/bash
+[[ $1 == exec ]] && exit 0
+for a; do [[ $a == -v ]] && { printf 999; exit 0; }; done
+grep -q '^X-Crowdsec-Appsec-Api-Key: .' || { printf 401; exit 0; }
+[[ $* == *"Uri: /.env"* ]] && printf 403 || printf 200
+EOF4
+  printf '#!/bin/sh\necho "mktemp: Read-only file system" >&2\nexit 1\n' > "$T/fake4/mktemp"
+  chmod +x "$T/fake4/"*
+  as=$(PATH="$T/fake4:$PATH" bash "$HERE/../../CrowdSec/tests/test_appsec.sh" </dev/null 2>&1 | tail -1)
+  [[ $as == "0 failed" ]] && ok "test_appsec.sh: key header via stdin, no temp file (read-only home)" || bad "test_appsec.sh: key header via stdin, no temp file (read-only home)" "$as"
+fi
+
 echo "$PASS passed, $FAIL failed"
 [[ $FAIL == 0 ]]
