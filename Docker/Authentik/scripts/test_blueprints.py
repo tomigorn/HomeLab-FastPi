@@ -174,6 +174,63 @@ class PostUpdateCheckTest(unittest.TestCase):
         self.assertIn('check authentik.blueprints "^$_bpn/$_bpn$" "$(akv blueprints)"', text)
 
 
+FAKE_DOCKER = """#!/bin/bash
+# fake docker: logs apply calls, answers the ak shell probes from env
+if [[ $1 == exec ]]; then
+  body=$(cat)
+  if grep -q SETTLE_PROBE <<<"$body"; then echo "${FAKE_SETTLE:-@settled}"; else echo "@ok 6/6 "; fi
+  exit 0
+fi
+if [[ $1 == compose ]]; then
+  echo "${@: -2}" >> "$FAKE_LOG"
+  [[ -n ${FAKE_FAIL:-} && ${@: -1} == custom/$FAKE_FAIL ]] && exit 1
+  exit 0
+fi
+exit 3
+"""
+
+
+class ApplyBlueprintsTest(unittest.TestCase):
+    """scripts/apply-blueprints.sh, the fixed step after every upgrade (spec Q5)."""
+
+    def run_apply(self, *args, **env):
+        with tempfile.TemporaryDirectory() as d:
+            fake = Path(d) / "docker"
+            fake.write_text(FAKE_DOCKER)
+            fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+            log = Path(d) / "log"
+            log.touch()
+            e = dict(os.environ, PATH=f"{d}:{os.environ['PATH']}", FAKE_LOG=str(log), SETTLE_TRIES="2", SETTLE_SLEEP="0", **env)
+            r = subprocess.run(["bash", str(HERE / "apply-blueprints.sh"), *args], capture_output=True, text=True, env=e, timeout=60)
+            return r, log.read_text().split("\n")[:-1]
+
+    def files(self):
+        return [f"custom/{p.name}" for p in sorted(CUSTOM.glob("*.yaml"))]
+
+    def test_applies_every_custom_file_in_name_order_after_discovery_settled(self):
+        r, calls = self.run_apply()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(calls, [f"apply_blueprint {f}" for f in self.files()])
+        self.assertIn("@ok 6/6", r.stdout)
+
+    def test_dry_run_passes_dry_run(self):
+        r, calls = self.run_apply("--dry-run")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(calls, [f"--dry-run {f}" for f in self.files()])
+
+    def test_stops_at_the_first_failing_file(self):
+        second = self.files()[1].split("/")[1]
+        r, calls = self.run_apply(FAKE_FAIL=second)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(calls, [f"apply_blueprint {f}" for f in self.files()[:2]])
+        self.assertIn(f"FAIL custom/{second}", r.stdout)
+
+    def test_nothing_applied_while_discovery_is_still_running(self):
+        r, calls = self.run_apply(FAKE_SETTLE="@pending 2 default/flow-password-change.yaml")
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(calls, [])
+
+
 def live():
     return subprocess.run(["docker", "exec", "authentik-server", "true"], capture_output=True).returncode == 0
 

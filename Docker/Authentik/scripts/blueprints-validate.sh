@@ -5,7 +5,8 @@
 set -uo pipefail
 container=authentik-server
 [[ ${1:-} == --container ]] && { container=$2; shift 2; }
-[[ $# -gt 0 && ${1:-} != -h && ${1:-} != --help ]] || { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[[ ${1:-} == -h || ${1:-} == --help ]] && { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+[[ $# -gt 0 ]] || { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 rc=0
 for f in "$@"; do
   [[ -r $f ]] || { echo "invalid $f: not readable"; rc=1; continue; }
@@ -31,4 +32,5 @@ PY
   if [[ $result == valid ]]; then echo "valid $f"
   else echo "invalid $f"; grep '^log ' <<<"$out" | sed 's/^log /  /'; [[ -n $out ]] || echo "  no answer from $container"; rc=1; fi
 done
+[[ $rc == 0 ]] && echo "next: copy the file into blueprints/custom (the worker applies it within seconds), then scripts/apply-blueprints.sh --dry-run" || echo "next: fix the file, run this again; nothing was written"
 exit $rc
