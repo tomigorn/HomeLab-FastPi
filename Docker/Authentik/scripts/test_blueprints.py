@@ -156,6 +156,17 @@ class LoginOnePageTest(BlueprintShape, unittest.TestCase):
                                 "user_fields": ["email", "username"]}})
 
 
+class SessionTtlTest(BlueprintShape, unittest.TestCase):
+    FILE, NAME = "70-session-ttl.yaml", "holy-grail-session-ttl"
+
+    def test_login_stage_lifetime_is_the_one_session_ttl_sh_applies(self):
+        text = (HERE / "session-ttl.sh").read_text()
+        self.assertIn('s.session_duration = "days=1"', text)
+        self.assertIn('s.remember_me_offset = "days=29"', text)
+        got = {(m, i["name"]): a for m, i, a in entries(blueprint(self.FILE)[1])}
+        self.assertEqual(got, {("authentik_stages_user_login.userloginstage", "default-authentication-login"): {"session_duration": "days=1", "remember_me_offset": "days=29"}})
+
+
 class PostUpdateCheckTest(unittest.TestCase):
     def test_blueprints_check_counts_the_host_files(self):
         text = (AK.parent / "_global" / "post-update.d" / "Authentik.sh").read_text()
