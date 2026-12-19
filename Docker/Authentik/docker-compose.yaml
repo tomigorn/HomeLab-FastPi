@@ -88,6 +88,8 @@ services:
       # and a symlink is resolved in the CONTAINER's namespace - so the target path
       # has to be valid both outside and inside, or it dangles in one of them.
       - /home/pi/Projects/HolyGrail-Branding/icons:/home/pi/Projects/HolyGrail-Branding/icons:ro
+      # Our customizations as blueprints (README "Blueprints"); the server only for ak apply_blueprint.
+      - ./blueprints/custom:/blueprints/custom:ro
     depends_on:
       postgresql:
         condition: service_healthy
@@ -149,6 +151,8 @@ services:
       # and a symlink is resolved in the CONTAINER's namespace - so the target path
       # has to be valid both outside and inside, or it dangles in one of them.
       - /home/pi/Projects/HolyGrail-Branding/icons:/home/pi/Projects/HolyGrail-Branding/icons:ro
+      # Our customizations as blueprints: the worker discovers, applies and watches them (README "Blueprints").
+      - ./blueprints/custom:/blueprints/custom:ro
     depends_on:
       postgresql:
         condition: service_healthy
