@@ -316,16 +316,16 @@ docker exec crowdsec cscli allowlists add home <new-ip> -d "home WAN IP"
 The smoke test check "crowdsec home IP allowlisted" fails when the current home IP
 (home DDNS name, `DDNS/.env` `HOME_DDNS`) is no longer the allowlisted one.
 
-## Signed-in Seerr and Tech Stack users are never counted (2026-10-31, Tech Stack 2026-11-30)
+## Signed-in users are never counted (2026-10-31, all SSO routers 2026-12-19)
 
 Seerr's Requests page fires one API call per request card (~40 at once), which trips `crowdsecurity/http-crawl-non_statics` (40 distinct paths); download-now's 403 on titles the user has not requested ("no button", by design) then adds `http-probing`. On 2026-10-31 that banned a friend's two IPs for 4 h and locked him out of every holy-grail site, SSO included.
 
 | | |
 |---|---|
 | Rule | `config/parsers/requests-signed-in.yaml` (`local/requests-signed-in`, s02-enrich whitelist) |
-| Whitelisted | router `requests@file` or `tech-radar@file` **and** a backend URL in the log line, i.e. Authentik let it through |
+| Whitelisted (2026-12-19, owner OK) | every router behind `authentik@file` / `authentik-basic@file` (43, list in the parser) **and** (a backend URL in the log line, i.e. Authentik let it through, **or** status 499). The access log has no auth marker: a forward-auth refusal is answered by the middleware (backend `-`), so a backend means signed in; a 499 without backend is a browser hang-up that may predate the auth answer, so it counts as signed in (a hang-up feeds nothing). Unauthenticated 302/401/403/404, routers without SSO and every other scenario are unchanged. New SSO router: add it to the parser list (`tests/sso_routers.py` prints it; the test fails on drift) |
 | Tech Stack (2026-11-30) | opening `stack.holy-grail.ch` once fires ~76 Next.js prefetches (`/_next/data/…json`, one per card) in 2 s, over the scenario's 40 distinct paths: banned the owner's IP for 4 h, every site incl. SSO looked down. Live change: file rewritten in place (bind mount keeps the inode), SIGHUP reload |
 | Tech Stack prefetch, cancelled (2026-12-18) | the browser cancels many prefetches (499, no backend URL), so the rule above missed them: alert 9287 banned the owner's IP for 4 h. Second parser `config/parsers/tech-radar-prefetch.yaml` (`local/tech-radar-prefetch`): router `tech-radar@file` (= Host `stack.holy-grail.ch`, the log line has no host) **and** GET **and** path `^/_next/(data|static)/`, whatever the status. Owner OK 2026-12-18. Live: file copied into the `crowdsec_config` volume + SIGHUP (a new bind mount needs a recreate, which is next time) |
 | Still counted | everything a middleware answers on that router, outside `/_next/data|static` (302 to login, bouncer 403, wake-gate 503), all other routers |
-| Test | `tests/test_requests_whitelist.sh` (runs `cscli explain` on the live engine, 13 checks incl. 120-line bursts) |
+| Test | `tests/test_requests_whitelist.sh` (runs `cscli explain` on the live engine, 24 checks incl. 150-line bursts: signed-in incl. 499 no crawl, unauthenticated 302s and 404s still counted, parser list = Traefik routers) |
 | Unban someone | `docker exec crowdsec cscli decisions delete --ip <ip>` (exact IP) |
