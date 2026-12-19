@@ -41,7 +41,7 @@ Not covered: fastpi off or offline. That needs an external dead-man's switch; `A
 sudo cp container-exporter/systemd/container-exporter.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now container-exporter.timer
 python3 container-exporter/test_container_exporter.py
 docker run --rm --network none --entrypoint sh -v "$PWD/prometheus":/w:ro -w /w/tests prom/prometheus:v3.16.0 -c 'promtool test rules *.yml'   # glob expands inside the container
-docker kill -s HUP prometheus   # reload rules
+docker exec prometheus kill -HUP 1   # reload rules
 ```
 
 ## Job heartbeat (no job fails silently)
@@ -334,7 +334,7 @@ sudo systemctl start library-exporter.service && cat /var/lib/node-exporter/text
 
 ## Alert routing
 
-`alertmanager/alertmanager.yml` (gitignored; template `alertmanager.yml.example`, same structure). Telegram layout: `alertmanager/templates/telegram.tmpl` (directory mount, edits live after an `amtool`-checked reload). Edit the live file in place (same inode; `sed -i` makes a new one the container does not see: then `docker compose up -d --force-recreate --no-deps alertmanager`), then `docker exec alertmanager amtool check-config /etc/alertmanager/alertmanager.yml && docker kill -s HUP alertmanager`.
+`alertmanager/alertmanager.yml` (gitignored; template `alertmanager.yml.example`, same structure). Telegram layout: `alertmanager/templates/telegram.tmpl` (directory mount, edits live after an `amtool`-checked reload). Edit the live file in place (same inode; `sed -i` makes a new one the container does not see: then `docker compose up -d --force-recreate --no-deps alertmanager`), then `docker exec alertmanager amtool check-config /etc/alertmanager/alertmanager.yml && docker exec alertmanager kill -HUP 1`.
 
 | Alerts | Channel | When |
 |---|---|---|

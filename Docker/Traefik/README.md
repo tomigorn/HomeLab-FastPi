@@ -234,7 +234,7 @@ Throwaway containers on their own network (no host ports, removed afterwards): t
 
 ## Access log rotation
 
-`logrotate/traefik` rotates `traefik/logs/access.log` (daily or at 100 MB, 7 kept since 2026-12-16, compressed with `delaycompress` so CrowdSec can finish the old file). `postrotate` sends `USR1` to Traefik, which reopens and recreates the file (no restart); CrowdSec's file tail follows the new file.
+`logrotate/traefik` rotates `traefik/logs/access.log` (daily or at 100 MB, 7 kept since 2026-12-16, compressed with `delaycompress` so CrowdSec can finish the old file). `postrotate` sends `USR1` to Traefik (`docker exec traefik kill -USR1 1`; `docker kill -s` would flag it as manually stopped, so it would not start at boot), which reopens and recreates the file (no restart); CrowdSec's file tail follows the new file.
 
 | Task | Command |
 |---|---|

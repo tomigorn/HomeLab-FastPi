@@ -10,6 +10,6 @@
     nocreate
     su root root
     postrotate
-        /usr/bin/docker kill --signal=USR1 traefik >/dev/null 2>&1 || true
+        /usr/bin/docker exec traefik kill -USR1 1 >/dev/null 2>&1 || true
     endscript
 }

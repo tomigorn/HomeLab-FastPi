@@ -181,7 +181,7 @@ TO=$FROM
 if [[ $BEFORE != "$AFTER" ]]; then
   log "hub content changed:"; diff <(echo "$BEFORE") <(echo "$AFTER") | grep '^>' | cut -c1-120 | head -20
   START=$(date +%s)
-  docker kill -s HUP crowdsec >/dev/null    # CrowdSec reloads parsers/scenarios on SIGHUP
+  docker exec crowdsec kill -HUP 1 >/dev/null    # CrowdSec reloads parsers/scenarios on SIGHUP
   sleep 10
   if verify "$START"; then date +%s > "$STATE/last_change"; RESULT=hub_updated; finish 0; fi
   # A reload that broke something: a full restart re-reads everything cleanly.
