@@ -144,25 +144,23 @@ start; if a new upstream version moves them, `docker logs languagetool` shows
 
 Buckets are 0.1, 0.3, 1.2, 5 s, so a quantile is interpolated within its bucket.
 
-### Pipeline pool debug log
+### Pipeline pool sizing (debug log 2026-12-18 to 12-19, switched off)
 
-**Debug log on since 2026-12-08 (restarted: the first file went with the recreate on 2026-12-04, after which a `--` inside an XML comment made logback reject the file), read and switch off by 2026-12-15** (Due-Dates reminder `languagetool-pool-log`). Purpose: size `maxPipelinePoolSize` from real hits, misses and rebuilds.
+`maxPipelinePoolSize` stays **5**. The debug log ran from 2026-12-08; the recreate on 2026-12-18 dropped the first 10 days, so the result rests on the last 18 h (2,521 checks).
 
 | What | Value |
 |---|---|
-| Logger | `org.languagetool.server.PipelinePool` at DEBUG (`Raspi/config/logback.xml`, appender `POOL`) |
-| File | `/tmp/pool-debug.log` in the container (container disk, not RAM), rolled to `pool-debug.1-5.log`: at most 6 x 10 MB disk space, ~400 bytes a line, 2 lines per check (~6 MB a day) |
-| Hit | `Fetching pipeline took 0-5ms` |
-| Miss / rebuild | `Fetching pipeline took` seconds (2-11 s seen), `pool has N active, M idle`; INFO `Pipeline pool capacity reached` |
-| Pool key | `lang`, `query`, `user` in each line: a different value is a separate pipeline |
-| RAM | logging adds none measurable (anon heap, not the log); RAM 911 MiB before (15 h uptime), ~1.3 GiB right after a restart while all 5 pipelines warm up, same as before |
+| Hits (fetch 0-5 ms) | 2,483 (98.5 %) |
+| Misses (fetch >= 1 s) | 3: the first check per language after the recreate (en-US 3.6 s, en-GB 2.3 s, de-CH 1.9 s) |
+| Pool keys | 6 (language + level + disabled rules); 5 in regular use, 1 used once |
+| Pool fill | peak 2 active + 3 idle = 5 of 5; "capacity reached" 0 times |
+| `textSessionId` | 13 sessions, no extra pipeline per session (no miss after a new session) |
+
+Re-measure: add the `POOL` appender and the `org.languagetool.server.PipelinePool` DEBUG logger to `Raspi/config/logback.xml` again (git history, commit dropping it), recreate, count misses per language:
 
 ```bash
-# fastpi, ~/Projects/Docker/LanguageTool: misses (fetch >= 1 s) per language
 docker exec languagetool sh -c 'cat /tmp/pool-debug.*log /tmp/pool-debug.log 2>/dev/null' | grep -E 'took [0-9]{4,}ms' | grep -o 'lang=[^,]*' | sort | uniq -c
 ```
-
-The file survives a `restart`, not a recreate (`up -d`). Switch off: delete the `POOL` appender and the `PipelinePool` logger from `logback.xml`, drop `lt.pool-debug-log` from `_global/post-update.d/Raspi.sh` and the CUSTOMIZATIONS row, then `docker compose -f Raspi/docker-compose.yaml up -d --force-recreate`.
 
 ### CVE status (checked 2026-10-21)
 
