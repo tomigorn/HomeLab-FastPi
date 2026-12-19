@@ -87,6 +87,11 @@ class UpgradeScriptTest(unittest.TestCase):
         out = subprocess.run(["bash", str(HERE / "upgrade-2026.11.sh"), "--print-path"], capture_output=True, text=True, env=env).stdout
         self.assertIn("/home/pi/.local/share/fnm/aliases/default/bin", out.split(":"))
 
+    def test_migrations_are_checked_with_migration_state_not_a_log_phrase(self):
+        text = (HERE / "upgrade-2026.11.sh").read_text()
+        self.assertIn("migration-state.py", text)
+        self.assertNotIn("migrations completed", text)
+
 
 if __name__ == "__main__":
     unittest.main()

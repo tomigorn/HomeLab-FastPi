@@ -119,9 +119,9 @@ Change the worker count (restarts the SSO: owner's yes first):
 3. Verify: `docker inspect authentik-server --format '{{.HostConfig.Memory}}'`, `bash scripts/canary-verify.sh`, `docker logs traefik --since 5m`.
 4. Watch the row "Authentik workers" in Grafana `fastpi-resources` for a week.
 
-## Upgrade to 2026.11 (tried 2026-12-18, rolled back; second try 2026-12-19 02:30)
+## Upgrade to 2026.11 (tried 2026-12-18 and 2026-12-19, both rolled back; third try waits for the owner's OK)
 
-Live stays 2026.8.6; `.env.example` already names 2026.11.1. No 2026.10 exists, so 2026.8 → 2026.11 is the sequential path ([release notes](https://docs.goauthentik.io/releases/2026.11/)).
+Live is 2026.8.7; `.env.example` already names 2026.11.1. No 2026.10 exists, so 2026.8 → 2026.11 is the sequential path ([release notes](https://docs.goauthentik.io/releases/2026.11/)).
 
 | Topic | State |
 |---|---|
@@ -129,7 +129,8 @@ Live stays 2026.8.6; `.env.example` already names 2026.11.1. No 2026.10 exists, 
 | Passwords → password devices | migrated fine: every user with a password got one device, owner accounts kept password + TOTP |
 | Tenant settings | moved to `authentik.admin.models.SystemSettings` (avatars, footer links, event retention kept); post-update check reads either |
 | Reset by the upgrade (why rolled back) | `default-authentication-flow` title back to "Welcome to authentik!"; `default-password-change-prompt` bound to `default-password-change-password-policy` (min 8) instead of `password-check-vault-hint`; `default-user-settings` lost `unique-email` |
-| Second try | owner's yes 2026-12-18: unattended, 2026-12-19 02:30, `scripts/upgrade-2026.11.sh --run` (below) |
+| Second try (2026-12-19 02:30) | rolled back by a false negative: 2026.11.1 was up, migrated and healthy, but `docker logs | grep -q 'migrations completed'` under `set -o pipefail` returns 141 (SIGPIPE) when the match comes early. Now `scripts/migration-state.py` (`ak migrate --check --plan`, read-only) decides. `authentik.vpn-tiles-hosts` failed only because `node` (fnm) was not on the systemd PATH; the script now adds it |
+| Rehearsal 2026-12-19 | throwaway sandbox from the 02:30 dump on 2026.11.1: 32 migrations pending → applied, check says `applied`, dry run shows the 3 resets + stock policy, applied once, second dry run 0 |
 | Passwords in scripts | `scripts/password_compat.py` (prepended to `canary-create.sh`, `provision-admin-account.py`): `PasswordDevice.set_password` on 2026.11, `user.set_password` on 2026.8 |
 | Reset customizations | `flow-titles.py`, `password-vault-hint.py`, `password-policies.py`, `unique-email.py` re-apply them; `-e DRY_RUN=1` prints `WOULD` lines only. Rehearsed on a throwaway copy of the migrated DB: 4 changes, then post-update values all back, second run 0 changes |
 
@@ -142,7 +143,7 @@ Backups: `backups/authentik-db-2026-12-18-pre-2026.11.1.dump` (restored), `…-p
 | Preflight: live tag 2026.8.x, images 2026.11.1 + 2026.8.7 pulled, RAM ≥ 700 MB available, disk ≥ 5 GB free, Telegram path, start 02:00–02:50 (`--now` skips) | not started, Telegram |
 | Pre-check: canary login + MFA + specs forward auth, OIDC discovery, post-update check baseline, owner accounts password + TOTP | not started, Telegram |
 | Maintenance silence 1 h, pg_dump + throwaway restore (equal counts) + files tar | not started, Telegram |
-| `.env` → 2026.11.1, `up -d server worker`, ready + "migrations completed" in both | rollback |
+| `.env` → 2026.11.1, `up -d server worker`, ready, then up to 5 min for `migration-state.py` = `applied` (also a pre-check on 2026.8) | rollback |
 | The 4 customization scripts, after 180 s a dry run (re-applied once if the worker's blueprints reset them) | rollback |
 | Post-update check (no failure beyond the baseline), canary, OIDC, owner accounts | rollback |
 
@@ -151,6 +152,7 @@ Rollback: stop server + worker, restore the dump, `.env` → **2026.8.7** (same 
 ```bash
 # fastpi, ~/Projects/Docker/Authentik:
 scripts/upgrade-2026.11.sh --dry-run                 # read-only steps + plan
+scripts/migration-state.py authentik-worker          # applied / pending <n> / error (read-only)
 systemctl list-timers authentik-upgrade-night.timer  # scheduled?
 sudo systemctl stop authentik-upgrade-night.timer    # cancel tonight's run
 tail -f ~/.cache/claude-work/edge-cutover/night-log.md
