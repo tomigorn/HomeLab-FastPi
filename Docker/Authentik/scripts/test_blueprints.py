@@ -101,6 +101,15 @@ class FlowTitlesTest(BlueprintShape, unittest.TestCase):
         self.assertEqual(len(entries(blueprint(self.FILE)[1])), len(want))
 
 
+class PasswordPoliciesTest(BlueprintShape, unittest.TestCase):
+    FILE, NAME = "20-password-policies.yaml", "holy-grail-password-policies"
+
+    def test_both_policies_get_the_rules_password_policies_py_applies(self):
+        rules = load_script("password-policies").RULES
+        got = {(m, i["name"]): a for m, i, a in entries(blueprint(self.FILE)[1])}
+        self.assertEqual(got, {("authentik_policies_password.passwordpolicy", n): rules for n in ("enrollment-password-policy", "default-password-change-password-policy")})
+
+
 class PostUpdateCheckTest(unittest.TestCase):
     def test_blueprints_check_counts_the_host_files(self):
         text = (AK.parent / "_global" / "post-update.d" / "Authentik.sh").read_text()
