@@ -1,5 +1,5 @@
 # Rust build (tests run here), then a scratch image with only the static binary.
-FROM rust:1-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
+FROM rust:1-alpine@sha256:68c96a48cf7f805dc474b7f73379b03b79753d9894bf35d2fbdfa5c59b06e8b0 AS build
 RUN apk add --no-cache musl-dev
 ENV CARGO_BUILD_JOBS=2 CARGO_TERM_COLOR=never
 WORKDIR /src
