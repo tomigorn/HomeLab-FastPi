@@ -76,7 +76,8 @@ check() { # check <kind> [arg]
     post-update) bash "$G/post-update-check.sh" "$2" | tail -3 ;;
     canary) bash /home/pi/Projects/Docker/Authentik/scripts/canary-verify.sh | grep -E 'SSO_VERIFY|LOGIN_' ;;
     dns) r=$(dig +short +time=3 +tries=2 @192.168.1.2 sso.holy-grail.ch | head -1); echo "sso.holy-grail.ch from the LAN: ${r:-none}"; [ "$r" = 192.168.1.2 ] ;;
-    public) c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' --doh-url https://1.1.1.1/dns-query https://home.holy-grail.ch/); echo "home.holy-grail.ch via Cloudflare: $c"; [ "$c" = 200 ] ;;
+    public) t=$(curl -s -m 20 -o /dev/null -w '%{http_code} %{redirect_url}' --doh-url https://1.1.1.1/dns-query https://wiki.holy-grail.ch/); d=$(curl -s -m 20 -o /dev/null -w '%{http_code}' --doh-url https://1.1.1.1/dns-query https://sso.holy-grail.ch/if/flow/default-authentication-flow/)
+      echo "wiki via the Cloudflare tunnel: ${t%% *}; sso login direct: $d"; [[ $t == "302 https://sso.holy-grail.ch/application/o/authorize/"* && $d == 200 ]] ;;
   esac
 }
 

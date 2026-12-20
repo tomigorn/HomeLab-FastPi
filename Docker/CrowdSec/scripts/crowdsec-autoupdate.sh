@@ -40,7 +40,8 @@ IMAGE=crowdsecurity/crowdsec
 VOLUMES=(crowdsec_crowdsec_config crowdsec_crowdsec_data)
 # Volume backup/restore helper, pinned: it runs as root with the CrowdSec volumes mounted. Bump the digest by hand.
 TAR_IMAGE=alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
-TRAEFIK_HOST=home.holy-grail.ch      # any public route; probed via Traefik's container IP
+TRAEFIK_HOST=sso.holy-grail.ch       # any public route; probed via Traefik's container IP
+TRAEFIK_PATH=/if/flow/default-authentication-flow/
 BAN_TEST_IP=203.0.113.250             # TEST-NET-3: never a real client
 CLEAN_TEST_IP=203.0.113.251
 DRY_RUN=${DRY_RUN:-0}
@@ -80,7 +81,7 @@ ts=[d.datetime.fromisoformat(b["last_pull"].replace("Z","+00:00")).timestamp() f
 print(int(max(ts)) if ts else 0)'; }
 probe() { # probe <client-ip> -> HTTP code Traefik gives that client (realip reads it from Cf-Connecting-Ip)
   local tip; tip=$(docker inspect traefik -f '{{(index .NetworkSettings.Networks "traefik_proxy").IPAddress}}')
-  curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve "$TRAEFIK_HOST:443:$tip" -H "Cf-Connecting-Ip: $1" "https://$TRAEFIK_HOST/"; }
+  curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve "$TRAEFIK_HOST:443:$tip" -H "Cf-Connecting-Ip: $1" "https://$TRAEFIK_HOST$TRAEFIK_PATH"; }
 
 verify() { # verify <since-epoch>; prints failures, returns non-zero on any
   local since=$1 bad=0 st
@@ -96,7 +97,7 @@ verify() { # verify <since-epoch>; prints failures, returns non-zero on any
   [[ $code == 403 ]]                            || { log "  check FAIL test ban not enforced (got $code)"; bad=1; }
   code=$(probe "$CLEAN_TEST_IP")
   [[ $code =~ ^(200|30[1-8]|401)$ ]]            || { log "  check FAIL clean client refused (got $code)"; bad=1; }
-  code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' -A 'crowdsec-autoupdate' "https://$TRAEFIK_HOST/")
+  code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' -A 'crowdsec-autoupdate' "https://$TRAEFIK_HOST$TRAEFIK_PATH")
   [[ $code =~ ^(200|30[1-8]|401|403)$ ]]        || { log "  check FAIL public route answered $code"; bad=1; }
   # TEST_FORCE_FAIL=1 fails the first verification of a run - the only way to
   # exercise the rollback path for real (used 2026-10-19; see README).

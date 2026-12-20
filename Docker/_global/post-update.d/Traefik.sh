@@ -17,7 +17,7 @@ if want traefik; then
     case $r in 203.0.113.77) echo spoofed ;; 172.*|10.*|192.168.*|"") echo "proxy ${r:-none}" ;; *) echo real ;; esac)"
   check traefik.crowdsec-bouncer '^403 200$' "$(tip=$(docker inspect traefik -f '{{(index .NetworkSettings.Networks "traefik_proxy").IPAddress}}')
     bip=$(docker exec crowdsec cscli decisions list -o json --origin CAPI 2>/dev/null | python3 -c 'import json,sys; print(next((d["value"] for a in json.load(sys.stdin) or [] for d in a["decisions"] if d["type"]=="ban" and d["scope"]=="Ip" and ":" not in d["value"] and "h" in d["duration"]), ""))')
-    echo "$(tcode --resolve home.holy-grail.ch:443:$tip -H "Cf-Connecting-Ip: ${bip:-0.0.0.0}" https://home.holy-grail.ch/) $(tcode --resolve home.holy-grail.ch:443:$tip -H 'Cf-Connecting-Ip: 203.0.113.7' https://home.holy-grail.ch/)")"
+    echo "$(tcode --resolve sso.holy-grail.ch:443:$tip -H "Cf-Connecting-Ip: ${bip:-0.0.0.0}" https://sso.holy-grail.ch/if/flow/default-authentication-flow/) $(tcode --resolve sso.holy-grail.ch:443:$tip -H 'Cf-Connecting-Ip: 203.0.113.7' https://sso.holy-grail.ch/if/flow/default-authentication-flow/)")"
   check traefik.bouncer-fail-open '^stream -1$' "$(awk '/crowdsecMode:/{m=$2} /updateMaxFailure:/{f=$2} END{print m, f}' "$TR/traefik/dynamic/crowdsec.yml")"
   check traefik.portainer-password-block '^403$' "$(tcode -X POST --resolve portainer.holy-grail.ch:443:192.168.1.2 -H 'Content-Type: application/json' --data '{}' https://portainer.holy-grail.ch/api/auth)"
   check traefik.jellyfin-password-block '^403 403$' "$(for p in /Users/AuthenticateByName /emby/Users/abc/Authenticate; do tcode -X POST --resolve jellyfin.holy-grail.ch:443:192.168.1.2 "https://jellyfin.holy-grail.ch$p"; echo; done | xargs)"

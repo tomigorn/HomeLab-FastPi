@@ -35,7 +35,7 @@ HOME_IP=$(curl -s -m 8 https://ifconfig.me/ip)
 
 echo "== Edge: Traefik, Cloudflare tunnel, CrowdSec"
 check "traefik version"            "^$(t=$(tag_of "$(compose_image traefik)"); echo "${t#v}")\$" "$(docker exec traefik traefik version 2>/dev/null | awk '/Version:/{print $2}')"
-check "public site (home)"         '^200$' "$(http https://home.holy-grail.ch/)"
+check "public site (sso login)"    '^200$' "$(http https://sso.holy-grail.ch/if/flow/default-authentication-flow/)"
 check "scanner filter (/.env)"     '^403$' "$(http https://cloud.holy-grail.ch/.env)"
 running cloudflared crowdsec
 check "cloudflared in host-guard ssh range" '^172\.20\.' "$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' cloudflared)"
@@ -65,8 +65,8 @@ import json,re,sys
 def left(d): m=re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:[\d.]+s)?", d); return int(m[1] or 0)*60+int(m[2] or 0) if m and d else 0
 ds=[d for a in json.load(sys.stdin) or [] for d in a["decisions"] if d["type"]=="ban" and d["scope"]=="Ip" and left(d["duration"])>10]
 print(*[next((d["value"] for d in ds if (":" in d["value"])==v6), "") for v6 in (False, True)])' 2>/dev/null)
-check "community IPs blocked (403 403)" '^403 403 \[' "$(for c in $cips; do [[ -n $tip ]] && curl -sk -m 10 -o /dev/null -w '%{http_code} ' --resolve "home.holy-grail.ch:443:$tip" -H "Cf-Connecting-Ip: $c" https://home.holy-grail.ch/; done | sed 's/ $//') [${cips:-no CAPI IP}]"
-check "clean IP passes (200)"        '^200$' "$(curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve "home.holy-grail.ch:443:$tip" -H "Cf-Connecting-Ip: 203.0.113.7" https://home.holy-grail.ch/)"   # TEST-NET-3, never on a list
+check "community IPs blocked (403 403)" '^403 403 \[' "$(for c in $cips; do [[ -n $tip ]] && curl -sk -m 10 -o /dev/null -w '%{http_code} ' --resolve "sso.holy-grail.ch:443:$tip" -H "Cf-Connecting-Ip: $c" https://sso.holy-grail.ch/if/flow/default-authentication-flow/; done | sed 's/ $//') [${cips:-no CAPI IP}]"
+check "clean IP passes (200)"        '^200$' "$(curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve "sso.holy-grail.ch:443:$tip" -H "Cf-Connecting-Ip: 203.0.113.7" https://sso.holy-grail.ch/if/flow/default-authentication-flow/)"   # TEST-NET-3, never on a list
 
 echo "== Authentik (SSO)"
 running authentik-server authentik-worker authentik-postgresql
@@ -142,7 +142,7 @@ check "container + reboot rules loaded" '^ok$' "$(curl -s -m 5 http://127.0.0.1:
 echo "== Apps on fastpi"
 pinned fastpi "$(docker inspect $(docker ps -q) 2>/dev/null)"
 policy fastpi "$(python3 "$(dirname "$0")/policy_check.py" 2>&1)" "python3 Docker/_global/scripts/policy_check.py"
-running adguardhome portainer audiobookshelf prowlarr_mouse prowlarr-gate audiobookrequest audiobook-importer books-proxy homeassistant clamav duckdns noip Cup homelab-dashboard claude-mockups server-specs wiki notes backdrop-carousel stonks m4b-merge-dashboard m4b-auto-merge loyalty-sync socket-proxy-ro beefy-waker tower-waker ai-server-waker tang tech-radar navidrome feishin
+running adguardhome portainer audiobookshelf prowlarr_mouse prowlarr-gate audiobookrequest audiobook-importer books-proxy homeassistant clamav duckdns noip Cup claude-mockups server-specs wiki notes backdrop-carousel stonks m4b-merge-dashboard m4b-auto-merge loyalty-sync socket-proxy-ro beefy-waker tower-waker ai-server-waker tang tech-radar navidrome feishin
 #paused running vl-web vl-feeder vl-kvrocks vl-cache vl-db vl-severity-feed vl-search miniflux miniflux-db cve-techstack
 check "prowlarr MAM rules, gate, seeding" '^OK MAM rules, gate and seed-forever hold$' "$(sudo -n python3 /home/pi/Projects/Docker/mouse/scripts/prowlarr-setup.py --check 2>&1 | tail -1)"
 check "books public -> sso"         'sso\.holy-grail\.ch/application/o/authorize/' "$(curl -s -m 10 -o /dev/null -w '%{redirect_url}' -A 'Mozilla/5.0 smoke-test' --resolve books.holy-grail.ch:443:$(dig +short @1.1.1.1 books.holy-grail.ch | head -1) https://books.holy-grail.ch/ | cut -c1-60)"
