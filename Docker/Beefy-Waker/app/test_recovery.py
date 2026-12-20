@@ -634,9 +634,11 @@ class TextfileTest(unittest.TestCase):
     def test_textfile_temp_name_unique_per_thread(self):
         srcs = []
         real = os.replace
+        both_alive = threading.Barrier(2, timeout=5)
 
         def rec(src, dst):
             srcs.append(src)
+            both_alive.wait()
             real(src, dst)
 
         with tempfile.TemporaryDirectory() as d, mock.patch("recovery.os.replace", rec):
