@@ -11,7 +11,7 @@ Every job of `.github/workflows/ci.yml` passes, checked locally at the CI's tool
 - [x] `test_appsec.sh`, `test_embedded_cover.py` in `ci-skip.txt` (live host / ffmpeg)
 - [x] `test_root_units.sh`: CVE-Techstack's unit reads a root-owned config copy (`/etc/fastpi/techstack-resources.conf`); the test also accepts a libexec file a tracked project `install.sh` installs with `sudo install` (a commented-out line does not count)
 - [x] `test_update_project.sh` stable across midnight
-- [ ] Green run on GitHub after the next push (the git 2.56 fixture fix can only be confirmed there)
+- [x] Green run on GitHub: run 50693590768 (06e73f8c), 2026-12-21, all jobs
 
 ## Decisions
 - 2026-12-20: `test_recovery.py` flake: `threading.get_ident()` is recycled once a thread exits, so when the first writer finished before the second started both got the same temp name. The code is fine (no overlap, no clash); the test now holds both threads at a barrier in the patched `os.replace`. 0/2000 fails, still fails against a fixed temp name.
