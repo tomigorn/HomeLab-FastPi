@@ -9,6 +9,8 @@ U="$HERE/update-project.sh"
 TODAY=$(date +%F)
 
 mkdir -p "$T/bin" "$T/Demo" "$T/checks"
+# the day stays TODAY for the whole run, also across midnight
+printf '#!/usr/bin/env bash\n[[ $* == +%%F ]] && { echo %s; exit 0; }\nexec %s "$@"\n' "$TODAY" "$(command -v date)" > "$T/bin/date"; chmod +x "$T/bin/date"
 cat > "$T/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
