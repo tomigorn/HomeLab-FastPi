@@ -69,7 +69,7 @@ Per-container ceilings (sum intentionally exceeds 8 GB — these are caps, not r
 | Tier | Limit | Containers (observed MiB) |
 |------|-------|---------------------------|
 | micro | 64m | autoheal-mouse, autoheal-antivirus, duckdns, noip, port_updater |
-| small | 128m | node-exporter, WireGuard-VPN, claude-mockups, claude-mockups-inbox, homelab-dashboard, wg-chores-sqliteweb, loyalty-cards(frontend) |
+| small | 128m | node-exporter, WireGuard-VPN, claude-mockups, claude-mockups-inbox, wg-chores-sqliteweb, loyalty-cards(frontend) |
 | std | 256m | adguardhome, telegraf, Dashy, mousehole, traefik, wg-chores-app, sbb-easyride-taxreport, portainer, cloudflared, samba, backdrop-carousel, digitec_web, digitec_pgweb, loyalty-sync, loyalty-cards-backend, gluetun_mouse |
 | medium | 512m | loyalty-cards-cloudbeaver, stonks, grafana, audiobookshelf, authentik-postgresql, qbittorrent_mouse, bitwarden, digitec_db |
 | heavy | 1g | influxdb, prometheus, sabnzbd, authentik-server, authentik-worker |
@@ -77,7 +77,7 @@ Per-container ceilings (sum intentionally exceeds 8 GB — these are caps, not r
 
 ### Per-project apply order (safe → sensitive)
 Non-critical first; remote-access / DNS / VPN LAST.
-1. Watchtower, DDNS(duckdns/noip/port_updater), Dashy, BackdropCarousel, Claude-Mockups, mouse(homelab-dashboard?)
+1. Watchtower, DDNS(duckdns/noip/port_updater), Dashy, BackdropCarousel, Claude-Mockups
 2. monitoring: grafana(grafana/prometheus/influxdb/telegraf/node-exporter), Stonks, sbb-easyride-taxreport, LanguageTool
 3. apps: audiobookshelf, bitwarden, LoyaltyCards(+Sync), nzb(gluetun/sabnzbd/autoheal), mouse(gluetun/qbittorrent/mousehole/autoheal), Jenkins, antivirus(clamav/autoheal), HashiCorpVault, samba(?), Portainer
 4. **SENSITIVE LAST:** Authentik (SSO), Traefik (proxy), cloudflared (tunnel), adguard (DNS), WireguardVPN (VPN — may drop user's own access briefly)
@@ -95,7 +95,6 @@ Portainer[portainer], sbb-easyride-taxreport[sbb_easyride_taxreport],
 Stonks[stonks], Traefik[traefik], WireguardVPN[wg-easy], HashiCorpVault[vault — NOT running].
 
 OUTLIERS (outside the standard tree):
-- landingpage[homelab-dashboard] -> /home/pi/landingpage/docker-compose.yaml  (user-owned; INCLUDE)
 - digitec-price-tracker[web,db,pgweb] -> /home/pi/Documents/development/Digitec-PriceTracker/docker-compose.yml (user dev; INCLUDE)
 - wg-chores[wg-chores,sqlite-web] -> /home/pi/Documents/development/WG-Chores/docker-compose.yml (user dev; INCLUDE)
 - loyalty-cards-app[loyaltycardsbackend,cloudbeaver] -> /home/deploy/deployments/LoyaltyCards/docker-compose.yaml

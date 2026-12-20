@@ -16,7 +16,7 @@ fastpi reboots by itself, but only when a reboot is required (`/var/run/reboot-r
   - uptime > 1 h, last auto reboot > 24 h ago
   - root filesystem below 95 % and not read-only
 - Before rebooting: Telegram (`notify.sh action`, direct API, not through Traefik) "rebooting for <packages>", state file, then `systemctl reboot`.
-- `fastpi-boot-check.service` (every boot, acts only after an auto reboot): waits up to 10 min for containers to settle, then the edge post-update checks (Traefik, Authentik, CrowdSec, adguard, cloudflared), the SSO canary login (`canary-verify.sh`), LAN DNS, the public path (`home.holy-grail.ch` via Cloudflare DNS); Telegram summary.
+- `fastpi-boot-check.service` (every boot, acts only after an auto reboot): waits up to 10 min for containers to settle, then the edge post-update checks (Traefik, Authentik, CrowdSec, adguard, cloudflared), the SSO canary login (`canary-verify.sh`), LAN DNS, the public paths (`wiki` through the Cloudflare tunnel, `sso` login direct; `home` retired 2026-12-20); Telegram summary.
 - Metrics (node-exporter textfile): last run, result, skip reason, pending since; boot check result. Alert `AutoRebootPendingLong` when a required reboot waits > 21 days.
 
 ## Done-list

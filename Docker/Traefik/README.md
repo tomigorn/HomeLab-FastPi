@@ -95,7 +95,7 @@ Not replaced: Cloudflare's volumetric DDoS absorption. `/static/` skips AppSec (
 | Piece | Where |
 |---|---|
 | Apex DNS: CNAME `holy-grail.ch` → home DDNS name, DNS-only (proxied, Cloudflare would replace the header with its zone HSTS: 6 months, no `preload`) | Cloudflare DNS |
-| Apex route: header `max-age=31536000; includeSubDomains; preload`, 302 → `home.holy-grail.ch`; `http://` → 301 to `https://holy-grail.ch` (`web` entrypoint) | `dynamic/apex.yml` (`langtool` + `websecure`) |
+| Apex route: header `max-age=31536000; includeSubDomains; preload`, 307 (temporary) → `sso.holy-grail.ch`; `http://` → 301 to `https://holy-grail.ch` (`web` entrypoint) | `dynamic/apex.yml` (`langtool` + `websecure`) |
 | Check | post-update `traefik.apex-hsts-preload`; `curl -s "https://hstspreload.org/api/v2/status?domain=holy-grail.ch"` |
 
 Rules while listed:
@@ -174,7 +174,7 @@ Per router, file provider only (no restart). One shared middleware `compress-tex
 
 | Router | Compressed | Why / why not |
 |---|---|---|
-| `homelab-dashboard`, `loyalty-cards`, `notes`, `wiki`, `tech-radar`, `server-specs`, `stonks` | yes | text assets, no Caddy/nginx `encode` on their side |
+| `loyalty-cards`, `notes`, `wiki`, `tech-radar`, `server-specs`, `stonks` | yes | text assets, no Caddy/nginx `encode` on their side |
 | `authentik`, `authentik-static` | no | Authentik already sends zstd/br itself (the flow HTML 37 KB stays plain, websockets/outposts on the same router) |
 | Waker routes (beefy/tower), Jellyfin, audiobookshelf, `*arr`, music, requests | no | long-lived streams, range requests, websockets; not worth the risk |
 

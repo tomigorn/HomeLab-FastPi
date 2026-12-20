@@ -35,7 +35,6 @@ tell them apart.
 | AI-Server-Waker | ❌ | ❌ | | |  |
 | Tang | ❌ | ❌ | | |  |
 | LanguageTool | ❌ | ❌ | | |  |
-| landingpage | ❌ | ❌ | | |  |
 | M4b-Merge-Dashboard | ❌ | ❌ | | |  |
 | M4b-Auto-Merge | ❌ | ❌ | | |  |
 | Server-Specs | ❌ | ❌ | | |  |

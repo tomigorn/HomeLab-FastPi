@@ -47,7 +47,7 @@ linuxserver images: use their non-root mode (`user:` + `tmpfs: /run:uid=…,gid=
 | 65030 | portainer | 65028 | | |
 | 65032 | crowdsec | | | |
 | 65033 | adguardhome (host-net) | | NET_BIND_SERVICE | |
-| 65034 | homelab-dashboard (repo `~/landingpage`) | | | ✅ |
+| 65034 | (free: homelab-dashboard, retired 2026-12-20) | | | |
 | 65035 / 65036 | wg-chores-app / -sqliteweb (repo `~/Documents/development/WG-Chores`) | 65037 | | ✅ |
 | 65038 | languagetool | | | |
 | 65039 | clamav (no caps: a non-root uid gets no effective caps, `DAC_READ_SEARCH` was inert) | 1100, 65046 | | |

@@ -19,6 +19,7 @@
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Authentik: customizations as blueprints, one at a time, re-applied and checked after every upgrade ([spec](specs/authentik-blueprints.md)) | 🔨 steps 1–7 live 2026-12-19 (6 files, `apply-blueprints.sh`, check `authentik.blueprints`); next: retire each script after one survived upgrade, then step 8 dashboard/brand (last) |
+| Retire `home.holy-grail.ch`: apex → SSO login, public-path checks → sso (Traefik/CrowdSec) and wiki (tunnel), route, container and `~/landingpage` retired ([spec](specs/home-decommission.md)) | 🔨 live 2026-12-20, items 1–10 verified (verifier); next: ✋ Cloudflare `home` record (By hand), then the `dig` check |
 
 ## Open questions
 
@@ -30,6 +31,7 @@
 
 ## By hand
 
+- ✋ Cloudflare: delete the DNS record `home.holy-grail.ch` (Cloudflare dashboard → holy-grail.ch → DNS → Records; and the tunnel's public hostname `home.holy-grail.ch` if one exists, Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames). Why: the route and container are gone since 2026-12-20, no check uses `home` any more ([spec](specs/home-decommission.md)).
 - ✋ (only when News + CVE are re-enabled) Cloudflare: add the public hostnames `news.holy-grail.ch` and `cve.holy-grail.ch` again (Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames, same service as the other hostnames). Why: deleted 2026-11-22 with the decommission; News + CVE are back since 2026-12-17 and work on the LAN.
 - ✋ Cloudflare: delete the unused public hostnames `sso.holy-grail.ch` (and `ai.holy-grail.ch`) in Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames; keep the DNS records (they are the direct CNAMEs now). Why: both are DNS only since 2026-12-14, the tunnel routes get no traffic ([spec](specs/sso-direct.md))
 - ✋ Cloudflare: remove the public hostname `due-dates.holy-grail.ch` (Zero Trust → Tunnels → Public hostnames). Why: the page stays LAN/VPN only ([spec](specs/archive/due-dates-page.md)).
