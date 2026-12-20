@@ -4,7 +4,7 @@
 Retire the old landing page: the `holy-grail.ch` apex redirects to the SSO login, and every check that used `home` moves to a path that will still exist afterwards. The `home.yml` route, the `homelab-dashboard` container and the `~/landingpage` repo are retired. Cloudflare is changed only by the owner.
 
 ## Status
-2026-12-20: items 1–10 done and verified (verifier, all pass), 12 committed. Open: 11 (owner deletes the Cloudflare record, then the `dig` check).
+2026-12-20: done. Items 1–10 verified (verifier, all pass); 11: owner deleted the Cloudflare record, `dig +short @1.1.1.1 home.holy-grail.ch` empty, smoke-test 211/0; 12 committed.
 
 ## Done-list
 Test first: every new check is written and passes before anything about `home` is removed.
