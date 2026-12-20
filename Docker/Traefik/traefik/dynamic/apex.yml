@@ -9,7 +9,7 @@ http:
       service: noop@internal
       middlewares:
         - apex-hsts-preload
-        - apex-to-home
+        - apex-to-sso
       tls:
         certResolver: cloudflare
 
@@ -25,8 +25,8 @@ http:
         customResponseHeaders:
           Server: ""
 
-    apex-to-home:
+    apex-to-sso:
       redirectRegex:
         regex: ".*"
-        replacement: "https://home.holy-grail.ch/"
+        replacement: "https://sso.holy-grail.ch/"
         permanent: false
