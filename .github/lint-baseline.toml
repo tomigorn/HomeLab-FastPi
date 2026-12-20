@@ -210,3 +210,63 @@ code = "SC2010"
 count = 1
 reason = "ls piped to grep over plain file names in a test"
 
+
+[[hadolint]]
+file = "Docker/AI-Server-Waker/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/Audiobook-Requests/abr-bar-usage/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/Due-Dates/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/Server-Specs/inventory/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/Traefik/log-mask/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/Vulnerability-Lookup/search/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/_global/scripts/subscription-alerts/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/grafana/status-exporter/Dockerfile"
+code = "DL3018"
+count = 1
+reason = "apk packages are not version-pinned (Alpine drops old versions, a pin breaks the next rebuild)"
+
+[[hadolint]]
+file = "Docker/Audiobook-Requests/abr-bar-usage/Dockerfile"
+code = "DL3022"
+count = 1
+reason = "COPY --from names the build context abr-bar (docker build --build-context), not a stage; hadolint cannot know it"
+
+[[hadolint]]
+file = "Docker/Vulnerability-Lookup/Dockerfile"
+code = "DL3008"
+count = 2
+reason = "apt packages are not version-pinned (Debian drops superseded versions from the mirror, a pin breaks the next rebuild)"

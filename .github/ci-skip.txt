@@ -1,2 +1,4 @@
 # Tests CI does not run (glob | reason). They stay local, run by hand or by their project's run.sh.
 */tests/blackbox/test_*.py | black-box tests: need Docker and the built image, started by the project's tests/blackbox/run.sh
+Docker/CrowdSec/tests/test_appsec.sh | probes the live CrowdSec AppSec through Docker with fastpi's LAPI key
+Docker/audiobookshelf/m4b-merge/tests/test_embedded_cover.py | needs ffmpeg: run it in the merge image (m4b-merge README)
