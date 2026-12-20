@@ -32,7 +32,7 @@ good; bash "$S"; printf '%s\n' 'tower_idle_checks 3' > "$T/src"; bash "$S"
 FAKE_DOWN=1 bash "$S"
 [[ ! -e $DEST ]] && ok "tower asleep: metrics removed" || bad "tower asleep: metrics removed"
 good; bash "$S"; [[ -e $DEST ]] && ok "tower back: metrics again" || bad "tower back: metrics again"
-ls "$T" | grep -q 'tower_idle.prom\.' && bad "no temp files left" || ok "no temp files left"
+compgen -G "$T/tower_idle.prom.*" >/dev/null && bad "no temp files left" || ok "no temp files left"
 
 echo
 echo "$PASS passed, $FAIL failed"

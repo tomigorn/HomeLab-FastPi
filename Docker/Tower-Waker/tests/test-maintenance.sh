@@ -81,6 +81,7 @@ reset() { # reset <asleep|awake> <scenario body, $1 = seconds since start>
   [[ $1 == awake ]] && touch "$W/up"
   printf '#!/usr/bin/env bash\nt=$1\n%s\n' "$2" > "$W/scen"; chmod +x "$W/scen"
 }
+# shellcheck disable=SC2034 # RC is read in the check conditions, which run through eval
 run() { "$SCRIPT" "$@" > "$W/out" 2>&1; RC=$?; }
 
 # 1. asleep: wake, hold, wait for the backup, release

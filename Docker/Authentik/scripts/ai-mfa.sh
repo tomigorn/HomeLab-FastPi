@@ -15,6 +15,7 @@ case "${1:-}" in
     mkdir -p backups && chmod 700 backups
     if [ ! -e "$STATE" ]; then
       dump="backups/authentik-db-$(date +%F-%H%M)-pre-ai-mfa.dump"
+      # shellcheck disable=SC2024 # the dump belongs to the calling user on purpose, only docker needs sudo
       sudo docker compose exec -T postgresql sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$dump"
       chmod 600 "$dump"
       [ "$(stat -c %s "$dump")" -gt 1000000 ] || { echo "DB_DUMP_FAILED $dump"; exit 1; }

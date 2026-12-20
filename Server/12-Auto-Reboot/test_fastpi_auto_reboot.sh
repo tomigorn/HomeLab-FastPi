@@ -136,7 +136,7 @@ done
 setup; rm -rf "$T/s/claude"; cannot "transcripts folder missing" "claude transcripts"
 setup; rm -rf "$T/s/locks"; cannot "beefy repo locks folder missing" "beefy backup lock"
 setup; UP=x cannot "uptime not a number" "uptime"
-setup; UP= cannot "uptime empty" "uptime"
+setup; UP='' cannot "uptime empty" "uptime"
 setup; cannot "systemctl fails" "fastpi-backup.service" FAKE_SYSTEMCTL_FAIL=1
 setup; cannot "pgrep fails" "restic" FAKE_PGREP_RC=3
 setup; cannot "fuser error" "apt/dpkg lock" FAKE_DPKG=err

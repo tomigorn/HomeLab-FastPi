@@ -39,7 +39,7 @@ good; bash "$S"; printf '%s\n' 'ai_idle_busy{reason="ssh"} 7' 'ai_idle_updated_t
 FAKE_DOWN=1 bash "$S"
 [[ ! -e $DEST ]] && ok "ai-server asleep: metrics removed" || bad "ai-server asleep: metrics removed"
 good; bash "$S"; [[ -e $DEST ]] && ok "ai-server back: metrics again" || bad "ai-server back: metrics again"
-ls "$T" | grep -q 'ai_idle.prom\.' && bad "no temp files left" || ok "no temp files left"
+compgen -G "$T/ai_idle.prom.*" >/dev/null && bad "no temp files left" || ok "no temp files left"
 
 printf '%s\n' 'ai_health_updated_timestamp_seconds 1797472049' 'ai_health_container_up{name="open-webui"} 1' 'ai_health_mounted{path="/srv/webui"} 0' 'ai_health_mce_7d 0' > "$T/hsrc"; good; bash "$S"
 grep -q '^ai_health_mounted{path="/srv/webui"} 0$' "$HEALTH_DEST" && ok "copies the health metrics" || bad "copies the health metrics"
