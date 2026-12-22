@@ -22,6 +22,8 @@ if want traefik; then
   check traefik.portainer-password-block '^403$' "$(tcode -X POST --resolve portainer.holy-grail.ch:443:192.168.1.2 -H 'Content-Type: application/json' --data '{}' https://portainer.holy-grail.ch/api/auth)"
   check traefik.jellyfin-password-block '^403 403$' "$(for p in /Users/AuthenticateByName /emby/Users/abc/Authenticate; do tcode -X POST --resolve jellyfin.holy-grail.ch:443:192.168.1.2 "https://jellyfin.holy-grail.ch$p"; echo; done | xargs)"
   check traefik.nextcloud-login-block '^403$' "$(tcode -X POST --resolve cloud.holy-grail.ch:443:192.168.1.2 https://cloud.holy-grail.ch/login)"
+  # Nextcloud is public (sync clients from the internet): via the Cloudflare edge status.php reaches tower (200) or the sleeping-tower answer (503), never the LAN-only 403; no auth header, so tower is not woken
+  check traefik.nextcloud-public '^(200|503)$' "$(tcode -A check --resolve cloud.holy-grail.ch:443:$(dig +short @1.1.1.1 cloud.holy-grail.ch | grep -E '^[0-9.]+$' | head -1) https://cloud.holy-grail.ch/status.php)"
   check traefik.jellyfin-web-fresh '^(200|beefy asleep)$' "$(if nc -z -w2 192.168.1.102 22 >/dev/null 2>&1; then u=https://jellyfin.holy-grail.ch/web/main.jellyfin.bundle.js
     e=$(curl -sk -m 10 -o /dev/null -D - --resolve jellyfin.holy-grail.ch:443:192.168.1.2 "$u" | tr -d '\r' | awk 'tolower($1)=="etag:"{print $2}')
     tcode --resolve jellyfin.holy-grail.ch:443:192.168.1.2 -H "If-None-Match: $e" "$u"; else echo beefy asleep; fi)"
