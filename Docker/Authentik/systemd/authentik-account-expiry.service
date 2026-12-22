@@ -1,0 +1,13 @@
+[Unit]
+Description=Disable Authentik accounts past their end date
+Documentation=file:///home/pi/Projects/Docker/Authentik/README.md
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/home/pi/Projects/Docker/Authentik/scripts/account-expiry.sh run
+TimeoutStartSec=600
+NoNewPrivileges=true
+PrivateTmp=true

@@ -193,3 +193,7 @@ PY
   check authentik.vpn-tiles-hosts '^OK$' "$(python3 "$AKD/scripts/test_vpn_tiles.py" Hosts 2>&1 | tail -1)"
 fi
 check authentik.app-cache-timer '^active$' "$(systemctl is-active authentik-app-cache.timer)"
+check authentik.account-expiry-timer '^active$' "$(systemctl is-active authentik-account-expiry.timer)"
+if want server; then
+  check authentik.account-expiry '^0$' "$("$AKD/scripts/account-expiry.sh" status >/dev/null 2>&1; echo $?)"
+fi

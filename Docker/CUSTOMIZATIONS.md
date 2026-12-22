@@ -81,6 +81,7 @@ All in Authentik's DB unless noted; one read-only `ak shell` pass (about 7 s).
 | Trusted proxy = Traefik only | `.env` AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS | `docker compose up -d` | `authentik.trusted-proxy`: env → 127.0.0.0/8,::1/128,10.24.15.3/32 | setting rename |
 | Email templates (incl. `account_confirmation.html` = stock + help link) | `custom-templates/email/` mounted at /templates | `docker compose up -d` | `authentik.email-templates`: 4 templates in the container, help link in account_confirmation → ok | template context changes; upstream account_confirmation.html changes (diff command in the file) |
 | App-list cache flush on group change | `scripts/app-cache-on-group-change.sh`, `systemd/authentik-app-cache.*` | README "Login lifetime" install line | `authentik.app-cache-timer`: → active | user_app_cache_key rename |
+| Accounts with an end date (user attribute `expires_on`) are disabled nightly at 22:20 | `scripts/account-expiry.sh`, `scripts/account-expiry.py`, `systemd/authentik-account-expiry.*` | README "Accounts with an end date" install line | `authentik.account-expiry-timer`: → active; `authentik.account-expiry`: `status` runs → 0 | User or Invitation model changes |
 | Login page answers | stock flow + all of the above | | `authentik.login-page`: flow page → 200 | anything |
 
 Full functional check (not read-only, it toggles the canary): `scripts/canary-verify.sh` → SSO_VERIFY_OK.

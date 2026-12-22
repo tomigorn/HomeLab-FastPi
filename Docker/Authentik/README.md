@@ -461,6 +461,22 @@ failure left no trace. Only the passport-error path logs, and it redirects to
 
 `scripts/session-ttl.sh status|apply|rollback` — `apply` saves the old values to `backups/session-ttl-before.json` (only if that file does not exist yet: move an old one aside first), then verifies a real login + MFA with the canary (which now answers "stay signed in") and rolls back on failure.
 
+## Accounts with an end date
+
+Guest accounts can disable themselves: user attribute `expires_on` (`YYYY-MM-DD`), checked every night at 22:20 (`systemd/authentik-account-expiry.timer`). A due account is set inactive, never deleted; Authentik ends its sessions. Telegram message per disabled account and on failure. Superusers, `akadmin` and `tomigorn` are never touched. (Authentik's own version of this needs an Enterprise licence.)
+
+```bash
+# fastpi, ~/Projects/Docker/Authentik:
+scripts/account-expiry.sh status                            # end dates of accounts and open invites
+scripts/account-expiry.sh set <username> <date|none>
+scripts/account-expiry.sh set-invite <invite> <date|none>   # whoever signs up with it gets the date
+scripts/account-expiry.sh run --dry-run                     # who would be disabled now
+```
+
+- Re-enable: set a later date or `none` first, then Directory → Users → Activate; with the old date the next run disables the account again.
+- Install: `sudo install -m 644 systemd/authentik-account-expiry.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now authentik-account-expiry.timer`; completion: `ln -s "$PWD/completions/account-expiry.sh.fish" ~/.config/fish/completions/`.
+- Tests: `python3 scripts/test_account_expiry.py`.
+
 ## AI chat: MFA and sessions
 
 Apps `ai` (forward auth) and `ai-login` (Open WebUI OIDC) have their own flows, so no other app's login changes (spec `docs/specs/ai-mfa-sessions.md`, 2026-12-14).

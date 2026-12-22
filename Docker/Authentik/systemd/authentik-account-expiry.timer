@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Authentik account end dates every night
+Documentation=file:///home/pi/Projects/Docker/Authentik/README.md
+
+[Timer]
+OnCalendar=*-*-* 22:20:00 Europe/Zurich
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
