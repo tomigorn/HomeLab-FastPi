@@ -16,8 +16,8 @@ Uncensored variant of the main model, for every chat user, with warnings.
 - **Memory:** same layout and VRAM peak (11.1 GB) as the main model · shares two files on disk
 
 **Compared with Claude** (benchmarks as of Dec 2026)
-- **Code and chat:** ≈ Claude 3.5 Sonnet (new), Oct 2024, like the main model (not run separately)
-- **Today's best:** Sonnet 5.5 55, Opus 5.5 59 (AA index, max effort)
+- **Code and chat:** as strong as Claude 3.5 Sonnet (new) from Oct 2024 (main model on Aider 45.0 % vs 51.6 %)
+- **Vs today's best:** like the main model, 42 % of Opus 5.5, 45 % of Sonnet 5.5 (overall AI index)
 - **Cost per 1M (in / out):** ours ≈ CHF 0.02 / 0.5, electricity only, same as the main model
 - **Cloud per 1M (in / out):** Sonnet 5.5 CHF 1.74 / 8.71 · Opus 5.5 CHF 3.48 / 17.42
 

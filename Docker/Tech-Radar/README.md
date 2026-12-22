@@ -40,14 +40,14 @@ Every new or changed entry follows these rules (spec `docs/specs/archive/tech-ra
 |---|---|
 | Summary | first line: what it is and what it is for, ≤ 120 characters ✔ |
 | **At a glance** | 3–6 bullets `- **Label:** fact`, one fact per bullet, ≤ 120 characters ✔, numbers with units; small entries fewer, never padded; ≤ 6 bullets per group ✔ |
-| **Compared with** | wherever a fair comparison exists, with source and date: AI → the older Claude model it matches with its release month plus today's Sonnet and Opus with their score; hardware → a known reference; service → what it replaces |
+| **Compared with** | wherever a fair comparison exists, with source and date; every line says what is compared and both numbers. AI: `as strong as Claude <model> from <Mon YYYY> (<benchmark> ours vs theirs)` and `<n> % of Opus <v>, <n> % of Sonnet <v> (<index> ours vs theirs)`; hardware → a known reference; service → what it replaces |
 | Cost (`model` entries) | cost per 1M tokens (in / out) for ours and today's cloud models in CHF; ours is "electricity only", estimates marked "est."; fixed costs per month in the AI setup ✔ |
 | ✅ / ⚠️ | anything with capabilities: one `- ✅ **Good at:**`, one `- ⚠️ **Weaker at:**` bullet ✔ for `model` |
 | Details | numbers that need more room: a small table (renders as a plain HTML table ✔ at build) or the linked doc |
 | Links | last line `**Links:**` ✔: Machines anchor, wiki page, related entries, no notes links ✔ |
 | Leave out | history, incidents, dates ✔, paths ✔, ports, config details |
 
-`model` entries need ✔: `**At a glance**` line, one `**Compared with Claude** (benchmarks as of <Mon YYYY>)` section with `≈`/`below`/`above` `Claude <model>, <Mon YYYY>`, `Sonnet <v> <score>`, `Opus <v> <score>`, a `per 1M … CHF` line, and the benchmarks doc in the Links line.
+`model` entries need ✔: `**At a glance**` line, one `**Compared with Claude** (benchmarks as of <Mon YYYY>)` section with `as strong as` / `weaker than` / `stronger than` `Claude <model> from <Mon YYYY>`, a `(<benchmark> <ours> vs <theirs>)`, `<n> % of Opus <v>` and `<n> % of Sonnet <v>`, a `per 1M … CHF` line, and the benchmarks doc in the Links line.
 
 Numbers for AI entries come from `docs/benchmarks.md` in `tomigorn/HomeLab-AI-Server` (sections 5, 6.1, 10, 11), never from memory: USD prices × its USD→CHF rate; ours = Wh per 1k tokens × its electricity price. Pattern to copy: `radar/2026-12-18/ai-setup.md`.
 

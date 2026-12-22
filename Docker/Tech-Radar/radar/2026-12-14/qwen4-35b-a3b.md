@@ -16,10 +16,9 @@ Default model for chat and coding.
 - **Memory:** ~10 of 12 GB VRAM · experts of 38 layers in RAM · 36 GB on disk
 
 **Compared with Claude** (benchmarks as of Dec 2026)
-- **Code, thinking on:** ≈ Claude 3.5 Sonnet (new), Oct 2024 (Aider 45.0 vs 51.6)
-- **Without thinking:** ≈ GPT-4o, Nov 2024, below every Claude on the Aider board
-- **Overall:** ≈ Claude Sonnet 5.5 at low effort (AA index 25 vs 26)
-- **Today's best:** Sonnet 5.5 55, Opus 5.5 59 (AA index, max effort)
+- **Code, thinking on:** as strong as Claude 3.5 Sonnet (new) from Oct 2024 (Aider coding test 45.0 % vs 51.6 %)
+- **Without thinking:** weaker than every Claude on that test, ≈ GPT-4o from Nov 2024 (18.3 % vs ~18 %)
+- **Vs today's best:** 42 % of Opus 5.5, 45 % of Sonnet 5.5 (overall AI index 25 vs 59 / 55)
 - **Cost per 1M (in / out):** ours ≈ CHF 0.02 / 0.5, electricity only · Alibaba's cloud CHF 0.05 / 0.31
 - **Cloud per 1M (in / out):** Sonnet 5.5 CHF 1.74 / 8.71 · Opus 5.5 CHF 3.48 / 17.42
 

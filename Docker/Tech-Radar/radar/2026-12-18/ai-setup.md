@@ -15,12 +15,12 @@ Our own AI on ai-server: chat, coding help and images, private and free to use.
 - **Power:** ~88 W idle · 205–225 W under load
 
 **Compared with Claude** (benchmarks as of Dec 2026)
-- **Chat and code:** ≈ Claude 3.5 Sonnet (new), Oct 2024 · precise mode ≈ Claude 3.7 Sonnet, Feb 2025
-- **Overall:** ≈ Claude Sonnet 5.5 at low effort · today Sonnet 5.5 55, Opus 5.5 59, ours 25 (AA index)
+- **Chat and code:** as strong as Claude 3.5 Sonnet (new) from Oct 2024 (Aider coding test 45.0 % vs 51.6 %)
+- **Precise mode:** as strong as Claude 3.7 Sonnet from Feb 2025 (Aider coding test 58.0 % vs 60.4 %)
+- **Vs today's best:** 42 % of Opus 5.5, 45 % of Sonnet 5.5 (overall AI index 25 vs 59 / 55) · ~1¾–2 years behind
 - **Cost per 1M (in / out):** ours ≈ CHF 0.02 / 0.5, electricity only · Qwen4 in Alibaba's cloud CHF 0.05 / 0.31
 - **Cloud per 1M (in / out):** Sonnet 5.5 CHF 1.74 / 8.71 · Opus 5.5 CHF 3.48 / 17.42
 - **Fixed costs:** power CHF ~5/month with auto-off, ~20/month always on (Claude Pro CHF ~17/month)
-- **In short:** about 1¾–2 years behind the best models
 
 - ✅ **Good at:** everyday chat, drafts, private topics, small functions, pictures
 - ⚠️ **Weaker at:** hard changes across many files, long tasks (about 2.5× slower than Claude)

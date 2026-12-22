@@ -15,8 +15,8 @@ Opt-in planner for Qwen4: plans the change, Qwen4 makes the edits.
 - **Hardware:** fast only on 128 GB unified memory (108 tok/s on a Mac Studio M5 Ultra, community)
 
 **Compared with Claude** (benchmarks as of Dec 2026)
-- **Precise coding:** ≈ Claude 3.7 Sonnet, Feb 2025 (Aider 58.0 vs 60.4), just below Opus 4
-- **Today's best:** Sonnet 5.5 55, Opus 5.5 59 (AA index, max effort)
+- **Precise coding:** as strong as Claude 3.7 Sonnet from Feb 2025 (Aider coding test 58.0 % vs 60.4 %)
+- **Vs today's best:** no own score; Qwen4 alone is 42 % of Opus 5.5, 45 % of Sonnet 5.5 (overall AI index)
 - **Cost per 1M (in / out):** ours ≈ CHF 0.07 / 1.0, electricity only (est. from its speed)
 - **Cloud per 1M (in / out):** Sonnet 5.5 CHF 1.74 / 8.71 · Opus 5.5 CHF 3.48 / 17.42
 
