@@ -19,7 +19,6 @@
 | Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Authentik: customizations as blueprints, one at a time, re-applied and checked after every upgrade ([spec](specs/authentik-blueprints.md)) | 🔨 steps 1–7 live 2026-12-19 (6 files, `apply-blueprints.sh`, check `authentik.blueprints`); next: retire each script after one survived upgrade, then step 8 dashboard/brand (last) |
-| Tech Stack: writing rules, hard facts at a glance, AI entries compared with Claude incl. cost per 1M tokens ([spec](specs/tech-radar-writing-rules.md)) | 🔨 spec OK 2026-12-22, next: build |
 
 ## Open questions
 
@@ -42,6 +41,7 @@
 
 ## Done
 
+- ✅ Tech Stack: writing rules (hard facts at a glance, `model` entries compared with Claude incl. cost per 1M tokens), checked by the tests (2026-12-22, [spec](specs/archive/tech-radar-writing-rules.md))
 - ✅ CI: every job of `ci.yml` green, first green GitHub run 2026-12-21 ([spec](specs/archive/ci-green.md))
 - ✅ Edge: `home.holy-grail.ch` retired, apex → SSO login, public-path checks on `sso` + `wiki` (tunnel), Cloudflare record deleted (2026-12-20, [spec](specs/archive/home-decommission.md))
 - ✅ Tech Stack: logo on entry pages, Caddy rewrites `/<any>/logo.svg` to the root, check `radar.item-logo` (2026-12-17, 50e9151b)

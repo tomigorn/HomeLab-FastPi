@@ -44,13 +44,13 @@ Our own AI on ai-server: chat, coding help and images, private and free to use.
 `~/HomeLab-AI-Server/docs/benchmarks.md` (GitHub `tomigorn/HomeLab-AI-Server`): 5.1 frontier scores and USD prices (AA index v5, 2026-12-14/17), 5.2–5.3 placement, electricity 27.7 Rp./kWh (ElCom median 2026), USD→CHF 0.871 (ECB 2026-12-16), fixed costs per month; energy 1.7–2.1 Wh per 1,000 generated tokens (measured). Input cost ~CHF 0.02 per 1M is an estimate from the measured prompt speed (680–1,160 tok/s at ~215 W): say "≈" and "estimate".
 
 ## Done-list
-| # | Item | Verified by |
-|---|---|---|
-| 1 | Writing rules in the Tech-Radar README; the repo `CLAUDE.md` and `claude-config/machines/fastpi.md` point to them | read |
-| 2 | Build check: summary ≤ 120, bullets ≤ 120 characters, `ai`-tagged entries have "Compared with" incl. today's Sonnet/Opus and a cost line | test red on the current texts, then green |
-| 3 | AI setup and every other `ai`-tagged entry rewritten; every comparison and price from `benchmarks.md` with date | verifier against the source |
-| 4 | All other entries meet the length limits (over-long bullets split or shortened, no fact lost) | build check over all entries + verifier 10 random vs old text |
-| 5 | Readable on desktop and phone | verifier screenshots: AI setup (desktop + phone), one hardware entry |
+| # | Item | Verified by | Result |
+|---|---|---|---|
+| 1 | Writing rules in the Tech-Radar README; the repo `CLAUDE.md` and `claude-config/machines/fastpi.md` point to them | read | ✅ 2026-12-22 |
+| 2 | Build check: summary ≤ 120, bullets ≤ 120 characters, `model`-tagged entries have "Compared with" incl. today's Sonnet/Opus and a cost line | test red on the current texts, then green | ✅ red 24 on HEAD, green now |
+| 3 | AI setup and every other `model`-tagged entry rewritten; every comparison and price from `benchmarks.md` with date | verifier against the source | ✅ all traced; Flash-Next/Laguna cost est. from speed; Heretic card figures from the AI-Server README |
+| 4 | All other entries meet the length limits (over-long bullets split or shortened, no fact lost) | build check over all entries + verifier 10 random vs old text | ✅ 19 entries shortened, 3 got a Details table, 10 checked: no fact lost |
+| 5 | Readable on desktop and phone | verifier screenshots: AI setup (desktop + phone), one hardware entry | ✅ shots ai-setup (desktop, phone), ai-server, llama-cpp, image-generation phone |
 
 ## Untouched
 - Front matter (title, ring, quadrant, tags): positions stay.
@@ -62,3 +62,6 @@ Our own AI on ai-server: chat, coding help and images, private and free to use.
 - 2026-12-22: today's Claude Sonnet and Opus with their score in every AI entry (⭐).
 - 2026-12-22: scope: rules + AI entries in full + shortening over-long bullets in all entries (⭐).
 - 2026-12-22: spec OK.
+- 2026-12-22: owner: the Claude comparison + cost line and their check apply to entries tagged `model` (new tag: AI setup and the text models), not to every `ai`-tagged entry; plumbing entries get a fair "Compared with" only where one exists (⭐).
+- 2026-12-22: tables render as HTML tables (probe build); `custom.css` gives them borders and sideways scroll on phones; used for Details in image-generation, llama-cpp, llama-queue.
+- 2026-12-22: Strix Halo and Apple Silicon not tagged `model`: they compare with ai-server, not with Claude.
