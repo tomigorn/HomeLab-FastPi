@@ -8,7 +8,7 @@
 # per-user Floppy account.
 #
 # Allow-list: the catch-all router only matches the URL prefixes the web UI uses
-# (Floppy 26.11.19, incl. covers = hash-named local cover files, youtube-player = GET embed page). Anything else (REST API, OAuth device server, health, new
+# (Floppy 26.11.19, incl. covers = hash-named local cover files, youtube-player = GET embed page), plus the REST API paths Home needs (tracker-home-api). Anything else (rest of the API, OAuth device server, health, new
 # upstream features) has no router and gets Traefik's 404. After a Floppy update,
 # compare the prefixes with HomeLab-Beefy Docker/Floppy README "Edge allow-list".
 #
@@ -41,6 +41,26 @@ http:
         - tracker-deny
       observability:
         accessLogs: false
+      tls:
+        certResolver: cloudflare
+
+    # Home loads its shelves from the REST API since Floppy 26.11: only these paths, browser session only (API keys dropped). Everything else under /api/ stays 403.
+    tracker-home-api:
+      rule: >-
+        Host(`tracker.holy-grail.ch`) && (
+        (Method(`GET`) && PathRegexp(`^/api/v1/home/(artwork/|row/[0-9]+/)?$`))
+        || (Method(`POST`) && PathRegexp(`^/api/v1/home/row/[0-9]+/sort/$`))
+        )
+      entryPoints: ["websecure"]
+      priority: 31
+      service: tracker
+      middlewares:
+        - authentik@file
+        - tracker-wake
+        - default-rate-limit@file
+        - tracker-no-api-keys
+        - tracker-body-limit
+        - tracker-secure-headers
       tls:
         certResolver: cloudflare
 
@@ -134,6 +154,12 @@ http:
         address: "http://192.168.1.2:9001/gate?port=8012&signed_in=1"
         maxResponseBodySize: 1048576   # 1 MiB, as authentik-forwardauth.yml; the gate answers with headers or a small page
         trustForwardHeader: false
+
+    tracker-no-api-keys:
+      headers:
+        customRequestHeaders:
+          Authorization: ""
+          X-API-Key: ""
 
     # No address matches: every request gets 403.
     tracker-deny:

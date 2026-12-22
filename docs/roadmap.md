@@ -42,6 +42,7 @@
 
 ## Done
 
+- ✅ Tracker: Home loads again after Floppy 26.11.19 (edge opens only the Home API paths), signed-in canary test `Docker/Authentik/scripts/tracker-browser-test.sh` (2026-12-22)
 - ✅ Edge: LAN wake pages of beefy and tower work again under `sniStrict` (TLS options `lan-selfsigned`, check `traefik.lan-wake-pages`, 2026-12-22)
 - ✅ Edge: TLS 1.2+ AEAD + `sniStrict`, tunnel verifies Traefik (Origin Server Name per route), wg-chores-demo own network, Cloudflare zone HSTS 12 months + preload (2026-12-22, [spec](specs/archive/edge-tls-tunnel-sni.md))
 - ✅ Tech Stack: writing rules (hard facts at a glance, `model` entries compared with Claude incl. cost per 1M tokens), checked by the tests (2026-12-22, [spec](specs/archive/tech-radar-writing-rules.md))
