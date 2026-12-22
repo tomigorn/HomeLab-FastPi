@@ -46,6 +46,9 @@ ND_SRC=${ND_SRC:-/home/buntu/.local/state/movie-downloads/night-downloads.prom}
 RT_DEST=${RT_DEST:-/var/lib/node-exporter/textfile/beefy_restore_test.prom}
 RT_SRC=${RT_SRC:-/var/lib/beefy-restore-test/restore-test.prom}
 
+RJ_DEST=${RJ_DEST:-/var/lib/node-exporter/textfile/beefy_pull.prom}
+REJECTED=()
+
 MAX_BYTES=${MAX_BYTES:-262144}
 
 # valid <file> <allowed names> <shared names>: every line is a sample, HELP/TYPE or comment of an allowed metric; any host label is "beefy"; shared names (families fastpi writes too) need host="beefy" and no HELP/TYPE
@@ -54,7 +57,7 @@ valid() {
     awk -v allow="^($2)\$" -v shared="^($3)\$" '
         BEGIN { name = "^[a-zA-Z_:][a-zA-Z0-9_:]*"; lbl = "^[a-zA-Z_][a-zA-Z0-9_]*=\"([^\"\\\\]|\\\\.)*\""
                 num = "^[-+]?([0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?|\\.[0-9]+([eE][-+]?[0-9]+)?|NaN|[-+]?Inf)$" }
-        function fail() { bad = 1; exit }
+        function fail(   n) { n = ($1 == "#") ? $3 : $0; sub(/[{ ].*/, "", n); print "  refused at " substr(n, 1, 80) > "/dev/stderr"; bad = 1; exit }
         /^[ \t]*$/ { next }
         /^# (HELP|TYPE) / { if ($3 !~ allow || $3 ~ shared) fail(); next }
         /^#/ { next }
@@ -87,17 +90,32 @@ valid() {
 fetch() {
     local tmp
     tmp=$(mktemp "$2.XXXXXX") || return 1
-    if ssh -o BatchMode=yes -o ConnectTimeout=5 "${HOST:-beefy-direct}" "head -c $((MAX_BYTES + 1)) $1" > "$tmp" 2>/dev/null \
-        && grep -q "^$3" "$tmp" && valid "$tmp" "$4" "${5:-^\$}"; then
+    if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "${HOST:-beefy-direct}" "head -c $((MAX_BYTES + 1)) $1" > "$tmp" 2>/dev/null; then
+        rm -f "$tmp"
+        return 1
+    fi
+    if grep -q "^$3" "$tmp" && valid "$tmp" "$4" "${5:-^\$}"; then
         chmod 0644 "$tmp"
         mv "$tmp" "$2"
     else
+        echo "rejected ${1##*/}, the old copy stays" >&2
+        REJECTED+=("${1##*/}")
         rm -f "$tmp"
         return 1
     fi
 }
 
-fetch "$SRC" "$DEST" 'beefy_idle_busy{' 'beefy_idle_[a-z_]+|beefy_boot_time_seconds' || { rm -f "$DEST" "$HB_DEST" "$ND_DEST"; exit 0; }
+# beefy_pull_rejected{file} for the alert BeefyPullRejected; kept while beefy is down
+report() {
+    local tmp f
+    tmp=$(mktemp "$RJ_DEST.XXXXXX") || return 1
+    { for f in "${REJECTED[@]}"; do echo "beefy_pull_rejected{file=\"$f\"} 1"; done
+      echo "beefy_pull_files_rejected ${#REJECTED[@]}"; } > "$tmp"
+    chmod 0644 "$tmp"
+    mv "$tmp" "$RJ_DEST"
+}
+
+fetch "$SRC" "$DEST" 'beefy_idle_busy{' 'beefy_idle_[a-z_]+|beefy_boot_time_seconds' || { rm -f "$DEST" "$HB_DEST" "$ND_DEST"; (( ${#REJECTED[@]} )) && report; exit 0; }
 fetch "$WD_SRC" "$WD_DEST" 'beefy_watchdog_digest_updated_timestamp_seconds ' 'beefy_watchdog_[a-z_]+' || true
 fetch "$ST_SRC" "$ST_DEST" 'beefy_storage_updated_timestamp_seconds ' 'beefy_(storage|nvme)_[a-z_]+' || true
 fetch "$MV_SRC" "$MV_DEST" 'beefy_mover_last_run_timestamp_seconds ' 'beefy_mover_[a-z_]+|beefy_disk_smart_raw' || true
@@ -117,3 +135,4 @@ fetch "$VB_SRC" "$VB_DEST" 'version_bump_last_run_timestamp_seconds{host="beefy"
 fetch "$EU_SRC" "$EU_DEST" 'docker_engine_update_last_run_timestamp_seconds{host="beefy"} ' 'docker_engine_update_[a-z_]+' || true
 fetch "$ND_SRC" "$ND_DEST" 'beefy_night_downloads_updated_timestamp_seconds ' 'beefy_night_downloads_[a-z_]+' || true
 fetch "$RT_SRC" "$RT_DEST" 'db_restore_test_run_timestamp_seconds{host="beefy"} ' 'db_restore_test_[a-z_]+' 'db_restore_test_[a-z_]+' || true
+report

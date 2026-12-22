@@ -56,7 +56,7 @@ export VB_DEST="$T/vb.prom" FAKE_VB="$T/vb" EU_DEST="$T/eu.prom" FAKE_EU="$T/eu"
 export FAKE_ID="$T/id" SM_DEST="$T/sm.prom" MM_DEST="$T/mm.prom" JP_DEST="$T/jp.prom" FAKE_SM="$T/sm" FAKE_MM="$T/mm" FAKE_JP="$T/jp"
 export PATH="$T:$PATH" DEST="$T/idle.prom" WD_DEST="$T/wd.prom" FAKE_WD="$T/wd" ST_DEST="$T/st.prom" MV_DEST="$T/mv.prom" FAKE_ST="$T/st" FAKE_MV="$T/mv"
 printf '%s\n' 'beefy_night_downloads_updated_timestamp_seconds 1600' 'beefy_night_downloads_sab_paused_since_timestamp_seconds 1550' > "$T/nd"
-export ND_DEST="$T/nd.prom" FAKE_ND="$T/nd"
+export ND_DEST="$T/nd.prom" FAKE_ND="$T/nd" RJ_DEST="$T/rj.prom"
 S="$HERE/beefy-idle-pull.sh"
 
 "$S"
@@ -186,6 +186,15 @@ cmp -s "$T/jp.prom" "$T/jp.before" && ok "oversized file rejected" || bad "overs
 good; printf '%s\n' 'security_rootkit_warnings{host="fastpi",tool="rkhunter"} 0' >> "$T/id"; "$S"
 [[ ! -e $T/idle.prom ]] && ok "idle file with foreign series removed" || bad "idle file with foreign series removed"
 good; "$S"; grep -qF 'indexer="Some \"Name\""' "$T/mm.prom" && grep -q beefy_idle_busy "$T/idle.prom" && ok "valid files (escaped label value) copied after rejections" || bad "valid files (escaped label value) copied after rejections"
+
+echo 'beefy_watchdog_digest_updated_timestamp_seconds 100' > "$T/wd"; echo 'beefy_storage_updated_timestamp_seconds 200' > "$T/st"; good; "$S"
+[[ $(cat "$T/rj.prom") == 'beefy_pull_files_rejected 0' ]] && ok "no rejection reported when every file is valid" || bad "no rejection reported when every file is valid" "$(cat "$T/rj.prom")"
+echo 'beefy_new_family_total 0' >> "$T/st"; err=$("$S" 2>&1)
+grep -qx 'beefy_pull_rejected{file="storage.prom"} 1' "$T/rj.prom" && grep -qx 'beefy_pull_files_rejected 1' "$T/rj.prom" && ok "rejected file reported as a metric" || bad "rejected file reported as a metric" "$(cat "$T/rj.prom")"
+[[ $err == *storage.prom* && $err == *beefy_new_family_total* ]] && ok "log names the file and the metric" || bad "log names the file and the metric" "$err"
+good; "$S"; echo 'node_x 1' >> "$T/id"; "$S" 2>/dev/null
+grep -qx 'beefy_pull_rejected{file="beefy-idle.prom"} 1' "$T/rj.prom" && ok "rejected idle file reported" || bad "rejected idle file reported"
+cp "$T/rj.prom" "$T/rj.before"; FAKE_DOWN=1 "$S"; cmp -s "$T/rj.prom" "$T/rj.before" && ok "report kept while beefy is down" || bad "report kept while beefy is down"
 
 echo "$PASS passed, $FAIL failed"
 [[ $FAIL == 0 ]]

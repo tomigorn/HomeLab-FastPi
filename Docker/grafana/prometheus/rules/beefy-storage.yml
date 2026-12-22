@@ -83,6 +83,19 @@ groups:
             beefy_storage.prom is missing or older than 3 days, so the disk-full alerts see old data.
             Check <code>systemctl status beefy-idle-pull.service</code> on fastpi and the writer of storage.prom on beefy.
 
+      # A new metric on beefy that the pull's name filter does not know drops the whole file, and the old copy stays: storage and media stuck unseen from 2026-12-17/18 to 22.
+      - alert: BeefyPullRejected
+        expr: beefy_pull_rejected == 1
+        for: 30m
+        labels:
+          severity: info
+          notify: digest
+        annotations:
+          summary: "beefy {{ $labels.file }} is rejected, its figures are frozen"
+          description: >-
+            fastpi refuses the file, usually because beefy writes a new metric name. <code>journalctl -u beefy-idle-pull</code> names the metric;
+            add it to that file's line in Server/4-Security-Monitoring/beefy-idle-pull.sh.
+
       # The four mover counters are only written on runs where the SSD tier is >= 70 % (absent otherwise), so these clear on a quiet night.
       - alert: BeefyMoverVerifyFailures
         expr: beefy_mover_verify_failures > 0

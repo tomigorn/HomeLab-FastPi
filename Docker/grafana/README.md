@@ -214,6 +214,7 @@ No alert rules (removed 2026-11-12): the service polls only while the page is vi
 | `BeefyMoverStagingOrphans` / `BeefyMoverDuplicates` | leftovers in `hdd-cold/.tier-staging` / videos on an SSD and the HDD at one path; `notify: digest` | info |
 | `BeefySsdWearHigh` | SSD `Wear_Leveling_Count` raw (P/E cycles, QVO rated ~1000) >= 800; `notify: digest` | info |
 | `BeefyStorageStale` | `beefy_storage.prom` older than 3 days or missing, for 1 h; `notify: digest` | info |
+| `BeefyPullRejected` | `beefy-idle-pull` refuses one of beefy's files (usually a new metric name), for 30 min; `notify: digest` | info |
 
 ## SABnzbd paused at night (beefy)
 

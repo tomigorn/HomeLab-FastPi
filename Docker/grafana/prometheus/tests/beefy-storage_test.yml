@@ -142,6 +142,26 @@ tests:
               summary: "beefy storage figures are stale"
               description: "beefy_storage.prom is missing or older than 3 days, so the disk-full alerts see old data. Check <code>systemctl status beefy-idle-pull.service</code> on fastpi and the writer of storage.prom on beefy."
 
+  - name: rejected file
+    interval: 5m
+    input_series:
+      - series: 'beefy_pull_rejected{file="storage.prom"}'
+        values: '1x10 _x10'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: BeefyPullRejected
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: BeefyPullRejected
+        exp_alerts:
+          - exp_labels: {severity: info, notify: digest, file: storage.prom}
+            exp_annotations:
+              summary: "beefy storage.prom is rejected, its figures are frozen"
+              description: "fastpi refuses the file, usually because beefy writes a new metric name. <code>journalctl -u beefy-idle-pull</code> names the metric; add it to that file's line in Server/4-Security-Monitoring/beefy-idle-pull.sh."
+      - eval_time: 80m
+        alertname: BeefyPullRejected
+        exp_alerts: []
+
   - name: mover counters, nothing to move, SMART alerts
     interval: 4m
     input_series:
