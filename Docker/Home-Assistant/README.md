@@ -630,8 +630,8 @@ Excluded sensors still show their live state; only the HA history graph / long-t
 
 - **Bluetooth disabled.** The Pi's onboard adapter (`hci0`) is auto-detected and
   spams the log (no D-Bus in the container). It is not needed (we use WiFi +
-  future Zigbee USB), so the **Bluetooth integration is deleted in the UI**
-  (*Settings → Devices & Services → Bluetooth → Delete*).
+  future Zigbee USB), so the **Bluetooth entry is disabled in the UI**
+  (*Settings → Devices & Services → Bluetooth → ⋮ on the entry → Disable*). Don't delete it: `default_config` rediscovers a deleted adapter and the error comes back.
 - **Animated rain-forecast map — shelved.** Evaluated Windy, meteoblue, RainViewer
   and the `weather-radar-card`. MeteoSwiss's own radar/nowcast **can't be embedded**
   in HA (its integration provides forecast *numbers* only), and the alternatives
