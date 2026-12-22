@@ -602,6 +602,7 @@ no MQTT broker / extra containers). Full hardware detail in
   - Vibration `TS0210` → **Eingang** (2nd of the pair still to pair).
   - Contact/window `TS0203` → **Schlafzimmer Tomas**.
   - Clock + temp/humidity `TS0601 _TZE284_d7lpruvi` (Tuya ZTH08, 3×AAA) → **WC**, "Clock with Temp/Humid". No built-in quirk: local one in `config/custom_zha_quirks/tuya_zth08.py` (copy of the built-in ZTH08-E quirk, same datapoints as Zigbee2MQTT), loaded via `zha: custom_quirks_path` in `configuration.yaml`. The clock asks for the time itself (on join and then periodically) and the quirk answers with Zurich local time; no automation needed. A quirk change needs an HA restart and a re-pair (button ~5 s) so the device gets the time at join.
+  - Temp/humidity `TS0201` (Wing, CR2032, no quirk needed) → **Wohnzimmer** and **Dusche**, "Temp/Humid – <room>", entities `sensor.<room>_temp_humid_*`.
 - **Gotcha — `TS0203` duplicate:** it exposes the real IAS-Zone entity (cluster
   `1280`, keep) *and* a bogus On/Off entity (cluster `6`, unique-id `…-1-6`) that
   never tracks the reed switch. Disable the cluster-6 one (`disabled_by: user` in
