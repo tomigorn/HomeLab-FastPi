@@ -153,7 +153,7 @@ class FlowHardeningTest(BlueprintShape, unittest.TestCase):
         self.assertEqual(got, {
             ("authentik_stages_authenticator_validate.authenticatorvalidatestage", "default-recovery-mfa"): {"not_configured_action": "deny", "device_classes": ["static", "totp", "webauthn"]},
             (email, "enrollment-email-verify"): {"token_expiry": "minutes=10"},
-            (email, "default-recovery-email"): {"token_expiry": "minutes=10"},
+            (email, "default-recovery-email"): {"token_expiry": "minutes=10", "activate_user_on_success": False},
         })
 
 

@@ -19,3 +19,6 @@ for stage in EmailStage.objects.all():
         print(f"STAGE {stage.name}: updated token_expiry")
     else:
         print(f"STAGE {stage.name}: ok")
+
+n = EmailStage.objects.filter(name="default-recovery-email", activate_user_on_success=True).update(activate_user_on_success=False)
+print(f"STAGE default-recovery-email: {'updated activate_user_on_success' if n else 'ok'}")

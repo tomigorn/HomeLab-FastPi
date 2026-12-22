@@ -227,7 +227,7 @@ Our customizations an upgrade can reset live as blueprints (spec `docs/specs/aut
 | `10-flow-titles.yaml` | titles of 3 sign-in flows | `flow-titles.py` |
 | `20-password-policies.yaml` | both password policies: 15+, HIBP, zxcvbn ≥ 2, static rules | `password-policies.py` |
 | `30-prompt-validation.yaml` | 2 expression policies (vault hint, unique email) + full `validation_policies` of 5 prompt stages | `password-vault-hint.py`, `unique-email.py` (fallback; same policy text, no trailing newline) |
-| `50-flow-hardening.yaml` | recovery MFA deny + device classes, email links 10 min | `flow-hardening.py` |
+| `50-flow-hardening.yaml` | recovery MFA deny + device classes, email links 10 min, a password reset never re-activates a disabled account | `flow-hardening.py` |
 | `60-login-one-page.yaml` | password field on the identification page | `login-one-page.py` (rollback: remove the file, then `-e LOGIN_ONE_PAGE=rollback`) |
 | `70-session-ttl.yaml` | login stage 1 day / +29 days | `session-ttl.sh` (proxy TTLs stay there) |
 

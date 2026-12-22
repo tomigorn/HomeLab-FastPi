@@ -3,7 +3,7 @@ version: 1
 metadata:
   name: holy-grail-flow-hardening
   labels:
-    blueprints.goauthentik.io/description: "Holy Grail: forgot password refuses accounts without an authenticator and accepts no mailbox-based second factor; email links (sign-up, forgot password) expire after 10 min. Was scripts/flow-hardening.py."
+    blueprints.goauthentik.io/description: "Holy Grail: forgot password refuses accounts without an authenticator and accepts no mailbox-based second factor; email links (sign-up, forgot password) expire after 10 min; a password reset never re-activates an account. Was scripts/flow-hardening.py."
 entries:
   - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
     state: present
@@ -27,3 +27,4 @@ entries:
       name: default-recovery-email
     attrs:
       token_expiry: minutes=10
+      activate_user_on_success: false
