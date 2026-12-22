@@ -65,3 +65,4 @@ Our own AI on ai-server: chat, coding help and images, private and free to use.
 - 2026-12-22: owner: the Claude comparison + cost line and their check apply to entries tagged `model` (new tag: AI setup and the text models), not to every `ai`-tagged entry; plumbing entries get a fair "Compared with" only where one exists (⭐).
 - 2026-12-22: tables render as HTML tables (probe build); `custom.css` gives them borders and sideways scroll on phones; used for Details in image-generation, llama-cpp, llama-queue.
 - 2026-12-22: Strix Halo and Apple Silicon not tagged `model`: they compare with ai-server, not with Claude.
+- 2026-12-22 (after done): owner: "≈ Claude …" lines unclear; every comparison says what it compares with both numbers (`as strong as Claude X from <month> (<benchmark> ours vs theirs)`) and the share of today's flagship (`42 % of Opus 5.5`); check and rules follow.
