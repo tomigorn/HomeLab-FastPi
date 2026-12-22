@@ -2,6 +2,11 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 22 December 2026
+
+**Nextcloud works away from home again.** Since October it only answered at home or over the VPN; now it works everywhere again. The Nextcloud apps (phone, computer, calendar and contacts sync) sign in with **Log in** in the app, which opens the Holy Grail login; a typed password is not accepted there. [Why you sometimes wait](apps/waiting.md)
+<!-- tags: cloud -->
+
 ## 18 December 2026
 
 **Audiobooks: complete details and author photos.** New books get their description, year and genres filled in, authors get a photo (11 new ones), and the books of a series now share a matching cover style. Older books with missing details were filled in too. [Audiobooks](apps/audiobookshelf.md)
