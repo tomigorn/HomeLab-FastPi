@@ -1493,6 +1493,20 @@ class BackgroundEnforce(BackgroundBase):
         self.assertEqual(self.wol.count(), 0)
         self.assertEqual([o["decision"] for o in self.observe()], ["background"] * len(paths))
 
+    def test_open_tv_app_left_alone_does_not_wake(self):
+        # Moonfin on a Samsung TV left open, every 50 min while beefy slept (log 2026-12-20 to 22)
+        ua = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146/6.0 TV Safari/537.36"
+        for p in ["/Items/abc/Images/Backdrop?maxWidth=1920&quality=80", "/Items/abc/Images/Logo?tag=t", "/Moonfin/Settings/Stream?ApiKey=k", "/socket?ApiKey=k&deviceId=d"]:
+            h = {"X-Forwarded-Uri": p, "X-Forwarded-Method": "GET", "CF-Connecting-IP": "198.51.100.21", "User-Agent": ua}
+            s, _, _, el = req("GET", JF, h)
+            self.assertEqual(s, 503, p)
+            self.assertLess(el, 0.8, p)
+        time.sleep(0.3)
+        self.assertEqual(self.wol.count(), 0)
+        self.assertEqual({o["decision"] for o in self.observe()}, {"background"})
+        req("GET", JF, dict(h, **{"X-Forwarded-Uri": "/Items/abc?userId=u"}))
+        self.assertGreaterEqual(self.wol.count(), 1)
+
     def test_other_paths_still_wake(self):
         for i, p in enumerate(["/Users/u1/Items?Filters=x", "/Users/u1", "/UserViews"]):
             self.wol.reset()

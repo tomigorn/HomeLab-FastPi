@@ -111,11 +111,14 @@ Found 2026-11-12 in the observe log: an Android TV with "Moonfin for Android TV"
 | Request | Class |
 |---|---|
 | `GET` of `/UserItems/Resume`, `/Shows/NextUp`, `/Items/Latest`, `/Users/<id>/Items/Latest`, `/Users/<id>/Items/Resume` | background |
+| `GET` of `/socket`, `/Items/<id>/Images/…`, `/Moonfin/Settings/Stream` (v2.5.0: an open app left alone) | background; never starts the follow-up window below |
 | ... but the same client sent a foreground request in the last 60 s (`BACKGROUND_FOREGROUND_SECONDS`) | foreground |
 | `GET /Users/<id>/Items` with `Limit`, no `ParentId`, within 20 s (`BACKGROUND_FOLLOWUP_SECONDS`, default 10; 20 here because the TV sends it 16–17 s later) after a background request of the same client was skipped (enforce) or would be (observe) (v2.2.0: Moonfin's library list right after its home rows) | background, logged `"followup": true`; it does not count as foreground and does not restart the 10 s |
-| anything else (`/System/Info/Public`, `/Users/<id>`, `/UserViews`, `/Users/<id>/Items`, playback, `/socket`, ...) | foreground |
+| anything else (`/System/Info/Public`, `/Users/<id>`, `/UserViews`, `/Users/<id>/Items`, `/Items/<id>`, playback, ...) | foreground |
 
 v2.3.0: several different background paths in a row stay background. Up to v2.2.0 a second one within 2 s counted as an app start and woke beefy; that is exactly the TV's hourly refresh (Resume, NextUp, then `/Users/<id>/Items/Latest` right after a NextUp), which still woke beefy 37 times between 25. and 30.11. A real app start sends `/UserViews`, `/Users/Me` and the like, which wake.
+
+v2.5.0: Moonfin left open on a Samsung TV woke beefy 7 times on 2026-12-22, always on a 50-minute grid, with only a websocket reconnect, artwork or the settings stream. In 6 days of its traffic every real use also sent other requests, which still wake. Not covered: the same TV now and then sends a lone `POST /Sessions/Capabilities/Full` or `/UserViews`; a real app start sends those too.
 
 `BACKGROUND_SKIP` decides what a background request does when it would start a wake:
 

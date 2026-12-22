@@ -1,4 +1,4 @@
-//! Lone background requests (TV home-screen row refreshes) while beefy sleeps: classify per client, optionally do not wake.
+//! Lone background requests (TV home-screen row refreshes, an open app left alone) while beefy sleeps: classify per client, optionally do not wake.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -45,6 +45,16 @@ pub fn is_background_path(method: &str, path: &str) -> bool {
     let p = normalize(path);
     let segs: Vec<&str> = p.split('/').skip(1).collect();
     matches!(segs.as_slice(), ["useritems", "resume"] | ["shows", "nextup"] | ["items", "latest"] | ["users", _, "items", "latest" | "resume"])
+}
+
+/// What an open app sends by itself with nobody using it: websocket reconnect, artwork of the shown screen, Moonfin's settings stream.
+pub fn is_idle_path(method: &str, path: &str) -> bool {
+    if !method.eq_ignore_ascii_case("GET") {
+        return false;
+    }
+    let p = normalize(path);
+    let segs: Vec<&str> = p.split('/').skip(1).collect();
+    matches!(segs.as_slice(), ["socket"] | ["moonfin", "settings", "stream"] | ["items", _, "images", _, ..])
 }
 
 /// The library-row list (`/Users/<id>/Items` with `Limit`, no `ParentId`) Moonfin sends right after its home rows.
@@ -99,7 +109,7 @@ impl Tracker {
     /// client within the window (several home rows in a row stay background: the TV's hourly refresh). Follow-up: the
     /// library-row list within the follow-up window after a skipped background request of the same client.
     pub fn classify(&self, key: &str, method: &str, path: &str, query: &str, now: f64) -> Class {
-        let bg_path = is_background_path(method, path);
+        let bg_path = is_background_path(method, path) || is_idle_path(method, path);
         let mut clients = self.lock();
         if clients.len() >= MAX_CLIENTS && !clients.contains_key(key) {
             let keep = self.foreground_seconds.max(self.followup_seconds);
@@ -119,7 +129,7 @@ impl Tracker {
         if seen.foreground > now - self.foreground_seconds { Class::Foreground } else { Class::Background }
     }
 
-    /// A background request of this client did not (enforce) or would not (observe) wake beefy; follow-ups never re-arm.
+    /// A home-row request of this client did not (enforce) or would not (observe) wake beefy; idle requests and follow-ups never arm the follow-up.
     pub fn skipped(&self, key: &str, method: &str, path: &str, now: f64) {
         if !is_background_path(method, path) {
             return;
@@ -185,6 +195,34 @@ mod tests {
         assert!(!is_followup_request("POST", ITEMS, "Limit=5"));
         assert!(!is_followup_request("GET", "/Users/abc/Items/Latest", "Limit=5"));
         assert!(!is_followup_request("GET", "/UserViews", "Limit=5"));
+    }
+
+    #[test]
+    fn idle_paths() {
+        for p in ["/socket", "/Moonfin/Settings/Stream", "/Items/abc/Images/Backdrop", "/items/abc/images/Backdrop/0"] {
+            assert!(is_idle_path("GET", p), "{p}");
+            assert!(!is_background_path("GET", p), "{p}");
+        }
+        for p in ["/Items/abc", "/Moonfin/Settings", "/Moonfin/Ping", "/Items/abc/PlaybackInfo", "/socket/x", "/UserViews"] {
+            assert!(!is_idle_path("GET", p), "{p}");
+        }
+        assert!(!is_idle_path("POST", "/Items/abc/Images/Primary"));
+    }
+
+    #[test]
+    fn idle_requests_are_background_until_the_client_does_something() {
+        let t = Tracker::new(60.0, 10.0);
+        assert_eq!(t.classify("a", "GET", "/socket", "", 100.0), Class::Background);
+        assert_eq!(t.classify("a", "GET", "/Items/abc/Images/Backdrop", "", 101.0), Class::Background);
+        assert_eq!(t.classify("a", "GET", "/Items/abc", "", 102.0), Class::Foreground);
+        assert_eq!(t.classify("a", "GET", "/socket", "", 103.0), Class::Foreground);
+    }
+
+    #[test]
+    fn idle_requests_never_arm_the_followup() {
+        let t = Tracker::new(60.0, 10.0);
+        skip(&t, "a", "/socket", 100.0);
+        assert_eq!(t.classify("a", "GET", "/Users/abc/Items", "Limit=24", 101.0), Class::Foreground);
     }
 
     #[test]
