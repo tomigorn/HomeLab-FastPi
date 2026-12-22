@@ -18,6 +18,7 @@ Everything changed on a service beyond its stock image: plugins, injected script
 | Customization | Where | Reapply | Verify | Update can break |
 |---|---|---|---|---|
 | Pinned tag, plugin test before a bump | `docker-compose.yaml`, `scripts/traefik-plugin-test.sh` | `update-project.sh Traefik pull` runs the test first | `traefik.version-pin`: running image = compose pin (traefik:v3.x.y) | a new tag rejecting the plugins or the experimental block |
+| TLS options default: TLS 1.2+, ECDHE-ECDSA AEAD only, `sniStrict` (S5, 2026-12-22) | `traefik/dynamic/tls.yml` | file reload | smoke `tls :443 …`, `tls :8443 …` (CBC-SHA1 and no SNI refused) | a cipher name dropped by Go, a new tunnel route without Origin Server Name |
 | Open-redirect guard: `sso.holy-grail.ch` requests whose `next=` starts with `//`, `/\`, `\` or a scheme (`http:`, `javascript:`) end at `noop@internal` (418); Authentik only refuses a `next` with a host (review 2026-11-14) | `traefik/dynamic/sso.yml` router `authentik-open-redirect-guard` | hot reload | `traefik.sso-open-redirect`: 7 attack links → 0 off-site, `next=/if/user/` still redirects | Authentik starting to use absolute `next` URLs (logins would 418) |
 | Access log: AI routers masked in place every 5 min (UUIDs → `[id]`, `q=` → `[removed]`, model image `id=` → `[model]`), same line length so CrowdSec's tail is unaffected; logrotate 7 days (review 2026-12-14 #9) | `log-mask/`, `systemd/traefik-log-mask.*`, `/usr/local/bin/traefik-log-mask`, `logrotate/traefik` | README "Access log masking" install lines | `traefik.log-mask`: timer + last run + units → `active success same 0` AI UUIDs in rotated plain files; `traefik.logrotate`: → same | the access log line layout (router = 4th quoted field from the end), Open WebUI new id formats in paths |
 | Local plugins realip + crowdsec bouncer (no registry download) | `traefik/plugins-local/`, `experimental.localPlugins` in `traefik/traefik.yml` | `docker compose up -d` | `traefik.local-plugins`: "Plugins loaded" log line → crowdsec-bouncer, realip; `traefik.config-reload`: last reload success metric set | Yaegi changes: plugin fails to load, websecure invalid, every route 404 |
@@ -220,6 +221,7 @@ Token routers: `traefik.lt-token-routers` (Traefik).
 |---|---|---|---|---|
 | Pinned tag, no autoupdate, metrics, token file | `docker-compose.yaml` | `docker compose up -d` | `cf.pin`: → cloudflared:YYYY.M.P; `cf.no-autoupdate-metrics`: → command flags; `cf.tunnel-connections`: → 1+ | flag changes |
 | Address in the host-guard SSH range | `docker-compose.yaml` network | `docker compose up -d` | `cf.host-guard-range`: → 172.20.; `cf.public-path`: home through Cloudflare → 200 | network recreated |
+| Every route: Origin Server Name = hostname, TLS verification on (Traefik `sniStrict`) | Cloudflare dashboard (remote config) | dashboard, per route (`README.md` Routes) | smoke `tunnel verifies origin cert`: → 0 noTLSVerify | a new route added without the name (fails at once) |
 
 ## adguard
 

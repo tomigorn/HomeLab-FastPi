@@ -38,6 +38,16 @@ check "traefik version"            "^$(t=$(tag_of "$(compose_image traefik)"); e
 check "public site (sso login)"    '^200$' "$(http https://sso.holy-grail.ch/if/flow/default-authentication-flow/)"
 check "scanner filter (/.env)"     '^403$' "$(http https://cloud.holy-grail.ch/.env)"
 running cloudflared crowdsec
+# S5: tls.options.default (dynamic/tls.yml). :443 LAN + tunnel, :8443 direct (wg-aemtli = default options there; sso/ai use direct-modern).
+tls() { timeout 6 openssl s_client -connect "192.168.1.2:$1" "${@:2}" </dev/null 2>&1 | grep -o -m1 -E 'Cipher is [^ ]+'; }
+for t in "443 sso.holy-grail.ch" "8443 wg-aemtli.ddns.net"; do read -r port sni <<<"$t"
+  check "tls :$port 1.0 1.1 refused"    '^Cipher is \(NONE\) Cipher is \(NONE\)$' "$(tls "$port" -servername "$sni" -tls1 -cipher DEFAULT@SECLEVEL=0) $(tls "$port" -servername "$sni" -tls1_1 -cipher DEFAULT@SECLEVEL=0)"
+  check "tls :$port 1.2 1.3 accepted"   '^Cipher is ECDHE-ECDSA-[A-Z0-9-]+ Cipher is TLS_' "$(tls "$port" -servername "$sni" -tls1_2) $(tls "$port" -servername "$sni" -tls1_3)"
+  check "tls :$port CBC-SHA1 refused"   '^Cipher is \(NONE\)$' "$(tls "$port" -servername "$sni" -tls1_2 -cipher 'ECDHE-RSA-AES128-SHA:AES256-SHA:ECDHE-ECDSA-AES128-SHA:ECDHE-ECDSA-AES256-SHA')"
+  check "tls :$port no SNI refused"     '^(Cipher is \(NONE\))?$' "$(tls "$port" -noservername)"
+done
+# I-3: the tunnel verifies Traefik's certificate (Origin Server Name per route, Cloudflare dashboard).
+check "tunnel verifies origin cert" '^0 noTLSVerify$' "$(docker logs cloudflared 2>&1 | grep -o 'config=.*' | tail -1 | grep -o 'noTLSVerify\\":true' | wc -l) noTLSVerify"
 check "cloudflared in host-guard ssh range" '^172\.20\.' "$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' cloudflared)"
 check "host-guard rules.v4 persisted" '^1$' "$(grep -c '^-A INPUT -i br-+ -j HOST-GUARD$' /etc/iptables/rules.v4 2>/dev/null || sudo -n grep -c '^-A INPUT -i br-+ -j HOST-GUARD$' /etc/iptables/rules.v4)"
 check "bouncer fails open"          '^stream -1$' "$(awk '/crowdsecMode:/{m=$2} /updateMaxFailure:/{f=$2} END{print m, f}' /home/pi/Projects/Docker/Traefik/traefik/dynamic/crowdsec.yml)"

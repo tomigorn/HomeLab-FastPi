@@ -1,0 +1,16 @@
+# S5: every router without its own tls.options. Same set as direct-modern (ai-direct.yml): the certs are EC256, so only ECDSA suites; TLS 1.3 ciphers are fixed by Go.
+# sniStrict: a handshake without a known name is refused. The tunnel sends the name since 2026-12-22 (Origin Server Name per route in the Cloudflare dashboard); rollback: delete this file (hot reload).
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: true
+      cipherSuites:
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+        - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+      curvePreferences:
+        - X25519MLKEM768
+        - X25519
+        - CurveP256
+        - CurveP384

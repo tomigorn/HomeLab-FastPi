@@ -39,6 +39,20 @@ Files in `traefik/secrets/` (gitignored, mounted at `/secrets`), never env value
 
 Both use `keyType: EC256` since 2026-12-01 (TLS handshake ~45 → ~22 ms on the LAN; RSA-4096 before). A changed `keyType` only applies to new certificates: to reissue, stop Traefik, remove the entries from the storage file, start it (DNS certs come back in parallel in ~30 s, default cert meanwhile). Backup of the RSA state: `~/backups/traefik-acme/2026-12-01-pre-ec256/`.
 
+## TLS options (2026-12-22)
+
+Spec: `docs/specs/archive/edge-tls-tunnel-sni.md`. `dynamic/tls.yml` = `tls.options.default`, for every router without its own options (hot reload).
+
+| Setting | Value |
+|---|---|
+| Versions | TLS 1.2 + 1.3 |
+| TLS 1.2 ciphers | ECDHE-ECDSA with AES-GCM or CHACHA20 only (certs are EC256), same set as `direct-modern` |
+| `sniStrict` | on: a handshake without a known name is refused (no "TRAEFIK DEFAULT CERT") |
+| Check | smoke test `tls :443 …`, `tls :8443 …` |
+| Rollback | `rm traefik/dynamic/tls.yml` (back in seconds) |
+
+The tunnel sends the name: every Cloudflare route has Origin Server Name = its hostname, certificate verification on (`../cloudflared/README.md`). A script that calls Traefik by IP must send the name (`curl --resolve <host>:443:<ip>`), never `Host:` alone. The log warns that TLS 1.2 key exchange is not post-quantum: expected, TLS 1.3 clients use X25519MLKEM768.
+
 Encoded path characters (`encodedCharacters`, 400): `websecure` refuses `%2F` `%5C` `%00` (`%25 %3B %3F %23` stay allowed, they occur in file names); `langtool` refuses all seven. Check: `traefik.encoded-chars`.
 
 `requests.holy-grail.ch` enforces a `Content-Security-Policy` (`dynamic/requests.yml`, verified 2026-10-31 with a logged-in canary in `streaming-requesters` over discover, movie, TV, requests, search, profile). Only violation: Zod 4's `Function("")` probe (`unsafe-eval`, try/catch, falls back to non-JIT parsing), so `'unsafe-eval'` stays out. Re-test: add the canary with `Authentik/scripts/canary-groups.sh add streaming-requesters`, enable it, run a Playwright probe, then `remove` + `canary-disable.sh`. Download-now: with manage-requests the `/_download-now/api` call returned 200 and `download-now.js` ran with no extra violation, but the button only shows for a title with a running search or download, and pressing it changes real Radarr/Sonarr state, so the button itself was not pressed. `img-src` includes `https://sso.holy-grail.ch/avatar-img/`: avatars chosen in the avatar picker load from there (missing it broke those profile pictures, fixed 2026-10-31; the canary has no picker avatar, so the probe missed it). Next.js 16.4's Turbopack inline bootstrap does not need a hash or `'unsafe-inline'`: Seerr's own image serves it as `/hg-turbopack-bootstrap.js` (HomeLab-BeefyServer `Seerr/image/patches/`, 2026-11-02).
@@ -70,7 +84,7 @@ Spec: `docs/specs/ai-direct-https.md`. Internet → router WAN 443 → `:8443` (
 | Upload cap 100 MiB, only on `POST /api/v1/files/` (buffering would hold streamed answers) | `ai-direct-upload-limit` |
 | CrowdSec + real-ip | `langtool` entrypoint (as `websecure`) |
 
-`encodedCharacters` on `langtool` refuses all seven: 0 of 12'522 `ai` requests in 14 days had one in the path (query strings are not checked). `sniStrict` is not set: it only acts in the shared `default` TLS options.
+`encodedCharacters` on `langtool` refuses all seven: 0 of 12'522 `ai` requests in 14 days had one in the path (query strings are not checked). `sniStrict` is set in the shared `default` TLS options (`dynamic/tls.yml`, section TLS options).
 
 DNS: `scripts/ai-direct-dns.sh` (backup/apply/rollback). Checks: smoke test "Direct path", Prometheus job `blackbox-direct` (`DirectPathDown`). The AI logs in on `sso` (embedded outpost) since 2026-12-14; the AI's own outpost and `auth.holy-grail.ch` are retired (git history: `auth-direct.yml`, `scripts/ai-direct-auth-switch.sh`).
 
@@ -94,6 +108,7 @@ Not replaced: Cloudflare's volumetric DDoS absorption. `/static/` skips AppSec (
 
 | Piece | Where |
 |---|---|
+| Zone HSTS on proxied names: 12 months, includeSubDomains, preload, No-Sniff on (since 2026-12-22, before 6 months without preload); forward-auth 302 redirects carry no HSTS (neither Traefik nor Cloudflare adds it) | Cloudflare dashboard, SSL/TLS → Edge Certificates |
 | Apex DNS: CNAME `holy-grail.ch` → home DDNS name, DNS-only (proxied, Cloudflare would replace the header with its zone HSTS: 6 months, no `preload`) | Cloudflare DNS |
 | Apex route: header `max-age=31536000; includeSubDomains; preload`, 307 (temporary) → `sso.holy-grail.ch`; `http://` → 301 to `https://holy-grail.ch` (`web` entrypoint) | `dynamic/apex.yml` (`langtool` + `websecure`) |
 | Check | post-update `traefik.apex-hsts-preload`; `curl -s "https://hstspreload.org/api/v2/status?domain=holy-grail.ch"` |
