@@ -146,7 +146,7 @@ Added **2026-07-03**: a **SONOFF ZBDongle-P** Zigbee 3.0 USB coordinator, plugge
 |---|---|---|---|---|---|
 | Tuya Zigbee Vibration Sensor | `TS0210` | 2 | 2025-07-25 | 7.75 (for 2) | 1 paired → **Eingang** (IEEE `a4:c1:38:79:b3:3a:0e:a5`); 1 still to pair |
 | Tuya Zigbee Contact Sensor | `TS0203` | 1 | 2025-07-25 | 5.30 | Paired → **Schlafzimmer Tomas** (IEEE `a4:c1:38:08:38:6a:88:86`) |
-| Tuya clock with temp/humidity | `TS0601` (`_TZE284_d7lpruvi`) | 1 | ? | ? | Paired 2026-12-22 → **WC** (IEEE `a4:c1:38:b6:b4:79:4b:7e`), entities `*.wc_clock_with_temp_humid_*` |
+| Tuya clock with temp/humidity | `TS0601` (`_TZE284_d7lpruvi`) | 1 | ? | ? | Paired 2026-12-22 → **WC** (IEEE `a4:c1:38:b6:b4:79:4b:7e`), entities `*.wc_temp_humid_*` |
 | Tuya temp/humidity sensor | `TS0201` (Wing) | 2 | ? | ? | Paired 2026-12-22 → **Wohnzimmer** (IEEE `a4:c1:38:82:3c:3c:ff:ff`) and **Dusche** (IEEE `a4:c1:38:82:43:e4:ff:ff`), entities `*.<area>_temp_humid_*` |
 | Aqara temp/humidity/pressure sensor | `lumi.weather` | 1 | ? | ? | Paired 2026-12-22 → **Esszimmer** (IEEE `00:15:8d:00:0a:b6:37:81`), entities `*.esszimmer_temp_humid_*` |
 
