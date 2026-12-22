@@ -272,7 +272,7 @@ if timeout 2 bash -c '</dev/tcp/192.168.1.102/22' 2>/dev/null; then
   check "portainer agent"          'portainer/agent:2\.45\.6 Up' "$(grep portainer <<<"$r")"
   for s in radarr sonarr prowlarr sabnzbd gluetun seerr; do check "beefy $s up" "Up" "$(grep -i "$s" <<<"$r" | head -1)"; done
   for s in floppy floppy-redis; do check "beefy $s healthy" "^$s .*\(healthy\)" "$(grep "^$s " <<<"$r")"; done
-  check "floppy version"           'floppy:26\.10\.29 ' "$(grep '^floppy ' <<<"$r")"
+  check "floppy version"           'floppy:26\.11\.19 ' "$(grep '^floppy ' <<<"$r")"
   check "floppy snapshot < 2 days" '^floppybackup=yes$' "$(grep floppybackup= <<<"$r")"
   pinned beefy "$(timeout 60 ssh -o BatchMode=yes beefy 'sudo docker inspect $(sudo docker ps -q)' 2>/dev/null)"
   policy beefy "$(timeout 60 ssh -o BatchMode=yes beefy 'python3 ~/Projects/Docker/_global/scripts/policy_check.py' 2>&1)" "ssh beefy-direct python3 Projects/Docker/_global/scripts/policy_check.py"
