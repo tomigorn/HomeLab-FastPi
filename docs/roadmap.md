@@ -42,6 +42,7 @@
 
 ## Done
 
+- ✅ Edge: TLS 1.2+ AEAD + `sniStrict`, tunnel verifies Traefik (Origin Server Name per route), wg-chores-demo own network, Cloudflare zone HSTS 12 months + preload (2026-12-22, [spec](specs/archive/edge-tls-tunnel-sni.md))
 - ✅ Tech Stack: writing rules (hard facts at a glance, `model` entries compared with Claude incl. cost per 1M tokens), checked by the tests (2026-12-22, [spec](specs/archive/tech-radar-writing-rules.md))
 - ✅ CI: every job of `ci.yml` green, first green GitHub run 2026-12-21 ([spec](specs/archive/ci-green.md))
 - ✅ Edge: `home.holy-grail.ch` retired, apex → SSO login, public-path checks on `sso` + `wiki` (tunnel), Cloudflare record deleted (2026-12-20, [spec](specs/archive/home-decommission.md))
