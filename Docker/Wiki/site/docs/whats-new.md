@@ -4,6 +4,9 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 22 December 2026
 
+**Tracker updated.** The start page, long lists, calendar, history and statistics load faster. [Watch history (Tracker)](apps/tracker.md)
+<!-- tags: tracker -->
+
 **Nextcloud works away from home again.** Since October it only answered at home or over the VPN; now it works everywhere again. The Nextcloud apps (phone, computer, calendar and contacts sync) sign in with **Log in** in the app, which opens the Holy Grail login; a typed password is not accepted there. [Why you sometimes wait](apps/waiting.md)
 <!-- tags: cloud -->
 
