@@ -69,6 +69,8 @@ services:
         ipv4_address: 10.24.23.3
       traefik_wg_chores:
         ipv4_address: 10.24.24.3
+      traefik_wg_chores_demo:
+        ipv4_address: 10.24.27.3
       traefik_mouse:
         ipv4_address: 10.24.25.3   # qBittorrent/SABnzbd (mouse) bypass their login for this IP only
     dns:
@@ -163,6 +165,12 @@ networks:
     ipam:
       config:
         - subnet: 10.24.24.0/28
+  # wg-chores-demo (public, open sign-in): its own network, apart from the WG's server
+  traefik_wg_chores_demo:
+    name: traefik_wg_chores_demo
+    ipam:
+      config:
+        - subnet: 10.24.27.0/28
 
 # =========================================================
 # Volumes =================================================

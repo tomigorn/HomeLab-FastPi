@@ -24,7 +24,7 @@ services:
       OPEN_REGISTRATION: "false"
       DEMO_MODE: "true"
       DEMO_PASSWORD_FILE: /run/secrets/demo_password # leak-check: ok
-      TRUSTED_PROXIES: 10.24.24.3   # Traefik's pinned address on traefik_wg_chores
+      TRUSTED_PROXIES: 10.24.27.3   # Traefik's pinned address on traefik_wg_chores_demo
     secrets:
       - demo_password
     volumes:
@@ -32,8 +32,8 @@ services:
     tmpfs:
       - /tmp:size=16m,noexec,nosuid,nodev
     networks:
-      traefik_wg_chores:   # shared only with Traefik
-        ipv4_address: 10.24.24.4   # pinned: an unpinned app grabbed Traefik's .3 at boot (2026-11-24 outage)
+      traefik_wg_chores_demo:   # shared only with Traefik
+        ipv4_address: 10.24.27.4   # pinned: an unpinned app grabbed Traefik's .3 at boot (2026-11-24 outage)
     healthcheck:
       test: ["CMD", "/wg-chores", "healthcheck"]
       interval: 30s
@@ -49,7 +49,7 @@ secrets:
 # Networks ================================================
 # =========================================================
 networks:
-  traefik_wg_chores:
+  traefik_wg_chores_demo:
     external: true   # defined in Docker/Traefik/docker-compose.yaml
 
 # =========================================================
