@@ -99,10 +99,10 @@ fetch() {
 
 fetch "$SRC" "$DEST" 'beefy_idle_busy{' 'beefy_idle_[a-z_]+|beefy_boot_time_seconds' || { rm -f "$DEST" "$HB_DEST" "$ND_DEST"; exit 0; }
 fetch "$WD_SRC" "$WD_DEST" 'beefy_watchdog_digest_updated_timestamp_seconds ' 'beefy_watchdog_[a-z_]+' || true
-fetch "$ST_SRC" "$ST_DEST" 'beefy_storage_updated_timestamp_seconds ' 'beefy_storage_[a-z_]+' || true
+fetch "$ST_SRC" "$ST_DEST" 'beefy_storage_updated_timestamp_seconds ' 'beefy_(storage|nvme)_[a-z_]+' || true
 fetch "$MV_SRC" "$MV_DEST" 'beefy_mover_last_run_timestamp_seconds ' 'beefy_mover_[a-z_]+|beefy_disk_smart_raw' || true
 fetch "$SM_SRC" "$SM_DEST" 'smart_exporter_last_run_timestamp_seconds{' 'smart_[a-z_]+' 'smart_[a-z_]+' || true
-fetch "$MM_SRC" "$MM_DEST" 'beefy_media_metrics_updated_timestamp_seconds ' 'beefy_(downloads_[a-z_]+|requests|request_badges|media_metrics_[a-z_]+|retention_[a-z0-9_]+|library_[a-z_]+)|indexer_(used|limit|bar_[a-z_]+)' 'indexer_[a-z_]+' || true
+fetch "$MM_SRC" "$MM_DEST" 'beefy_media_metrics_updated_timestamp_seconds ' 'beefy_(downloads_[a-z_]+|import_chain_[a-z_]+|requests|request_badges|media_metrics_[a-z_]+|retention_[a-z0-9_]+|library_[a-z_]+)|indexer_(used|limit|bar_[a-z_]+)' 'indexer_[a-z_]+' || true
 fetch "$JP_SRC" "$JP_DEST" 'jf_popular_last_run_timestamp_seconds ' 'jf_popular_[a-z_]+' || true
 fetch "$PB_SRC" "$PB_DEST" 'jellyfin_playback_watch_last_poll_timestamp_seconds ' 'jellyfin_playback_[a-z0-9_]+' || true
 fetch "$DR_SRC" "$DR_DEST" 'drift_last_run_timestamp_seconds{host="beefy"} ' 'drift_(items|collect_errors|last_run_timestamp_seconds)' 'drift_(items|collect_errors|last_run_timestamp_seconds)' || true
