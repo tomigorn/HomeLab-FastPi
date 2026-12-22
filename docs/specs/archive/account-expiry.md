@@ -17,7 +17,7 @@ A guest account gets an end date and is disabled on that day without anyone reme
 | 1 | Past date: account disabled, sessions ended, login refused | ✅ canary, real login, 2026-12-22 |
 | 2 | Future date or no date: untouched | ✅ canary, 2026-12-22 |
 | 3 | Protected accounts and unreadable dates are refused | ✅ 2026-12-22 |
-| 4 | Date on an invite reaches the account | 🟡 checked with Authentik's own write function; open: the first real sign-up |
+| 4 | Date on an invite reaches the account | ✅ first real sign-up, 2026-12-23 |
 | 5 | Timer, tests, README, `CUSTOMIZATIONS.md`, post-update check | ✅ 2026-12-22 |
 
 ## Decisions
