@@ -7,6 +7,7 @@ if want homeassistant; then
   check ha.http-trust '^True \[.172\.24\.0\.0/16.\]$' "$(sudo -n python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["data"]["stable"]; print(d["use_x_forwarded_for"], d["trusted_proxies"])' "$HAD/config/.storage/http" 2>&1)"
   check ha.via-traefik '^200$' "$(curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve ha.holy-grail.ch:443:192.168.1.2 https://ha.holy-grail.ch/)"
   check ha.zigbee-device '^ok$' "$(docker exec homeassistant test -e /dev/ttyUSB0 && echo ok)"
+  check ha.zha-quirk-zth08 '^ok$' "$(docker exec homeassistant python3 -c "import runpy; runpy.run_path('/config/custom_zha_quirks/tuya_zth08.py'); print('ok')" 2>&1 | tail -1)"
 fi
 check ha.person-pictures '^(ok [0-9]+/[0-9]+|inactive no token)$' "$(python3 "$HAD/../Avatar-Picker/scripts/avatar-sync.py" --check ha 2>&1 | tail -1)"
 if want homeassistant; then

@@ -76,3 +76,7 @@ auth_oidc:
     # Authentik has no "groups" scope; the groups claim comes with "profile".
     include_groups_scope: false
     default_redirect: true
+
+# Local ZHA quirks for devices the built-in set misses (README "Zigbee (ZHA)").
+zha:
+  custom_quirks_path: /config/custom_zha_quirks/
