@@ -6,7 +6,8 @@ tags: [ai-server, ai]
 ---
 
 Metasearch behind the web search of every model.
-- **Engines:** Yahoo · Mwmbl · our YaCy index · Yandex only in the copyright profile (DuckDuckGo, Brave, Qwant, Google, Mojeek refuse or fail from the VPN exit)
+- **Engines:** Yahoo · Mwmbl · our YaCy index · Yandex only in the copyright profile
+- **Dropped engines:** DuckDuckGo, Brave, Qwant, Google, Mojeek refuse or fail from the VPN exit
 - **Privacy:** no query logging · listens inside the VPN network only · cache in RAM
 - **Output:** JSON for the fetcher
 

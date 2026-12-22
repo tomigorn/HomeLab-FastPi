@@ -9,7 +9,7 @@ Chat page for the local models.
 - **Address:** ai.holy-grail.ch
 - **Login:** Holy Grail login (OIDC) · group ai-users for users, ai-admins for admins
 - **Privacy:** admins cannot read or export other users' chats · chats live in an encrypted volume
-- **Path:** direct HTTPS on the home IP, no Cloudflare · login through the Holy Grail SSO · a wake gate starts the machine when it sleeps
+- **Path:** direct HTTPS on the home IP, no Cloudflare · Holy Grail SSO login · wake gate starts the machine when asleep
 - **Extras:** own functions show speed under each answer and let uncensored chats expire after 7 days unless kept
 - **Uncensored model:** visible to all chat users, with warnings and a 7-day deletion unless kept
 

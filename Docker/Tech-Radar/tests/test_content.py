@@ -1,12 +1,13 @@
 import json
 import re
 import unittest
+from itertools import groupby
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 QUADRANTS = {"languages", "hardware", "devops", "services"}
 RINGS = {"production", "daily", "learning", "retired"}
-TAGS = {"fastpi", "beefy", "tower", "security", "media", "network", "sso", "monitoring", "device", "dev", "ai-server", "ai"}
+TAGS = {"fastpi", "beefy", "tower", "security", "media", "network", "sso", "monitoring", "device", "dev", "ai-server", "ai", "model"}
 IPV4 = re.compile(r"\b\d{1,3}(\.\d{1,3}){3}\b")
 MAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
@@ -20,6 +21,18 @@ def parse(path):
         k, _, v = line.partition(":")
         meta[k.strip()] = v.strip()
     return text, meta, m.group(2)
+
+
+def sections(body):
+    """Bullet groups split by any other line or a blank line, as (line before the group, bullets)."""
+    out, before = [], ""
+    for is_bullet, group in groupby(body.splitlines(), key=lambda l: l.startswith("- ")):
+        group = list(group)
+        if is_bullet:
+            out.append((before, group))
+        else:
+            before = next((l for l in reversed(group) if l.strip()), "")
+    return out
 
 
 def items():
@@ -60,9 +73,12 @@ class ContentTest(unittest.TestCase):
                 lines = [l for l in parse(p)[2].splitlines() if l.strip()]
                 self.assertFalse(lines[0].startswith(("-", "*", "#")), "first line is the summary")
                 bullets = [l for l in lines if l.startswith("- ")]
-                self.assertLessEqual(len(bullets), 6, f"{len(bullets)} bullets")
+                glance = [b for h, g in sections(parse(p)[2]) if not h.startswith("**Compared with") for b in g if not b.startswith(("- ✅", "- ⚠️"))]
+                self.assertLessEqual(len(glance), 6, f"{len(glance)} glance bullets")
+                for h, group in sections(parse(p)[2]):
+                    self.assertLessEqual(len(group), 6, f"{len(group)} bullets under {h[:30]!r}")
                 for b in bullets:
-                    self.assertRegex(b, r"^- \*\*[^*]+:\*\* \S", "bullet needs a bold label")
+                    self.assertRegex(b, r"^- (✅ |⚠️ )?\*\*[^*]+:\*\* \S", "bullet needs a bold label")
                 links = [i for i, l in enumerate(lines) if l.startswith("**Links:**")]
                 self.assertIn(links, ([], [len(lines) - 1]), "one Links line, last")
                 body = "\n".join(lines)
@@ -71,6 +87,35 @@ class ContentTest(unittest.TestCase):
                 self.assertIsNone(re.search(r"notes\.holy-grail\.ch", body), "no notes links")
                 self.assertLessEqual(max(len(l) for l in lines if not l.startswith("**Links:**")), 400, "no run-on lines")
                 self.assertLessEqual(max(len(l) for l in lines), 1000, "Links line too long")
+
+    def test_glance_lengths(self):
+        # docs/specs/archive/tech-radar-writing-rules.md: summary and every bullet at most 120 characters
+        for p in items():
+            with self.subTest(item=str(p.relative_to(ROOT))):
+                lines = [l for l in parse(p)[2].splitlines() if l.strip()]
+                self.assertLessEqual(len(lines[0]), 120, "summary over 120 characters")
+                for b in [l for l in lines if l.startswith("- ")]:
+                    self.assertLessEqual(len(b), 120, f"bullet over 120 characters: {b[:60]}")
+
+    def test_model_entries_compare_with_claude(self):
+        # docs/specs/archive/tech-radar-writing-rules.md: entries tagged `model` place themselves against Claude, with today's Sonnet and Opus, cost and strengths
+        models = [p for p in items() if "model" in parse(p)[1]["tags"]]
+        self.assertGreaterEqual(len(models), 5)
+        for p in models:
+            with self.subTest(item=str(p.relative_to(ROOT))):
+                lines = [l for l in parse(p)[2].splitlines() if l.strip()]
+                self.assertIn("**At a glance**", lines)
+                heads = [i for i, l in enumerate(lines) if l.startswith("**Compared with Claude**")]
+                self.assertEqual(len(heads), 1, "one Compared with Claude section")
+                self.assertRegex(lines[heads[0]], r"as of [A-Z][a-z]{2} 20\d\d", "comparison needs its date")
+                compared = "\n".join(next(g for h, g in sections(parse(p)[2]) if h.startswith("**Compared with Claude**")))
+                self.assertRegex(compared, r"(≈|below|above) Claude [^,·]+, [A-Z][a-z]{2} 20\d\d", "older Claude model with its release month")
+                self.assertRegex(compared, r"Sonnet \d[\d.]* \d+\b", "today's Sonnet with its score")
+                self.assertRegex(compared, r"Opus \d[\d.]* \d+\b", "today's Opus with its score")
+                self.assertRegex(compared, r"per 1M.*CHF", "cost per 1M tokens in CHF")
+                self.assertTrue(any(l.startswith("- ✅ **Good at:**") for l in lines))
+                self.assertTrue(any(l.startswith("- ⚠️ **Weaker at:**") for l in lines))
+                self.assertIn("HomeLab-AI-Server/blob/main/docs/benchmarks.md", lines[-1], "source in the Links line")
 
     def test_required_items(self):
         required = {

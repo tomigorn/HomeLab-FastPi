@@ -6,8 +6,8 @@ Tech stack showcase at `stack.holy-grail.ch` (Holy Grail login). Static [AOE Tec
 | Items | `radar/<YYYY-MM-DD>/<id>.md` (front matter: `title`, `ring`, `quadrant`, `tags`) |
 | Quadrants | `languages`, `hardware`, `devops`, `services` |
 | Rings | `production`, `daily`, `learning`, `retired` |
-| Tags | `fastpi beefy tower ai-server ai security media network sso monitoring device dev` |
-| Config, about, logo | `config.json`, `about.md`, `public/`, `custom.css` (footer link, ring columns sized by content from 1200 px) |
+| Tags | `fastpi beefy tower ai-server ai model security media network sso monitoring device dev` (`model`: entries about an AI model or the AI setup) |
+| Config, about, logo | `config.json`, `about.md`, `public/`, `custom.css` (footer link, ring columns sized by content from 1200 px, Details tables with borders, scroll sideways on phones) |
 | Built output | `/srv` in the image; item URL `/<quadrant>/<id>/` |
 | Logo on item pages | upstream links `logo.svg`/`favicon.ico` relative to the page; `Caddyfile` rewrites `/<any>/logo.svg` to `/logo.svg` (check `radar.item-logo`) |
 
@@ -31,7 +31,25 @@ python3 -m unittest discover -s Docker/Tech-Radar/tests          # content lint
 TECH_RADAR_BUILD_DIR=<extracted /srv> python3 -m unittest discover -s Docker/Tech-Radar/tests   # build checks
 ```
 
-Build checks include: no two dots closer than the blip size (the Dockerfile sets the package's dot spacing 20 → 14 px so crowded rings do not give up and overlap; owner 2026-11-15: dots must never overlap; positions are baked into `_app-*.js` at build time). Content lint: 40 to 100 items; each entry has one summary line, up to 6 `- **Label:** fact` bullets (400 characters each) and a `**Links:**` line last (up to 1000 characters) (Machines anchor, wiki page, related entries) where a link fits; no dates, paths, notes links or run-on lines (`test_readable_shape`, spec `docs/specs/archive/tech-radar-readable.md`).
+Build checks include: no two dots closer than the blip size (the Dockerfile sets the package's dot spacing 20 → 14 px so crowded rings do not give up and overlap; owner 2026-11-15: dots must never overlap; positions are baked into `_app-*.js` at build time). Content lint: 40 to 100 items and the rules in [Writing entries](#writing-entries) (`test_readable_shape`, `test_glance_lengths`, `test_model_entries_compare_with_claude`); build check `test_tables_render`.
+
+## Writing entries
+Every new or changed entry follows these rules (spec `docs/specs/archive/tech-radar-writing-rules.md`); the tests check what is marked ✔.
+
+| Part | Rule |
+|---|---|
+| Summary | first line: what it is and what it is for, ≤ 120 characters ✔ |
+| **At a glance** | 3–6 bullets `- **Label:** fact`, one fact per bullet, ≤ 120 characters ✔, numbers with units; small entries fewer, never padded; ≤ 6 bullets per group ✔ |
+| **Compared with** | wherever a fair comparison exists, with source and date: AI → the older Claude model it matches with its release month plus today's Sonnet and Opus with their score; hardware → a known reference; service → what it replaces |
+| Cost (`model` entries) | cost per 1M tokens (in / out) for ours and today's cloud models in CHF; ours is "electricity only", estimates marked "est."; fixed costs per month in the AI setup ✔ |
+| ✅ / ⚠️ | anything with capabilities: one `- ✅ **Good at:**`, one `- ⚠️ **Weaker at:**` bullet ✔ for `model` |
+| Details | numbers that need more room: a small table (renders as a plain HTML table ✔ at build) or the linked doc |
+| Links | last line `**Links:**` ✔: Machines anchor, wiki page, related entries, no notes links ✔ |
+| Leave out | history, incidents, dates ✔, paths ✔, ports, config details |
+
+`model` entries need ✔: `**At a glance**` line, one `**Compared with Claude** (benchmarks as of <Mon YYYY>)` section with `≈`/`below`/`above` `Claude <model>, <Mon YYYY>`, `Sonnet <v> <score>`, `Opus <v> <score>`, a `per 1M … CHF` line, and the benchmarks doc in the Links line.
+
+Numbers for AI entries come from `docs/benchmarks.md` in `tomigorn/HomeLab-AI-Server` (sections 5, 6.1, 10, 11), never from memory: USD prices × its USD→CHF rate; ours = Wh per 1k tokens × its electricity price. Pattern to copy: `radar/2026-12-18/ai-setup.md`.
 
 ## Notes
 - Titles: spaces inside a title's parentheses are non-breaking (U+00A0), so a title wraps only before `(` (`test_title_parenthesis_does_not_wrap`).

@@ -2,15 +2,27 @@
 title: "AI setup (chat, code, images)"
 ring: production
 quadrant: services
-tags: [ai-server, ai]
+tags: [ai-server, ai, model]
 ---
 
-The local AI on ai-server in one place: which model does what, how it is served, and where it stands against Claude.
-- **Chat:** Qwen4-35B-A3B (Q4, vision) in Open WebUI · thinking capped at 1,024 tokens, answers in about 9 s · HumanEval+ 89.6 % · uncensored Heretic variant on request · title helper Qwen3.5-2B on the CPU
-- **Code:** everyday mode is Qwen4 alone through Cline, OpenCode or Aider (Aider Polyglot 45.0 %, thinking capped at 8k) · dual setup in precise mode: Flash-Next plans, Qwen4 makes the edits (58.0 % vs 42.0 % on the same 50 tasks, 3 times slower, opt-in only)
-- **Images:** FLUX.2 klein 4B generates (25 s, 1.2 Wh) · Qwen-Image-Edit-2511 changes photos (61 s) · Chroma1-HD as switchable extra · one GPU job at a time, chat waits for the picture
-- **Serving:** llama.cpp v1.2.0 in router mode, one model on the GPU at a time · 3 slots of 64k context · fair queue (Llama-Queue) in front · generation 34 tok/s live, 41 tok/s with MTP on one chat · prompt 680 to 1160 tok/s
-- **Where it stands:** Qwen4 with thinking about Claude 3.5 Sonnet (new) · with Flash-Next as planner about Claude 3.7 Sonnet · overall intelligence about Claude Sonnet 5.5 at low effort (25 vs 55 at max effort) · hard multi-file work stays with Claude
-- **Cost and power:** 86 to 88 W idle, 205 to 225 W under load, 7 W off · about 1.7 to 2.1 Wh per 1000 generated tokens · RTX 3060 12 GB with experts in 256 GB RAM
+Our own AI on ai-server: chat, coding help and images, private and free to use.
 
-**Links:** [Benchmarks (all results)](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md) · [Placement vs Claude](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md#5-comparison-and-timeline) · [Aider Polyglot runs](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md#32-aider-polyglot-subset-60-of-225-seed-42) · [AI chat guide](https://wiki.holy-grail.ch/ai/) · [Coding tools guide](https://wiki.holy-grail.ch/ai/coding/) · [Machines](https://specs.holy-grail.ch/#ai-server) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Qwen3.8-Flash-Next (precise planner)](https://stack.holy-grail.ch/services/flash-next-planner) · [OpenCode, Continue, Cline, Aider](https://stack.holy-grail.ch/devops/ai-coding-clients) · [Image generation (ComfyUI)](https://stack.holy-grail.ch/services/image-generation)
+**At a glance**
+- **Chat:** Qwen4-35B-A3B · answers in ~9 s · reads images
+- **Code:** Qwen4 in Cline, OpenCode or Aider · precise mode with a planner model
+- **Images:** FLUX.2 klein creates (25 s) · Qwen-Image-Edit changes photos (61 s)
+- **Speed:** 34–41 tokens/s while writing · 3 chats at once
+- **Power:** ~88 W idle · 205–225 W under load
+
+**Compared with Claude** (benchmarks as of Dec 2026)
+- **Chat and code:** ≈ Claude 3.5 Sonnet (new), Oct 2024 · precise mode ≈ Claude 3.7 Sonnet, Feb 2025
+- **Overall:** ≈ Claude Sonnet 5.5 at low effort · today Sonnet 5.5 55, Opus 5.5 59, ours 25 (AA index)
+- **Cost per 1M (in / out):** ours ≈ CHF 0.02 / 0.5, electricity only · Qwen4 in Alibaba's cloud CHF 0.05 / 0.31
+- **Cloud per 1M (in / out):** Sonnet 5.5 CHF 1.74 / 8.71 · Opus 5.5 CHF 3.48 / 17.42
+- **Fixed costs:** power CHF ~5/month with auto-off, ~20/month always on (Claude Pro CHF ~17/month)
+- **In short:** about 1¾–2 years behind the best models
+
+- ✅ **Good at:** everyday chat, drafts, private topics, small functions, pictures
+- ⚠️ **Weaker at:** hard changes across many files, long tasks (about 2.5× slower than Claude)
+
+**Links:** [Benchmarks (all results)](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md) · [Placement vs Claude](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md#5-comparison-and-timeline) · [AI chat guide](https://wiki.holy-grail.ch/ai/) · [Coding tools guide](https://wiki.holy-grail.ch/ai/coding/) · [Machines](https://specs.holy-grail.ch/#ai-server) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Qwen3.8-Flash-Next (precise planner)](https://stack.holy-grail.ch/services/flash-next-planner) · [OpenCode, Continue, Cline, Aider](https://stack.holy-grail.ch/devops/ai-coding-clients) · [Image generation (ComfyUI)](https://stack.holy-grail.ch/services/image-generation)

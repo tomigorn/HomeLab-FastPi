@@ -6,7 +6,8 @@ tags: [fastpi, sso, dev]
 ---
 
 Two small Rust services: a profile-picture picker and a wallpaper carousel.
-- **Avatar picker:** every Holy Grail user chooses a profile picture · shows up in Jellyfin, Seerr, Home Assistant and Nextcloud
+- **Avatar picker:** every Holy Grail user chooses a profile picture
+- **Shown in:** Jellyfin, Seerr, Home Assistant and Nextcloud
 - **Backdrop carousel:** serves the wallpaper photos of the landing page
 - **Built as:** Rust · scratch images
 - **Runs on:** fastpi

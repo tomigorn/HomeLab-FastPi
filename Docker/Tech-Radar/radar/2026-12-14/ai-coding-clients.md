@@ -6,7 +6,7 @@ tags: [ai-server, ai, dev]
 ---
 
 Coding clients that talk to the OpenAI-compatible API of ai-server.
-- **Workflow:** OpenCode, Cline and Continue are set up for clarify, plan and build in small checked steps · thinking capped per step · shared agent rules file
+- **Workflow:** OpenCode, Cline, Continue: clarify, plan, build, small checked steps · thinking capped · shared rules
 - **Aider:** terminal, architect mode (a stronger planner model plus Qwen4 as editor) · used in the benchmarks
 - **Cline:** plan/act in VS Code · preferred editor client
 - **OpenCode:** agents and commands for clarify, plan, build · can run unattended

@@ -6,7 +6,7 @@ tags: [fastpi, beefy, security]
 ---
 
 Nightly image updates with rollback.
-- **Stateless projects:** update after a 24 h cool-down · post-update check · roll back if a customization is gone or broken
+- **Stateless projects:** update after 24 h cool-down · post-update check · roll back if customization is gone/broken
 - **Edge and stateful projects:** only a notice with the exact command
 - **Local images:** rebuilt weekly on a fresh base · tests and rollback
 

@@ -6,3 +6,8 @@ footer a[target="_blank"] { display: none; }
   [class*="RingList_rings"][class*="RingList_rings"] { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: 20px; }
   [class*="RingList_ring__"] { min-width: 0; }
 }
+
+/* Details tables in entries: upstream has no table styling */
+table { border-collapse: collapse; margin: 0.5em 0 1.2em; display: block; max-width: 100%; overflow-x: auto; }
+th, td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; vertical-align: top; }
+@media (max-width: 600px) { th, td { padding: 3px 6px; font-size: 0.9em; } }

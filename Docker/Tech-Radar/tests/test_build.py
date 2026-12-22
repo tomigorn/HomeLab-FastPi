@@ -26,6 +26,17 @@ class BuildTest(unittest.TestCase):
             with self.subTest(item=f"{q}/{i}"):
                 self.assertTrue((self.out / q / i / "index.html").is_file() or (self.out / q / f"{i}.html").is_file())
 
+    def test_tables_render(self):
+        # docs/specs/archive/tech-radar-writing-rules.md: a Details table in an entry must come out as an HTML table
+        for p in items():
+            _, meta, body = parse(p)
+            if not re.search(r"^\|[ :-]+\|", body, re.M):
+                continue
+            q, i = meta["quadrant"], p.stem
+            with self.subTest(item=f"{q}/{i}"):
+                page = self.out / q / i / "index.html"
+                self.assertIn("<table>", page.read_text(encoding="utf-8"))
+
     def test_no_third_party(self):
         for f in self.out.rglob("*"):
             if f.suffix not in (".html", ".js", ".css"):
