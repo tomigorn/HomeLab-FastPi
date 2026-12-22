@@ -13,6 +13,7 @@ Access to apps comes from **groups**. A group does not include another group: so
 | `homelab-admins` | All admin tools and this admin guide | By hand |
 | `WG` | WG Chores (the flat's chore planner) | By hand, flatmates only |
 | `navod-users` | Návody (step-by-step guides) | By hand |
+| `jellyfin-beta-users` | Jellyfin Beta (paused) | By hand |
 | `sso-travel-exempt` | No app: skips the "too far from the last sign-in" check (see below) | By hand, only for a trip |
 
 ## Add a person to a group

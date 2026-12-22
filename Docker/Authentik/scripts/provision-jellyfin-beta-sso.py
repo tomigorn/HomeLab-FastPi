@@ -1,16 +1,17 @@
 # Idempotent Authentik setup for the Jellyfin beta channel (HomeLab-BeefyServer Docker/Jellyfin-Beta, route Docker/Traefik/traefik/dynamic/jellyfin-beta.yml): an OIDC provider + application cloned from prod's jellyfin-oidc / jellyfin (owner 2026-11-17).
 # Run: bash scripts/provision-jellyfin-beta-sso.sh   (writes the client id/secret into beefy's Jellyfin-Beta/secrets/oidc.json, never printed)
 # Rollback: ROLLBACK=1 in the exec environment (the .sh takes --rollback): deletes only this application and provider.
-# Same flows, signing key, scopes, subject mode and group bindings as prod's application, so the beta's copied identity links map to the same users. Touches no flow, stage, existing provider or existing binding.
+# Same flows, signing key, scopes and subject mode as prod's application, so the beta's copied identity links map to the same users. Access: only the group jellyfin-beta-users (owner 2026-12-23), members by hand. Touches no flow, stage, existing provider or existing binding.
 import json
 import os
 
-from authentik.core.models import Application
+from authentik.core.models import Application, Group
 from authentik.policies.models import PolicyBinding
 from authentik.providers.oauth2.models import OAuth2Provider, RedirectURI
 import secrets
 
 SLUG, NAME, PROVIDER = "jellyfin-beta", "Jellyfin Beta", "jellyfin-beta-oidc"
+GROUP = "jellyfin-beta-users"
 PROD_HOST, BETA_HOST = "https://jellyfin.holy-grail.ch", "https://jellyfin-beta.holy-grail.ch"
 
 if os.environ.get("ROLLBACK") == "1":
@@ -39,10 +40,10 @@ p.property_mappings.set(src.property_mappings.all())
 app, _ = Application.objects.update_or_create(slug=SLUG, defaults={
     "name": NAME, "provider": p, "meta_launch_url": BETA_HOST + "/",
     "meta_description": "Beta channel of Jellyfin: try things before prod", "group": "Testing", "policy_engine_mode": prod_app.policy_engine_mode})
-other = PolicyBinding.objects.filter(target=prod_app, group__isnull=True).count()
-for b in PolicyBinding.objects.filter(target=prod_app, group__isnull=False):
-    PolicyBinding.objects.update_or_create(target=app, group=b.group, defaults={"order": b.order, "negate": b.negate, "enabled": b.enabled, "timeout": b.timeout})
+group, _ = Group.objects.get_or_create(name=GROUP)
+PolicyBinding.objects.update_or_create(target=app, group=group, defaults={"order": 0, "negate": False, "enabled": True})
+PolicyBinding.objects.filter(target=app, group__name="streaming-users").delete()
 groups = sorted(PolicyBinding.objects.filter(target=app, group__isnull=False).values_list("group__name", flat=True))
 issuer = f"https://sso.holy-grail.ch/application/o/{SLUG}/"
 print("OIDC_JSON " + json.dumps({"client_id": p.client_id, "client_secret": p.client_secret, "issuer": issuer, "public_url": BETA_HOST}))
-print(f"OK provisioned {SLUG}: groups {', '.join(groups)}; prod bindings not copied (policy/user): {other}")
+print(f"OK provisioned {SLUG}: groups {', '.join(groups)}")
