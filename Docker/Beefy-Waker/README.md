@@ -223,7 +223,7 @@ Both show the collapsed **Wake history** panel (host names only inside it) and t
 The 503 page renders the number server-side (works without JS) and ticks it every second with a tiny inline script. The "Jellyfin is asleep" page says "It usually takes about `WAKE_COUNTDOWN` s".
 
 - Routed by Traefik (`dynamic/beefy-wol.yml`) on **websecure with the default
-  self-signed cert** (`tls: {}`) — a `.homelab` name can't get a public cert, so
+  self-signed cert** (TLS options `lan-selfsigned`, `dynamic/tls.yml`) — a `.homelab` name can't get a public cert, so
   the browser warns once; fine for a LAN tool. No change to the global 80→443
   redirect.
 - **LAN-only:** the hostname is not in the Cloudflare tunnel (so unreachable from

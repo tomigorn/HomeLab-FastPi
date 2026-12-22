@@ -14,3 +14,6 @@ tls:
         - X25519
         - CurveP256
         - CurveP384
+    # Only for the .homelab wake pages: no public cert exists for these names, sniStrict would refuse them.
+    lan-selfsigned:
+      minVersion: VersionTLS13

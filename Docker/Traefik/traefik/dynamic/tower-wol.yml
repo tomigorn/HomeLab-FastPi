@@ -12,7 +12,8 @@ http:
       service: tower-wol
       middlewares:
         - local-networks@file
-      tls: {}
+      tls:                          # default self-signed cert; no certResolver
+        options: lan-selfsigned
 
   services:
     tower-wol:

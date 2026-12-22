@@ -25,3 +25,4 @@ Goal: Traefik accepts only modern TLS (S5), refuses handshakes without SNI, and 
 - Plugin: no change, verify only.
 - Tunnel and HSTS edits by a browser Claude from a fixed prompt, tunnel in batches of 5, checked between batches.
 - `traefik_wg_chores_demo` keeps a gateway (like `traefik_wg_chores`), so host checks reach the demo.
+- Follow-up same day: `sniStrict` refused `beefy-wol` and `tower-wol.fastpi.homelab` (no public cert for `.homelab`); both use the options `lan-selfsigned` without it, check `traefik.lan-wake-pages`.

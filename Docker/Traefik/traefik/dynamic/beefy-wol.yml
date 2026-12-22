@@ -1,7 +1,7 @@
 # Manual "wake beefy" page — LAN-only, no Cloudflare route.
 #
 # https://beefy-wol.fastpi.homelab/   (add this name -> 192.168.1.2 in the LAN DNS)
-#   - websecure (443) with Traefik's DEFAULT self-signed cert (tls: {}, no ACME):
+#   - websecure (443) with Traefik's DEFAULT self-signed cert (no ACME):
 #     a `.homelab` name can't get a public cert, so the browser warns once — fine
 #     for a LAN tool. No edits to the global 80->443 redirect needed.
 #   - Not added to the Cloudflare tunnel, so it is unreachable from the internet;
@@ -19,7 +19,8 @@ http:
       middlewares:
         - local-networks@file
         - beefy-wol-strip-authentik
-      tls: {}                       # default self-signed cert; no certResolver
+      tls:                          # default self-signed cert; no certResolver
+        options: lan-selfsigned
 
   middlewares:
     # No login on this route: blank the headers the Waker trusts as "signed in" (wake recovery, Beefy-Waker 1.6.0).
