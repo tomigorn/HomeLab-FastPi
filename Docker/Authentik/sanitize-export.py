@@ -10,6 +10,8 @@ InvitationStageView.get_invite(), which does Invitation.objects.filter(pk=token)
 -- so exporting one publishes a working invite URL. Both were committed to a
 PUBLIC repo before this existed (secrets since 2026-08-16); do not remove this
 step without replacing it.
+
+Accounts of people are dropped too, with their 2FA devices and every group's member list; service accounts stay.
 """
 import re
 import sys
@@ -42,6 +44,66 @@ SAFE_KEYS = {
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PLACEHOLDER = "<redacted-by-sanitize-export>"
 
+USER_MODEL = "authentik_core.user"
+BINDING_MODEL = "authentik_policies.policybinding"
+SERVICE_TYPES = {"service_account", "internal_service_account"}
+DEVICE_RE = re.compile(r"^authentik_stages_authenticator_\w+\.\w*device$")
+
+
+class Tag:
+    """A blueprint tag such as `!KeyOf some-id` (exports since 2026.11), kept as it is."""
+
+    def __init__(self, tag, node):
+        self.tag, self.node = tag, node
+
+    @property
+    def value(self):
+        return self.node.value if isinstance(self.node, yaml.ScalarNode) else None
+
+
+class Loader(yaml.SafeLoader):
+    pass
+
+
+class Dumper(yaml.SafeDumper):
+    pass
+
+
+Loader.add_multi_constructor("!", lambda loader, suffix, node: Tag("!" + suffix, node))
+Dumper.add_representer(Tag, lambda dumper, tag: tag.node)
+
+
+def person_refs(entries):
+    """Everything another entry can use to point at a person: pk, username, entry id."""
+    refs = set()
+    for e in entries:
+        if e.get("model") == USER_MODEL and (e.get("attrs") or {}).get("type") not in SERVICE_TYPES:
+            ids, attrs = e.get("identifiers") or {}, e.get("attrs") or {}
+            refs |= {ids.get("pk"), ids.get("username"), attrs.get("username"), e.get("id")}
+    return refs - {None}
+
+
+def is_person(value, people):
+    return (value.value if isinstance(value, Tag) else value) in people
+
+
+def without_people(entry, people):
+    """The entry without any person in it, or None when it is a person's account, 2FA device or other property."""
+    model, attrs, ids = entry.get("model", ""), entry.get("attrs") or {}, entry.get("identifiers") or {}
+    if DEVICE_RE.match(model):
+        return None
+    if model == USER_MODEL:
+        return None if attrs.get("type") not in SERVICE_TYPES else entry
+    if "users" in attrs:
+        attrs["users"] = []
+    owned = [d for d in (attrs, ids) if is_person(d.get("user"), people)]
+    if owned and model != BINDING_MODEL:
+        return None
+    for d in owned:
+        d["user"] = PLACEHOLDER
+    return entry
+
+
 counts = {"entries_dropped": 0, "secrets_redacted": 0, "emails_redacted": 0}
 
 
@@ -67,17 +129,19 @@ def scrub(node):
 
 def main(path):
     with open(path) as fh:
-        doc = yaml.safe_load(fh)
+        doc = yaml.load(fh, Loader)
 
     kept = []
-    for entry in doc.get("entries", []):
-        if isinstance(entry, dict) and entry.get("model") in DROP_MODELS:
+    entries = doc.get("entries", [])
+    people = person_refs(entries)
+    for entry in entries:
+        if entry.get("model") in DROP_MODELS or without_people(entry, people) is None:
             counts["entries_dropped"] += 1
             continue
         kept.append(scrub(entry))
     doc["entries"] = kept
 
-    yaml.safe_dump(doc, sys.stdout, default_flow_style=False, sort_keys=False, width=100)
+    yaml.dump(doc, sys.stdout, Dumper=Dumper, default_flow_style=False, sort_keys=False, width=100)
     print(
         "sanitised: {entries_dropped} entries dropped, "
         "{secrets_redacted} secrets redacted, {emails_redacted} emails redacted".format(**counts),

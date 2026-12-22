@@ -11,11 +11,11 @@
 # Both were committed to this PUBLIC repo before sanitize-export.py existed
 # (client secrets from 2026-08-16, an invite token on 2026-09-25). Every export
 # is therefore piped through sanitize-export.py, which drops invitation entries
-# and replaces secrets and user email addresses with a placeholder. A guard at
+# and people's accounts, and replaces secrets with a placeholder. A guard at
 # the end of this script refuses to write the file if anything secret-shaped
 # survives. Do not bypass either step.
 #
-# The sanitised file still contains usernames, group names, flow/stage/policy
+# The sanitised file still contains service account names, group names, flow/stage/policy
 # config and OAuth2 client_ids. It is NOT a DR backup - for that, back up the
 # `database` volume and `.env`.
 #

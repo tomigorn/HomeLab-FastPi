@@ -222,7 +222,7 @@ Change emails as an admin: **Directory → Users → (user) → Edit → Email**
 The flow/stage/policy configuration lives in the Postgres DB. To capture a
 readable, version-controlled snapshot:
 ```bash
-./export-config.sh          # writes authentik-config-export.yaml
+./export-config.sh          # writes authentik-config-export.yaml (no secrets, no people's accounts)
 git add authentik-config-export.yaml && git commit -m "Authentik: refresh config snapshot"
 ```
 The snapshot contains **no secrets** (no passwords, MFA secrets, cert keys, or SMTP
