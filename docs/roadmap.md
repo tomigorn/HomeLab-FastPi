@@ -9,7 +9,7 @@
 | Audiobooks: complete metadata, author photos, matching series covers ([spec](specs/audiobook-metadata.md)) | 🔨 live 2026-12-17; photos (11) and catch-up (59) applied 2026-12-17; next: real check on the next series download |
 | Activity: titles for admins + headroom line (transcodes left, upload left) ([spec](specs/activity-titles-headroom.md)) | ✅ done 2026-12-15 (upload measured weekly, `Server/11-Speedtest/`) |
 | ai-server: Traefik route `ai.holy-grail.ch` for Open WebUI ([spec in HomeLab-AI-Server](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/specs/ai-stack.md)) | ✅ live 2026-12-14 (Traefik → ai-server over mutual TLS `:3443`/`:8443`, direct HTTPS without Cloudflare, see [ai-direct-https](specs/ai-direct-https.md)) |
-| Home-Assistant: live check for automations, fire + see the entity change + restore ([spec](specs/ha-live-check.md)) | 🔨 building 2026-12-23; ✋ HA token (By hand) |
+| Home-Assistant: live check for automations, fire + see the entity change + restore ([spec](specs/archive/ha-live-check.md)) | ✅ live 2026-12-23 (real run passed; token of the HA user SSO Canary, not admin) |
 | Home-Assistant: ai-server plug in totals, uptime, dashboard (wall power per AI activity) | ✅ 2026-12-14 |
 | Home-Assistant: doorbell ring detection | ⏸️ parked 2026-12-22 (may never be done): no promising Zigbee ring sensor on AliExpress, Galaxus or Amazon; the TS0210 vibration sensor at the bell was out of reliable range, now on the server cabinet |
 | AI-Server-Waker on :9003: 30 min idle off, web wake, HA plug-cycle fallback (`switch.ai_socket`) ([spec](specs/ai-server-waker.md)) | 🔨 waker 1.0.0 live, wake gate on the route since 2026-12-14 (`9003` allowed for Traefik), HA cycle + alerts ready; idle off armed 2026-12-17 (`DRY_RUN=0`, keep-awake removed); cold wake tested 2026-12-17: WoL, model loaded after 194 s / 199 s, no plug cycle, page then at Open WebUI's sign-in (one click to the chat) |
@@ -33,7 +33,6 @@
 
 ## By hand
 
-- ✋ Home Assistant: create a long-lived access token (HA → your profile → Security → Long-lived access tokens → Create, name `fastpi live-check`) and put it in `Docker/Home-Assistant/.env` as `HA_TOKEN=…` on fastpi. Why: the live check needs it to fire automations ([spec](specs/ha-live-check.md)).
 - ✋ (only when News + CVE are re-enabled) Cloudflare: add the public hostnames `news.holy-grail.ch` and `cve.holy-grail.ch` again (Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames, same service as the other hostnames). Why: deleted 2026-11-22 with the decommission; News + CVE are back since 2026-12-17 and work on the LAN.
 - ✋ Cloudflare: delete the unused public hostnames `sso.holy-grail.ch` (and `ai.holy-grail.ch`) in Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames; keep the DNS records (they are the direct CNAMEs now). Why: both are DNS only since 2026-12-14, the tunnel routes get no traffic ([spec](specs/sso-direct.md))
 - ✋ Cloudflare: remove the public hostname `due-dates.holy-grail.ch` (Zero Trust → Tunnels → Public hostnames). Why: the page stays LAN/VPN only ([spec](specs/archive/due-dates-page.md)).
