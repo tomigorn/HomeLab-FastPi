@@ -39,7 +39,7 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 | Other clothes | "give the woman with the red hair a white shirt" |
 | Something real | name it exactly ("MacBook Neo in citrus", "Kunsthaus Graz"): it looks for real photos on the web first and shows the source |
 
-- A new picture takes **about 1 minute**, a changed photo **2 to 4 minutes**, up to 6 when it has to paint twice; everybody else's chats wait while a picture is made.
+- While it paints, the line above the answer says **when it is ready** ("ready around 21:17"), the wait for other chats included. About 1 minute for a new picture, 2 to 4 for a changed photo, up to 6 when it has to paint twice; everybody else's chats wait while a picture is made.
 - One picture per answer. Say what to change for the next one.
 - It checks every changed photo and paints it once more when something went wrong; if that fails too, it says so: ask again, with other words. Look closely at hands.
 - Your photos stay on our machine. Only the name of a real thing goes out as a web search, through the VPN.
