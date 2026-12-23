@@ -34,13 +34,12 @@ if ! command -v gitleaks >/dev/null 2>&1; then
 fi
 gitleaks version | sed 's/^/    gitleaks /'
 
-echo "==> pre-commit hook (via core.hooksPath, so it is version-controlled)"
-# core.hooksPath rather than copying into .git/hooks: a hook that lives only in
-# .git/ silently disappears on a fresh clone, and a hook that is not installed
-# looks exactly like a hook that found nothing.
-git -C "$REPO" config core.hooksPath .githooks
+echo "==> pre-commit hook (linked, so it stays version-controlled)"
+# Never a repo-level core.hooksPath: it switches off the global hooks (names, user data, message rules), which run this link themselves.
+git -C "$REPO" config --local --unset-all core.hooksPath || true
 chmod +x "$REPO/.githooks/pre-commit"
-echo "    core.hooksPath=$(git -C "$REPO" config core.hooksPath)"
+ln -sfn ../../.githooks/pre-commit "$REPO/.git/hooks/pre-commit"
+echo "    global hooks: $(git -C "$REPO" config core.hooksPath || echo none)"
 
 echo "==> rkhunter, chkrootkit, Lynis (beefy: ssh beefy 'bash -s' < install-audit-tools.sh)"
 "$HERE"/install-audit-tools.sh

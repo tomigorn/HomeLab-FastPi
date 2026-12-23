@@ -143,7 +143,7 @@ ssh beefy 'bash -s' < install-audit-tools.sh
 Done 2026-10-19 on fastpi and beefy.
 
 On beefy only the pre-commit hook is needed (`.gitleaks.toml` +
-`.githooks/pre-commit` + `git config core.hooksPath .githooks`); everything else
+`.githooks/pre-commit` + a link in `.git/hooks/`, run by the global hooks); everything else
 is driven from fastpi over SSH.
 
 ## Why it is shaped this way
