@@ -38,11 +38,8 @@ services:
       # NOT on the LAN (2026-10-19): Cup has no auth, so 0.0.0.0:8000 exposed the
       # full image inventory to every LAN/VPN client. Traefik reaches Cup over
       # traefik_proxy by container name (http://Cup:8000, behind authentik@file).
-      # This bind on the traefik_proxy gateway exists only for Prometheus'
-      # json-exporter (other compose network): grafana/prometheus/prometheus.yml
-      # job "cup" -> http://172.24.0.1:8000/api/v3/json. From a shell:
-      # curl http://172.24.0.1:8000/api/v3/json
-      - "172.24.0.1:8000:8000"
+      # Loopback only (FB-33, 2026-12-23): the host's scripts (auto-update check, post-update check, smoke test, update-project's refresh) use http://127.0.0.1:8000; Prometheus' json-exporter reaches http://Cup:8000 over cup_metrics.
+      - "127.0.0.1:8000:8000"
     mem_limit: 128m
     restart: unless-stopped
     security_opt:
@@ -68,6 +65,8 @@ services:
         ipv4_address: 172.24.0.3
       cup_agents:
         ipv4_address: 172.31.0.2
+      cup_metrics:
+        ipv4_address: 10.24.28.2
 
 # #########################################################
 # CUP AGENT (fastpi) ######################################
@@ -136,6 +135,14 @@ networks:
       config:
         - subnet: 172.31.0.0/16
     driver: bridge
+  # Cup + Prometheus' json-exporter only; internal = no route out.
+  cup_metrics:
+    name: cup_metrics
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.24.28.0/28
+          ip_range: 10.24.28.8/29
 
 
 # =========================================================

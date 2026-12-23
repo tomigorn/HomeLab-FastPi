@@ -235,7 +235,7 @@ shared_tags() {
 sid() { local i=${1#sha256:}; echo "${i:0:12}"; }
 # Cup only re-reads images when it refreshes (daily 04:05): after a kept update, ask it once the burst of updates is over, in the background.
 cup_refresh() {
-  local url=${CUP_REFRESH_URL-http://172.24.0.1:8000/api/v3/refresh} f=${XDG_RUNTIME_DIR:-/tmp}/cup-refresh.stamp n
+  local url=${CUP_REFRESH_URL-http://127.0.0.1:8000/api/v3/refresh} f=${XDG_RUNTIME_DIR:-/tmp}/cup-refresh.stamp n
   [[ -n $url ]] || return 0
   n=$(date +%s%N); echo "$n" > "$f"
   ( sleep "${CUP_REFRESH_DELAY:-120}"; [[ $(cat "$f" 2>/dev/null) == "$n" ]] && curl -sf -m 900 -o /dev/null "$url" ) >/dev/null 2>&1 &

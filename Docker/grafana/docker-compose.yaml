@@ -263,6 +263,8 @@ services:
     networks:
       default:
         ipv4_address: 192.168.208.2
+      cup_metrics:   # reaches http://Cup:8000 (FB-33)
+        ipv4_address: 10.24.28.3
 
 # #########################################################
 # AI Prometheus proxy #####################################
@@ -474,6 +476,8 @@ secrets:
 # Networks ================================================
 # =========================================================
 networks:
+  cup_metrics:
+    external: true
   # Compose's implicit per-project network, named explicitly now that a second
   # network is attached to telegraf.
   default:
