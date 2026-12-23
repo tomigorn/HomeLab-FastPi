@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Monthly restore test of both restic repos: fastpi's on beefy (check, restore, SQLite, live compare, Authentik) and beefy's on fastpi (check, restore sample, SQLite, DT5 dump, KEK). Telegram summary. Runs as root from fastpi-restore-test.service; never touches live data.
+# Monthly restore test of both restic repos: fastpi's on beefy (check, restore, SQLite, live compare, Authentik) and beefy's on fastpi (check, restore sample, SQLite, DT5 dump, KEK). Success = a note in the 19:00 digest (notify.sh digest), skipped or failed = Telegram now. Runs as root from fastpi-restore-test.service; never touches live data.
 set -uo pipefail
 
 CONF=/root/.config/restic
@@ -10,6 +10,7 @@ SSHC="ssh -i $CONF/beefy_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o Conne
 WORK_BASE=${WORK_BASE:-/var/tmp}
 PROM=${PROM:-/var/lib/node-exporter/textfile/backup-restore-test.prom}
 OOB=${OOB:-/home/pi/Projects/Docker/_global/scripts/oob-alert.sh}
+NOTIFY=${NOTIFY:-/home/pi/Projects/Docker/_global/scripts/notify.sh}
 LIVE_ROOT=${LIVE_ROOT:-}
 BEEFY_TCP=${BEEFY_TCP:-/dev/tcp/192.168.1.102/22}
 LOCK=${LOCK:-/run/fastpi-backup.lock}
@@ -282,6 +283,11 @@ for n in "${NOTES[@]}"; do msg+="
 • ⚠️ $n"; done
 for f in "${FAILS[@]}"; do msg+="
 • ❌ $f"; done
-"$OOB" "$msg" >/dev/null || log "Telegram summary not sent"
+if [ "$STATUS" = 1 ] && [ ${#NOTES[@]} -eq 0 ]; then
+    dtext="Restore test OK: snapshot ${SID:-none} ($((AGE/3600)) h old), restored ${MB} MiB, $NDB SQLite dumps, $NCMP files compared; Authentik $AK; beefy snapshot ${BSID:-none}, ${NBDB:-0} SQLite dumps, DT5 ${NDT5:-0} entries, KEK ${KEKOK:-bad}"
+    "$NOTIFY" digest restore-test "$dtext" >/dev/null || log "digest note not written"
+else
+    "$OOB" "$msg" >/dev/null || log "Telegram summary not sent"
+fi
 log "finished status=$STATUS fails=${#FAILS[@]}"
 [ "$STATUS" = 1 ]

@@ -53,6 +53,10 @@ cat > "$T/bin/oob" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" > "$FAKE_MSG"
 STUB
+cat > "$T/bin/notify" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$FAKE_DIGEST"
+STUB
 chmod +x "$T/bin/"*
 
 S="$HERE/restore-test.sh"
@@ -60,7 +64,7 @@ OLD=2026-10-27T12:00:00
 NEW=2026-10-29T00:30:00
 
 setup() {
-    rm -rf "$T/snap" "$T/live" "$T/work" "$T/msg" "$T/log" "$T/prom" "$T/ready"
+    rm -rf "$T/snap" "$T/live" "$T/work" "$T/msg" "$T/digest" "$T/log" "$T/prom" "$T/ready"
     mkdir -p "$T/snap/var/lib/fastpi-backup-staging/dumps" "$T/snap/var/lib/fastpi-backup-staging/sqlite/data" "$T/snap/etc/ssh" "$T/live/etc/ssh" "$T/work"
     echo dump > "$T/snap/var/lib/fastpi-backup-staging/dumps/authentik.pgdump"
     sqlite3 "$T/snap/var/lib/fastpi-backup-staging/sqlite/data/app.db" "create table t(x); insert into t values (1);"
@@ -77,7 +81,7 @@ setup() {
     echo '{"primaryKeyId":1,"key":[{"keyId":1}]}' > "$T/bsnap/srv/appdata/dt5/.dependency-track/keys/secret-management-kek.json"
 }
 run() {
-    env PATH="$T/bin:$PATH" FAKE_BREPO="$T/brepo" FAKE_BSNAP="$T/bsnap" BREPO="$T/brepo" BPASS=/dev/null FAKE_LOG="$T/log" FAKE_MSG="$T/msg" FAKE_SNAP="$T/snap" FAKE_READY="$T/ready" \
+    env PATH="$T/bin:$PATH" FAKE_BREPO="$T/brepo" FAKE_BSNAP="$T/bsnap" BREPO="$T/brepo" BPASS=/dev/null FAKE_LOG="$T/log" FAKE_MSG="$T/msg" FAKE_DIGEST="$T/digest" NOTIFY="$T/bin/notify" FAKE_SNAP="$T/snap" FAKE_READY="$T/ready" \
         WORK_BASE="$T/work" PROM="$T/prom" OOB="$T/bin/oob" LIVE_ROOT="$T/live" FDB_SPEC="app|/data/app.db|t:1" \
         BEEFY_TCP="$T/up" LOCK="$T/lock" NOW="$(date -d 2026-10-29T04:33:00+01:00 +%s)" "$@" "$S" > "$T/out" 2>&1
 }
@@ -89,7 +93,7 @@ dbts() { awk -v k="db_restore_test_last_success_timestamp_seconds{host=\"fastpi\
 setup; run; rc=$?
 [[ $rc == 0 && $(status) == 1 ]] && ok "healthy backup passes" || bad "healthy backup passes" "rc=$rc status=$(status) $(cat "$T/out")"
 grep -q "read-data-subset=5%" "$T/log" && ok "restic check reads 5% of the data" || bad "restic check reads 5% of the data"
-grep -q "✅" "$T/msg" && grep -q "Users 8/8" "$T/msg" && ok "Telegram summary ok with Authentik counts" || bad "Telegram summary ok with Authentik counts" "$(cat "$T/msg")"
+grep -q "^digest restore-test Restore test OK" "$T/digest" && grep -q "Users 8/8" "$T/digest" && ok "digest note ok with Authentik counts" || bad "digest note ok with Authentik counts" "$(cat "$T/digest")"
 [[ -z $(ls -A "$T/work") ]] && ok "scratch dir removed" || bad "scratch dir removed"
 grep -q "docker rm -f" "$T/log" && ok "throwaway postgres removed" || bad "throwaway postgres removed"
 grep -q -- "--network none" "$T/log" && ok "throwaway postgres has no network" || bad "throwaway postgres has no network"
@@ -98,8 +102,9 @@ grep -q "backup_restore_test_snapshot_age_seconds 8" "$T/prom" && ok "snapshot a
 
 grep -q "beefy .*check --read-data-subset=5%" "$T/log" && ok "beefy repo checked 5%" || bad "beefy repo checked 5%"
 n=$(grep -c '^beefy ' "$T/log"); [[ $n -ge 3 && $(grep '^beefy ' "$T/log" | grep -c -- '--no-lock') == "$n" ]] && ok "beefy repo read without lock files (rest-server user cannot read root's)" || bad "beefy repo read without lock files" "$(grep '^beefy ' "$T/log")"
-grep -q "Beefy: snapshot beef0001" "$T/msg" && grep -q "SQLite dumps: 4" "$T/msg" && ok "Telegram summary covers beefy" || bad "Telegram summary covers beefy" "$(cat "$T/msg")"
-grep -q "DT5 dump: 2 entries" "$T/msg" && grep -q "KEK ok" "$T/msg" && ok "DT5 dump listed and KEK valid" || bad "DT5 dump listed and KEK valid" "$(cat "$T/msg")"
+grep -q "beefy snapshot beef0001" "$T/digest" && grep -q "4 SQLite dumps" "$T/digest" && ok "digest note covers beefy" || bad "digest note covers beefy" "$(cat "$T/digest")"
+grep -q "DT5 2 entries" "$T/digest" && grep -q "KEK ok" "$T/digest" && ok "DT5 dump listed and KEK valid" || bad "DT5 dump listed and KEK valid" "$(cat "$T/digest")"
+[[ ! -e "$T/msg" ]] && ok "success sends no Telegram message" || bad "success sends no Telegram message" "$(cat "$T/msg")"
 [[ $(metric backup_restore_test_beefy_status) == 1 && $(metric backup_restore_test_last_success_timestamp_seconds) -gt 0 ]] && ok "beefy status and last success in metrics" || bad "beefy status and last success in metrics" "$(cat "$T/prom")"
 
 setup; run FAKE_BCHECK_RC=1
