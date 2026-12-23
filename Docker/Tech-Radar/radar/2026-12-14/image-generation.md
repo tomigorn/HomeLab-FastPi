@@ -5,21 +5,21 @@ quadrant: services
 tags: [ai-server, ai]
 ---
 
-Describe a picture or upload a photo in the chat: a local model makes or changes it on the RTX 3060, owner only for now.
-- **Choice:** owner picked from bake-off samples on the real card · chat AI picks per picture, defaults by one command
-- **Prompting:** a guide per model in the chat AI's instructions · optional automatic Improve rounds
-- **Improve:** 🔁 chat AI scores the picture (request, plausibility, AI giveaways), below 9/10 better prompt, new picture
-- **GPU sharing:** answer ends, llama unloads, ComfyUI runs, frees the card, llama reloads · never both · card 150 W cap
-- **Hard block:** minors in sexual context, sexual or compromising pictures of real people: refused in queue pre-job
-- **Privacy:** internal network, no route out · pictures live with the chat (encrypted) · ComfyUI copies wiped when idle
+Ask for a picture or upload a photo in the chat: local models make or change it on the RTX 3060.
+- **How:** the assistant calls the picture tool by itself · no buttons, no prompts to edit · changes by asking
+- **Photos:** up to 3 uploads in one change · the assistant looks at them and decides which one is changed
+- **Real things:** finds photos on the web through the VPN and uses them as reference · source shown
+- **Check:** compares before and after a change, says so when it did not work
+- **Safety rule:** no nudity or sexual content in the assistant · asked before every picture, no answer = no picture
+- **GPU sharing:** answer pauses, llama unloads, ComfyUI runs, llama reloads · never both · card 150 W cap
 
 **Details**
 
 | Model | Use | Time | Energy |
 |---|---|---|---|
-| FLUX.2 klein 4B | makes pictures | 25 s | 1.2 Wh |
-| Qwen-Image-Edit-2511 | changes photos | 61 s | 4.3 Wh |
-| Chroma1-HD | what FLUX cannot | 163 s | – |
+| Z-Image-Turbo 6B | makes pictures | 45 to 80 s | – |
+| Qwen-Image-Edit-2511 | changes photos, combines up to 3 | 61 to 85 s | 4.3 Wh |
+| FLUX.2 klein 4B | whole-picture looks (oil painting, night) | 36 s | 1.3 Wh |
 
 ComfyUI's own copies and job history are removed every minute once idle.
 
