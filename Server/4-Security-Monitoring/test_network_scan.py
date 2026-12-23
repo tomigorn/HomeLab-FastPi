@@ -67,6 +67,14 @@ def test_diff():
     check("diff: a closed baselined port is not an alert", diff(scan(), {"ports": {"ip:192.168.1.2": ["tcp/22", "tcp/443", "tcp/25"], "aa:bb:cc:00:00:50": ["tcp/8080"]}}), [])
 
 
+def test_phone_sync_port():
+    phone = {"82:00:00:00:00:32": {"ip": "192.168.1.32", "ports": ["tcp/62078"]}}
+    check("sync port of a phone with a private MAC is expected", diff(phone, {}), [])
+    check("another port on the phone is new", diff({"82:00:00:00:00:32": {"ip": "192.168.1.32", "ports": ["tcp/22", "tcp/62078"]}}, {}), [("82:00:00:00:00:32", "192.168.1.32", "tcp/22")])
+    check("sync port with a vendor MAC is new", diff({"cc:00:00:00:00:32": {"ip": "192.168.1.32", "ports": ["tcp/62078"]}}, {}), [("cc:00:00:00:00:32", "192.168.1.32", "tcp/62078")])
+    check("sync port without a MAC is new", diff({"ip:192.168.1.2": {"ip": "192.168.1.2", "ports": ["tcp/62078"]}}, {}), [("ip:192.168.1.2", "192.168.1.2", "tcp/62078")])
+
+
 def test_metrics():
     new = [("aa:bb:cc:00:00:50", "192.168.1.50", "tcp/8080")]
     text = render_metrics(scan(), new, 1000.0, 12.5)
@@ -89,7 +97,7 @@ def test_accept():
 
 
 if __name__ == "__main__":
-    for t in (test_parse, test_diff, test_metrics, test_accept):
+    for t in (test_parse, test_diff, test_phone_sync_port, test_metrics, test_accept):
         try:
             t()
         except Exception as e:  # a missing function counts as a failure, not a crash
