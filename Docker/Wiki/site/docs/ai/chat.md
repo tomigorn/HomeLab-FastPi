@@ -13,6 +13,7 @@ groups: [ai-users]
 | Chat that is **not saved** | **Temporary Chat** button (dotted chat bubble) at the top of a new chat, or type `/temporary` |
 | Always temporary | profile picture → **Settings** → **Preferences** → **Temporary Chat by Default** |
 | Attach a file or image | **+** in the message box, or drag it in, or paste a screenshot |
+| More actions for an answer (edit, details, fork, continue) | **…** under the answer |
 | Stop a long answer | the stop button where the send button was |
 | Find an old chat | the list on the left, or search at the top of it |
 | Delete a chat | in the left list, **⋯** next to the chat → **Delete**. **Final**: gone from the server within 2 minutes, with its files. No trash, no undo |
@@ -92,14 +93,14 @@ Four short instructions help with common tasks, without you doing anything: **we
 **Qwen4 35B uncensored** is the uncensored version of the same model. Same speed and knowledge as the default.
 
 !!! warning "Deleted after 7 days, unless kept"
-    Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, and a **red box** under every answer (not kept) or an **amber box** (kept, see below). None of it can be switched off.
+    Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, and a small **red line** under the newest answer (not kept) or an **amber line** (kept, see below). None of it can be switched off.
 
     Every chat that used the uncensored model (even one answer) is **deleted permanently 7 days after its last message**, with its files. No recovery, not even by the admin.
 
 | Want | Do |
 |---|---|
-| Keep an uncensored chat | **📌 Keep** (small button under an answer; hover shows the name). The chat is never deleted automatically: the box under every answer turns **amber** at once and a blue line under that answer says "📌 Kept on <date, time> — this chat will NOT be deleted automatically." The chat shows under **Pinned** in the left list (reload the page if it does not show at once). Only the button that fits is shown: a kept chat shows 🗑️ Release, a chat that is not kept shows 📌 Keep |
-| Which box means what | **Red** "UNCENSORED: this chat is deleted 7 days after the last message unless you press 📌 Keep. Deleting is final." = not kept, will be deleted. **Amber** "📌 KEPT FOREVER: this uncensored chat will NOT be deleted automatically. Press 🗑️ Release to let it be deleted 7 days after the last message." = kept. New answers get the box of the current state; both buttons rewrite all older answers at once |
+| Keep an uncensored chat | **📌 Keep** (small button under an answer; hover shows the name). The chat is never deleted automatically: the line under the newest answer turns **amber** at once and a blue line under that answer says "📌 Kept on <date, time> — this chat will NOT be deleted automatically." The chat shows under **Pinned** in the left list (reload the page if it does not show at once). Only the button that fits is shown: a kept chat shows 🗑️ Release, a chat that is not kept shows 📌 Keep |
+| Which line means what | **Red** "UNCENSORED: deleted in 7 days unless 📌 Keep" = not kept: deleted for good 7 days after the last message. **Amber** "KEPT FOREVER: not deleted · 🗑️ Release undoes it" = kept |
 | Let it be deleted again | **🗑️ Release**. It does **not** delete now: the box turns red and a blue line says "🗑️ Released on <date, time> — this chat will be deleted 7 days after the last message (on <day>)". Pressing it counts as activity, so the 7 days start then. **⋯** → **Unpin** also releases, but the boxes only change with the next answer |
 | Hide it in the archive | does **not** keep it: archived chats are deleted after 7 days like the others |
 | Delete it now | **⋯** → **Delete**: gone within 2 minutes |
@@ -120,7 +121,7 @@ Four short instructions help with common tasks, without you doing anything: **we
 | sources under the answer | the pages it read; check them |
 
 - It writes a **short query of its own** (at most 3 searches per answer) and leaves private details out: names, e-mail addresses, phone numbers, health details, keys. Mail addresses, phone numbers, IBANs, street addresses, IP addresses, keys and measured health values are also cut out automatically before anything leaves (see [Tools](#tools)).
-- Want a search for sure: turn **Web Search** on in the message box; it then searches at least once.
+- It decides by itself when to search. Want one for sure: write "look it up".
 
 ## Files and images
 
