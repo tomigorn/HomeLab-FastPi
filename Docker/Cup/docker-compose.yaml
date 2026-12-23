@@ -134,6 +134,8 @@ networks:
     ipam:
       config:
         - subnet: 172.31.0.0/16
+          gateway: 172.31.0.1
+          ip_range: 172.31.128.0/17
     driver: bridge
   # Cup + Prometheus' json-exporter only; internal = no route out.
   cup_metrics:

@@ -55,6 +55,8 @@ networks:
     ipam:
       config:
         - subnet: 192.168.144.0/20
+          gateway: 192.168.144.1
+          ip_range: 192.168.152.0/21
     driver: bridge
 
 # If you want to use Docker secrets for the PFX password, uncomment and create the secret:
