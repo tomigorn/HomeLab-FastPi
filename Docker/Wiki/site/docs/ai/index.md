@@ -24,6 +24,7 @@ Our own AI, like ChatGPT, but it runs **on a machine at home**. No AI company se
 |---|---|
 | Writing, rewriting, translating, summarising | Today's news, prices, opening hours: it can search, but check the sources |
 | Explaining code, writing code, finding bugs | Exact numbers and calculations: check them |
+| Making pictures and changing your photos, just by asking | Pictures take 1 to 3 minutes |
 | Reading images, screenshots, PDFs and text files | Very long documents (over ~100 pages): split them |
 | Brainstorming, explaining a topic step by step | Facts it is unsure about: it can invent things confidently |
 

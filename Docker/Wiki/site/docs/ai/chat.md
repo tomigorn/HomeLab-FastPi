@@ -8,7 +8,8 @@ groups: [ai-users]
 | Want | Do |
 |---|---|
 | New topic | **New Chat** at the top left. One topic per chat: answers get better and faster |
-| Pick the model | the model name at the top of a new chat. **Qwen4** is the default; others may be there for testing |
+| Think longer | the sliders button next to the send button → **Thinking** → **Think longer**: for hard questions, slower |
+| Make or change a picture | just ask, see [Pictures](#pictures) |
 | Chat that is **not saved** | **Temporary Chat** button (dotted chat bubble) at the top of a new chat, or type `/temporary` |
 | Always temporary | profile picture → **Settings** → **Preferences** → **Temporary Chat by Default** |
 | Attach a file or image | **+** in the message box, or drag it in, or paste a screenshot |
@@ -18,28 +19,38 @@ groups: [ai-users]
 | Keep a chat at the top | **⋯** → **Pin**. **⋯** → **Unpin** to undo |
 | Archive a chat | **⋯** → **Archive**: only hides it from the list (profile picture → **Settings** → **Archived Chats**). It is not deleted, and not protected either |
 
-## Which model when
+## One assistant for everything
 
-All four are the same AI on the same graphics card: switching between the first three costs nothing.
+You don't pick a model any more. **Assistant** answers questions, writes, searches the web, reads files and makes pictures. The only other entry is **⚠️ UNCENSORED** ([see below](#uncensored-model)).
 
-| Model | Use it for | Thinks |
-|---|---|---|
-| **Qwen4 35B (default)** | everyday questions, facts, writing, emails, explaining, small code questions | short: most answers in a few seconds |
-| **Qwen4 Deep** | hard questions: math, tricky logic, planning, "think it through carefully" | long (up to 8 times the default): slower, more careful |
-| **Qwen4 Code** | coding: complete code with tests, bigger code questions | long, like Deep, with coding instructions |
-| **⚠️ UNCENSORED Qwen4 35B** | anything the others refuse (see below) | short, like the default |
+Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assistant.
 
-Start with the default. If an answer looks wrong or too shallow, ask the same question in **Qwen4 Deep**.
+## Pictures
+
+| Want | Write |
+|---|---|
+| A new picture | "Draw a fox in the snow", "a poster for our summer party, text: …" |
+| Change it | "make the sky darker", "as an oil painting": as often as you like |
+| Change your own photo | attach it with **+**, then "remove the car", "make the sweater blue" |
+| Put something from one photo into another | attach both (up to three): "put the dog on the sofa" |
+| Something real | name it exactly ("MacBook Neo in citrus", "Kunsthaus Graz"): it looks for real photos on the web first and shows the source |
+
+- Takes **1 to 3 minutes**; everybody else's chats wait while a picture is made.
+- One picture per answer. Say what to change for the next one.
+- It looks at every changed photo and says so when a change did not work: just ask again, with other words. Swapping one person for another works best in two steps: remove, then add.
+- No nudity or sexual content.
+- Your photos stay on our machine. Only the name of a real thing goes out as a web search, through the VPN.
+- Pictures are deleted together with the chat.
 
 ### 💻 hint: bigger coding tasks
 
 When you ask for something big (an app, a website with login, a whole project, changes across several files, a lot of pasted code), the answer ends with a green box:
 
-> 💻 **This is a bigger coding task.** It goes better in AI Code: the **Qwen4 Code** entry in the model list, or VS Code / OpenCode on your computer; 🎯 precise mode for hard tasks.
+> 💻 **This is a bigger coding task.** It goes better in AI Code: VS Code / OpenCode on your computer; 🎯 precise mode for hard tasks.
 
 | Means | Do |
 |---|---|
-| the chat still answered, but a chat is not the best place for a whole project | switch to **Qwen4 Code** (model list at the top), or set up VS Code / OpenCode: [AI coding](coding.md); for hard tasks its 🎯 precise mode |
+| the chat still answered, but a chat is not the best place for a whole project | set up VS Code / OpenCode: [AI coding](coding.md); for hard tasks its 🎯 precise mode |
 | small code questions (one function, a regex, an error message) get no box | nothing: the chat answers them directly, with a small test |
 
 The box comes from fixed rules on your message, not from the AI's guess. Nothing switches by itself.
@@ -109,7 +120,7 @@ Files you attach to a chat are deleted together with the chat (within 2 minutes)
 
 ## Thinking
 
-Before answering, the model thinks. The thinking sits in a folded **Thought** block above the answer: open it to see how it got there. The default model thinks briefly (at most about 1,000 tokens), so simple questions take a few seconds; **Qwen4 Deep** and **Qwen4 Code** think up to 8 times longer.
+Before answering, the model thinks. The thinking sits in a folded **Thought** block above the answer: open it to see how it got there. Normally it thinks briefly, so simple questions take a few seconds; with **Think longer** (sliders button next to the send button) up to 8 times longer.
 
 ## Is the AI busy?
 
@@ -139,21 +150,11 @@ The AI answers up to 3 requests at once and holds one model at a time. When more
 
 ## Speed line
 
-Under each answer a small line shows how fast it was:
+Under each answer a small line shows how long it took, with a picture also which picture model and its time:
 
-`⏱ 82.4 s total (waited 3.1 s) · ⚡ 32.0 tok/s · 2,183 tokens in 68.2 s · prompt 10,154 tokens at 717 tok/s (14.2 s) · cache 3,157`
+`⏱ 58 s · 🎨 Z-Image-Turbo 6B 44 s · ⚡ 32 tok/s`
 
-| Part | Means |
-|---|---|
-| `82.4 s total` | how long you waited for the whole answer |
-| `waited 3.1 s` | time in the queue or while the AI switched models (only shown when over 1 s) |
-| `32.0 tok/s` | writing speed (a token is about ¾ of a word) |
-| `2,183 tokens in 68.2 s` | length of the answer and how long writing took |
-| `prompt … tokens at … tok/s` | how much it read first (your chat, files, instructions) and how fast |
-| `draft … % accepted` | only shown when a guessing helper is on (it is off now): more accepted = faster |
-| `cache` | tokens reused from your last message instead of read again |
-
-The line is for you only: the AI never sees it. More detail: the **ⓘ** button under the answer.
+`tok/s` is the writing speed (a token is about ¾ of a word). The line is for you only: the AI never sees it. More detail: the **ⓘ** button under the answer.
 
 ## Tips
 
