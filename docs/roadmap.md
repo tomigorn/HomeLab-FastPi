@@ -18,8 +18,8 @@
 | SSO without Cloudflare: `sso.holy-grail.ch` direct for every login, AppSec WAF, worldwide with an impossible-travel check and new-country alert, AI back on `sso`, `auth` host retired ([spec](specs/sso-direct.md)) | ✅ live 2026-12-14; ✋ delete the unused tunnel hostname (By hand) |
 | SSO dashboard: subgroups for Media (TV, Audiobooks, Music, General) and Utilities (Services, Documentation), Tracker → My ratings ([spec](specs/sso-dashboard-subgroups.md)) | 🔨 live 2026-12-14; next: ✋ owner look at the whole dashboard, desktop + phone (done-list 1, 3), then archive |
 | fastpi: automatic reboot only when required, Sun 04:30, boot check with Telegram summary ([spec](specs/fastpi-auto-reboot.md)) | ⚠️ 2026-12-19 bug: containers HUP-reloaded via `docker kill -s HUP` are flagged "manually stopped" and do not come back after a reboot, no alert; now.md header falsely reads as "batch running" (item 13); 🔨 fix 2 live 2026-12-19 (reload rule, `ContainerRestartBlocked`, boot-time container restore, now.md check; verifier pass); next: item 7 at the next real reboot (boot-check Telegram, no container missing) |
-| Problem reports for audiobooks (Report covers TV/films only) | 📋 |
 | Authentik: `scripts/vpn-tiles-browser-test.sh` fails (`VPN_TILES_FAIL`, seen 2026-12-22 on Authentik 2026.11.1, same with the test file from before that day; `titleOnTop` false in the `outside` run): find out whether the VPN hint on the start page or the test is wrong | 📋 |
+| Audiobooks: library and report page send a visitor without an ABR session to the ABR login instead of "Could not load (401)" ([spec](specs/archive/audiobook-problem-reports.md) follow-up) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Authentik: customizations as blueprints, one at a time, re-applied and checked after every upgrade ([spec](specs/authentik-blueprints.md)) | 🔨 steps 1–7 live 2026-12-19 (6 files, `apply-blueprints.sh`, check `authentik.blueprints`); next: retire each script after one survived upgrade, then step 8 dashboard/brand (last) |
 
@@ -28,7 +28,6 @@
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 - Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`
 - Impossible travel: also alert when a sign-in is blocked (someone far away typed the right password)? Today only the user sees the block. Options: ⭐ yes, add a matcher for blocked sign-ins to the same Telegram + email alert (a few lines in `Authentik/scripts/sso-geo-policy.py`); or no, the person tells the admin. [spec](specs/sso-direct.md)
-- Audiobook problem reports (2026-12-23, `/clarify` round 1): where the report button lives (⭐ books.holy-grail.ch library page, fastpi, no beefy wake), what a report holds (⭐ book + reason list + optional note/position), who may report (⭐ anyone whose ABS account may open the book), how the owner hears of it (⭐ Telegram per report + admin page). Details in the chat of that day; spec follows the answers.
 - Audiobook metadata review leftovers: series line also checked visually within one publisher (design changes): ⭐ follow-up spec; Wikipedia image only when Commons says it depicts the person: ⭐ yes, small follow-up. (Open Library photos, credit line, upload permission, catch-up: resolved 2026-12-17, see the spec.) [spec](specs/audiobook-metadata.md)
 
 ## By hand
@@ -45,6 +44,7 @@
 
 ## Done
 
+- ✅ Audiobooks: problem reports from the library page, Telegram + admin page (2026-12-23) → [spec](specs/archive/audiobook-problem-reports.md)
 - ✅ Authentik: accounts with an end date disable themselves (2026-12-22) → [spec](specs/archive/account-expiry.md)
 - ✅ Tracker: Home loads again after Floppy 26.11.19 (edge opens only the Home API paths), signed-in canary test `Docker/Authentik/scripts/tracker-browser-test.sh` (2026-12-22)
 - ✅ Edge: LAN wake pages of beefy and tower work again under `sniStrict` (TLS options `lan-selfsigned`, check `traefik.lan-wake-pages`, 2026-12-22)

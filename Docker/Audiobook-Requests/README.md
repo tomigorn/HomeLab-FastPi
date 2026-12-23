@@ -89,6 +89,31 @@ Before a request: is the same book already in Audiobookshelf **in the same langu
 | ABR's own check | off (`abr-setup.py`: `check-downloaded false`): it matched title + author without language and disabled the button for good in ABR's DB |
 | tests | Rust unit `owned.rs` (every rule row) + `http.rs`; black-box `LibraryCheck*` in `importer/tests/blackbox/test_http.py`; `books-proxy/tests/owned.test.mjs`, `gate.test.mjs` (njs handler + nginx wiring), `library.test.mjs` (`?q=`) |
 
+## Problem reports
+
+`https://books.holy-grail.ch/_hg/report/` ([spec](../../docs/specs/archive/audiobook-problem-reports.md), 2026-12-23): a listener reports a broken audiobook, the owner gets a Telegram message and answers on the same page. Report only, nothing is fixed automatically.
+
+| | |
+|---|---|
+| Entry | "⚠ Report a problem" on every book of the Library page (`?item=<ABS id>` picks it), "Report a problem" in the navbar (`links.js`, Library page); none inside Audiobookshelf (no extension point, not proxy-injected) |
+| Report | book + reason (chapters · audio broken · wrong book/narrator/language · wrong details · wrong cover · other) + note (≤ 1000, required for Other) + where (≤ 20, optional) |
+| Who | the viewer's own ABS account (linked to Holy Grail, same rule as the Library page) must be able to open the book, else 403; outer gate `streaming-requesters` as for all of books.holy-grail.ch. Admins = `streaming-admins` |
+| Limits | 5 per user per local day (deleting gives none back), 1 open / in progress report per book (409 with its status); admins unlimited |
+| Status | open → in progress → fixed / won't fix + reply (≤ 500) the reporter sees; the reporter edits or deletes only while open (admin back to open unlocks) |
+| Page | `books-proxy/www/report/` (EN/DE by browser language): form + "Your reports"; admins "All reports" with status, reply, **Save** |
+| API | importer `GET /reports`, `POST /reports`, `/reports/edit`, `/reports/delete`, `/reports/status` (admins), only from books-proxy; POST needs `Origin: https://books.holy-grail.ch` + JSON, body ≤ 16 KiB; book details come from ABS. books-proxy: `/_hg/report/api/reports[/edit\|delete\|status]` behind the ABR session |
+| Store | `data/reports.json` (`REPORTS`, temp + rename, one lock); unreadable = 500, never overwritten |
+| Telegram | `abr-report-notify.path` (change of `data/reports.json`) → `abr-report-notify.service` (root, sandboxed) runs the root-owned copy `/usr/local/lib/abr-report-notify/report-notify.sh`: reads the file, sends as `pi` through `_global/scripts/notify.sh action`; sent ids in `/var/lib/abr-report-notify/seen`, a failed send is retried on the next change; first run marks existing reports as sent |
+
+| Task | Command (in `Docker/Audiobook-Requests/`) |
+|---|---|
+| Install notifier | `sudo install -d -m 0755 /usr/local/lib/abr-report-notify && sudo install -m 0755 scripts/report-notify.sh /usr/local/lib/abr-report-notify/ && sudo install -m 0644 systemd/abr-report-notify.path systemd/abr-report-notify.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now abr-report-notify.path` (again after every change of the script) |
+| List | `sudo jq '.reports[] \| {id, status, user, title, reason, note}' data/reports.json` |
+| Tests | Rust unit `reports.rs`; black-box `Reports` in `importer/tests/blackbox/test_http.py`; `books-proxy/tests/report.test.mjs`, `library.test.mjs`, `links.test.mjs`; `bash scripts/test_report_notify.sh` |
+| Browser test | `bash scripts/report-browser-test.sh` (signed-in canary: report, refusals, admin + reporter view; canary keeps an ABS account limited to EN via `scripts/abs-canary.py`; cleans up its reports, groups, disables it; sends 5 Telegram messages); screenshots `~/.cache/claude-work/report-browser-test/` |
+| Log | `docker logs audiobook-importer 2>&1 \| grep report`; `journalctl -u abr-report-notify.service` |
+| Check | `../_global/scripts/post-update-check.sh Audiobook-Requests` (`books.report`, `books.report-notify`, `importer.reports-*`) |
+
 ## Navigation bar (phone bottom bar, desktop sidebar)
 
 `books-proxy/www/nav.js` (injected after `sizes.js`): Seerr's phone bar (Discover, Movies, Series, Audiobooks active, Manual interaction, Collections, Requests) below 1024 px (Seerr's `lg`), same icons and colours (active icon filled), icons only like Seerr (labels visually hidden, kept for screen readers and as tooltips), EN/DE by browser language, not on `/login`, `/auth`, `/init`; body gets bottom padding, `z-index` 40 stays under ABR's modals. From 1024 px the same links are Seerr's left sidebar (16 rem, Seerr's gradient and purple active style, logo block "Audiobooks" / "Hörbücher" with a book icon, labels visible); the body shifts right by 16 rem, the sidebar starts below the indexer bar like Seerr's (`html.ib-on`: `top: var(--ib-h)`; 7 rem logo block, first entry 2 rem below, so Discover / Series sit at 172 / 284 px on both sites), so switching between the sites moves nothing. No Manual count: Seerr's `/_download-now/manual/count` needs Seerr's session cookie, not available on books.holy-grail.ch.
