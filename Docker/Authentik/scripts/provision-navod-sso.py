@@ -1,4 +1,4 @@
-# Idempotent Authentik setup for Navod (navod.holy-grail.ch): forward auth, only for the group navod-users.
+# Idempotent Authentik setup for Navod (navod.holy-grail.ch): forward auth, only for the group czech.
 #   cd Docker/Authentik && docker compose exec -T server ak shell < scripts/provision-navod-sso.py
 # Add a member: -e ADD_USER=<username>. Remove again: same command with REMOVE = True (group kept).
 import os
@@ -10,7 +10,7 @@ from authentik.providers.proxy.models import ProxyMode, ProxyProvider
 
 REMOVE = False
 HOST = "https://navod.holy-grail.ch"
-GROUP = "navod-users"
+GROUP = "czech"
 
 outpost = Outpost.objects.get(name="authentik Embedded Outpost")
 
