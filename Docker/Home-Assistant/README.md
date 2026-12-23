@@ -605,6 +605,7 @@ no MQTT broker / extra containers). Full hardware detail in
   - Temp/humidity `TS0201` (Wing, CR2032, no quirk needed) → **Wohnzimmer** and **Dusche**, "Temp/Humid – <room>", entities `sensor.<room>_temp_humid_*`.
 - **Routers** (mains, extend the mesh):
   - IKEA **GRILLPLATS** plug (CHF 9.95) in Zigbee mode → **Dusche**, "IKEA Toothbrush", `switch.ikea_toothbrush` (added 2026-12-23, powers the toothbrush charger; replaced a Tuya Wi-Fi plug). Schedule from the Tuya app: on 01:01, off 03:59 daily, `config/packages/toothbrush.yaml` (test: `tests/test_toothbrush.py`). Device type Router, LQI 66 at join. Power-on behavior **Off**; it keeps routing while switched off, as long as it is in the wall.
+  - 2nd GRILLPLATS → **Küche**, "IKEA 2", `switch.ikea_2` (added 2026-12-23). Router, power-on behavior PreviousValue. Paired next to the dongle (in the kitchen it did not join), then moved. Pairing that worked: unplug, plug in, open *Add device*, then 8× quickly.
 - **GRILLPLATS plug** (IKEA, sold as Matter over Thread; hidden Zigbee mode, found in [Zigbee2MQTT #31474](https://github.com/Koenkk/zigbee2mqtt/issues/31474)):
 
   | Button on the plug | Effect |
