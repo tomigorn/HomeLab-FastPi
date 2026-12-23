@@ -242,17 +242,32 @@ networks:
     # no reason to make outbound connections, and neither has anything that talks
     # to it purely for Docker API access.
     internal: true
+    ipam:
+      config:
+        - subnet: 192.168.16.0/20
+          gateway: 192.168.16.1
+          ip_range: 192.168.24.0/21
   # Own network for the autoheal proxy: only autoheal (mouse, antivirus) joins it.
   # External in the other stacks; this project creates it, so bring this project up first.
   socket_proxy_heal:
     name: socket_proxy_heal
     driver: bridge
     internal: true
+    ipam:
+      config:
+        - subnet: 192.168.96.0/20
+          gateway: 192.168.96.1
+          ip_range: 192.168.104.0/21
   # Own network for the named-restart proxy: only port-updater joins it (external in the mouse stack).
   socket_proxy_portupdater:
     name: socket_proxy_portupdater
     driver: bridge
     internal: true
+    ipam:
+      config:
+        - subnet: 192.168.112.0/20
+          gateway: 192.168.112.1
+          ip_range: 192.168.120.0/21
   # Own network for the CrowdSec log reader: only crowdsec joins it (external in the CrowdSec stack).
   socket_proxy_crowdsec:
     name: socket_proxy_crowdsec
