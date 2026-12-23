@@ -627,6 +627,20 @@ no MQTT broker / extra containers). Full hardware detail in
   memory and overwrites the file on shutdown — always **stop HA first**, edit
   `.storage/core.*_registry`, then start.
 
+## Live check (automations)
+
+Proves an automation works in the running HA: fire it, see the entity change, put the entity back. **After every automation change, the verifier runs it** (spec: `docs/specs/ha-live-check.md`).
+
+| Command | Does |
+|---|---|
+| `live-check reload` | reload automations after a package change (no HA restart) |
+| `live-check trigger <automation> <entity> <on\|off>` | fire (conditions skipped), wait ≤15 s for the state, restore the old state; exit 0 pass, 1 fail, 2 setup error |
+
+- Example: `live-check trigger automation.toothbrush_off_at_03_59 switch.ikea_toothbrush off` (an entity already in the wanted state is flipped first, so the check proves something).
+- Access: `.env` line `HA_TOKEN`, a long-lived access token (HA → profile → Security → Long-lived access tokens, name `fastpi live-check`). Blank → exit 2 with a hint.
+- Install: `ln -sf ~/Projects/Docker/Home-Assistant/scripts/live-check ~/.local/bin/`, completion `ln -sf ~/Projects/Docker/Home-Assistant/completions/live-check.bash ~/.local/share/bash-completion/completions/live-check` (fish: `completions/live-check.fish` into `~/.config/fish/completions/`).
+- Test: `python3 tests/test_live_check.py` (fake HA, no token needed).
+
 ## Recorder (fewer disk writes)
 
 `config/packages/recorder.yaml`: `commit_interval: 30` and 9 power / cost-rate sensors excluded from the recorder (InfluxDB keeps them for a year, Grafana shows them).

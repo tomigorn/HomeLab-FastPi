@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Fire a Home Assistant automation in the running HA, check the entity it should change, put the entity back.
+
+usage:
+  live-check trigger <automation> <entity> <state>   fire (conditions skipped), wait for <state>, restore
+  live-check reload                                  reload automations (no HA restart)
+  live-check -h | --help
+
+Token: HA_TOKEN in Docker/Home-Assistant/.env (or the environment). HA_URL defaults to http://192.168.1.2:8123.
+Exit: 0 pass, 1 fail, 2 usage or setup error.
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+FLIP = {"on": "off", "off": "on"}
+
+
+def load_env(env):
+    if env is not None:
+        return env
+    out = {}
+    if ENV_FILE.exists():
+        for line in ENV_FILE.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                out[k.strip()] = v.strip()
+    out.update({k: v for k, v in os.environ.items() if k in ("HA_URL", "HA_TOKEN")})
+    return out
+
+
+class HA:
+    def __init__(self, url, token):
+        self.url, self.token = url.rstrip("/"), token  # leak-check: ok
+
+    def _req(self, method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.url + path, data=data, method=method, headers={
+            "Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read() or b"null")
+
+    def state(self, entity):
+        return self._req("GET", f"/api/states/{entity}")["state"]
+
+    def call(self, domain, service, data=None):
+        return self._req("POST", f"/api/services/{domain}/{service}", data or {})
+
+    def set_onoff(self, entity, state):
+        self.call(entity.split(".")[0], f"turn_{state}", {"entity_id": entity})
+
+
+def wait_for(ha, entity, want, timeout):
+    end = time.monotonic() + timeout
+    while True:
+        now = ha.state(entity)
+        if now == want or time.monotonic() >= end:
+            return now
+        time.sleep(0.2)
+
+
+def trigger(ha, automation, entity, want, timeout):
+    before = ha.state(entity)
+    if before == want:
+        if want not in FLIP:
+            print(f"{entity} is already '{want}' and cannot be flipped: the check would prove nothing", file=sys.stderr)
+            print(f"next: set {entity} to another state, then run this again", file=sys.stderr)
+            return 2
+        ha.set_onoff(entity, FLIP[want])
+        wait_for(ha, entity, FLIP[want], timeout)
+    ha.call("automation", "trigger", {"entity_id": automation, "skip_condition": True})
+    got = wait_for(ha, entity, want, timeout)
+    if before in FLIP and ha.state(entity) != before:
+        ha.set_onoff(entity, before)
+        wait_for(ha, entity, before, timeout)
+    restored = ha.state(entity)
+    if got == want:
+        print(f"PASS {automation}: {entity} -> {want}; restored to '{restored}'")
+        return 0
+    print(f"FAIL {automation}: {entity} is '{got}', expected '{want}' within {timeout} s; restored to '{restored}'")
+    print(f"next: docker logs --since 5m homeassistant 2>&1 | grep -i {automation.split('.', 1)[-1]}")
+    return 1
+
+
+def main(argv, env=None, timeout=15):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if argv else 2
+    cfg = load_env(env)
+    token = cfg.get("HA_TOKEN")  # leak-check: ok
+    if not token:
+        print(f"HA_TOKEN missing: add it to {ENV_FILE} (HA profile -> Security -> Long-lived access tokens)", file=sys.stderr)
+        return 2
+    ha = HA(cfg.get("HA_URL", "http://192.168.1.2:8123"), token)
+    try:
+        if argv[0] == "reload" and len(argv) == 1:
+            ha.call("automation", "reload")
+            print("automations reloaded")
+            print("next: live-check trigger <automation> <entity> <state>")
+            return 0
+        if argv[0] == "trigger" and len(argv) == 4:
+            return trigger(ha, *argv[1:], timeout)
+    except urllib.error.HTTPError as e:
+        print(f"HA answered {e.code} for {e.url}" + (": token wrong or revoked" if e.code == 401 else ""), file=sys.stderr)
+        return 2
+    except urllib.error.URLError as e:
+        print(f"HA not reachable: {e.reason}", file=sys.stderr)
+        print("next: docker ps --filter name=homeassistant", file=sys.stderr)
+        return 2
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
