@@ -22,6 +22,6 @@ Uncensored variant of the main model, for every chat user, with warnings.
 - **Cloud per 1M (in / out):** Sonnet 5.5 CHF 1.74 / 8.71 · Opus 5.5 CHF 3.48 / 17.42
 
 - ✅ **Good at:** questions the main model refuses or slants (China: 13 of 14 answered)
-- ⚠️ **Weaker at:** facts on those topics (invents details), answers clearly harmful requests too
+- ⚠️ **Weaker at:** facts on those topics (invents details)
 
 **Links:** [Machines](https://specs.holy-grail.ch/#ai-server) · [Qwen4-35B-A3B (main model)](https://stack.holy-grail.ch/services/qwen4-35b-a3b) · [Open WebUI](https://stack.holy-grail.ch/services/open-webui) · [Benchmarks (refusals)](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/benchmarks.md#33-censorship-and-refusals)

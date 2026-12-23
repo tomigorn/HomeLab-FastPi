@@ -10,7 +10,7 @@ Ask for a picture or upload a photo in the chat: local models make or change it 
 - **Photos:** up to 3 uploads in one change · the assistant looks at them and decides which one is changed
 - **Real things:** finds photos on the web through the VPN and uses them as reference · source shown
 - **Check:** compares before and after a change, says so when it did not work
-- **Safety rule:** no nudity or sexual content in the assistant · asked before every picture, no answer = no picture
+- **Safety check:** before every picture · no answer = no picture
 - **GPU sharing:** answer pauses, llama unloads, ComfyUI runs, llama reloads · never both · card 150 W cap
 
 **Details**

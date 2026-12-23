@@ -38,7 +38,6 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 - Takes **1 to 3 minutes**; everybody else's chats wait while a picture is made.
 - One picture per answer. Say what to change for the next one.
 - It looks at every changed photo and says so when a change did not work: just ask again, with other words. Swapping one person for another works best in two steps: remove, then add.
-- No nudity or sexual content.
 - Your photos stay on our machine. Only the name of a real thing goes out as a web search, through the VPN.
 - Pictures are deleted together with the chat.
 
@@ -75,7 +74,7 @@ Four short instructions help with common tasks, without you doing anything: **we
 
 ## Uncensored model
 
-**Qwen4 35B uncensored** is the same model with its refusals removed: it answers almost anything, also harmful, illegal or offensive requests, and does not warn you. Same speed and knowledge as the default.
+**Qwen4 35B uncensored** is the uncensored version of the same model. Same speed and knowledge as the default.
 
 !!! warning "Deleted after 7 days, unless kept"
     Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, a **red box** under every answer (not kept) or an **amber box** (kept, see below), and a yellow warning banner at the top of the new-chat page (no close button). None of it can be switched off.
