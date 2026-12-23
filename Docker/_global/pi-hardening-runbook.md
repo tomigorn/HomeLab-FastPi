@@ -112,6 +112,18 @@ OUTLIERS (outside the standard tree):
 
 ---
 
+## Unused services off (FB-32, 2026-12-23)
+
+| Service | State | Why |
+|---|---|---|
+| `avahi-daemon` (.service + .socket), `nfs-blkmap` | disabled | no mDNS or NFS needed; names come from AdGuard (`*.homelab`); nfs-blkmap errored at every boot |
+| `udisks2`, `accounts-daemon` | masked | dbus-activated desktop helpers |
+| `bluetooth`, `hciuart` | kept | Home Assistant's bluetooth integration |
+| `wpa_supplicant` | kept | Wi-Fi `preconfigured` is the autoconnect fallback |
+| `exim4` | kept | rkhunter mails its reports through it |
+
+Undo: `sudo systemctl enable --now avahi-daemon.socket nfs-blkmap`, `sudo systemctl unmask udisks2 accounts-daemon`.
+
 ## STATUS POINTER  (update before each command)
 
 **CURRENT:** Executing Phase B (journald) + Phase C (watchdog) — writing drop-ins, applying live. NEXT: verify both, then Phase D.
