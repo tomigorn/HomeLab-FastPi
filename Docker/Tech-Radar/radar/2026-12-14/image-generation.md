@@ -9,8 +9,7 @@ Ask for a picture or upload a photo in the chat: local models make or change it 
 - **How:** the assistant calls the picture tool by itself · no buttons, no prompts to edit · changes by asking
 - **Photos:** up to 3 uploads in one change · the assistant looks at them and decides which one is changed
 - **Real things:** finds photos on the web through the VPN and uses them as reference · source shown
-- **Swapping a person:** the chat model finds them, SAM 3.1 draws the outline, only that gap is painted · everybody else stays pixel for pixel
-- **Check:** compares before and after a change, paints once more, then says so when it did not work
+- **Swap and check:** outlines the old person, paints only that gap · compares the result, tries twice
 - **Safety check:** before every picture · no answer = no picture
 - **GPU sharing:** answer pauses, llama unloads, ComfyUI runs, llama reloads · never both · card 150 W cap
 
