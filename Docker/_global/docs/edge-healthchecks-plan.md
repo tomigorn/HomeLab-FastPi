@@ -1,4 +1,4 @@
-# Edge healthchecks (FB-19): prepared, attended
+# Edge healthchecks (FB-19): applied 2026-12-23
 
 Traefik and CrowdSec have no healthcheck; a hung one shows "Up". Adding one recreates the container (Traefik also needs a static-config change), so both are yes-first. Policy exceptions stay until applied (`Docker/_global/policy-exceptions.toml`).
 

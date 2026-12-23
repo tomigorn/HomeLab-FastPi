@@ -10,6 +10,12 @@ services:
     container_name: traefik
     mem_limit: 256m
     restart: unless-stopped
+    healthcheck:   # FB-19: a hung Traefik no longer shows plain "Up"
+      test: ["CMD", "traefik", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     # Non-root with zero capabilities. The namespaced sysctl lets it bind :80/:443
     # without NET_BIND_SERVICE. Its secrets in dynamic/ and secrets/ are owner pi,
     # group 65026, mode 640 (secrets/cf_dns_api_token: 65026, 0400); letsencrypt/ and logs/ are owned by 65026.

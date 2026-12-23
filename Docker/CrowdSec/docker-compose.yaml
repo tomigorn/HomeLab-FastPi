@@ -24,6 +24,12 @@ services:
     container_name: crowdsec
     user: "65032:65032"   # owns its two volumes; reads Traefik's access.log (0644)
     restart: unless-stopped
+    healthcheck:   # FB-19: a hung LAPI no longer shows plain "Up"
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     environment:
       # Parsers/scenarios for Traefik access logs and generic HTTP attacks; firix/authentik for failed SSO logins; appsec-* = the WAF (AppSec) in front of the direct SSO login (README "AppSec").
       COLLECTIONS: "crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios firix/authentik crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules"

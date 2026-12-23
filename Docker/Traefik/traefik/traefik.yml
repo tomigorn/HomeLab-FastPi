@@ -1,3 +1,7 @@
+# /ping on the internal entrypoint (:8080, not published) for the container healthcheck (FB-19)
+ping:
+  entryPoint: internal
+
 entryPoints:
   web:
     address: ":80"

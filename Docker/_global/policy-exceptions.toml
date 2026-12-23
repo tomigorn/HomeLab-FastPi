@@ -4,18 +4,6 @@
 
 # --- Edge: a fix restarts Traefik, CrowdSec, Authentik or cloudflared (yes-first)
 [[exception]]
-project = "Traefik"
-service = "traefik"
-rule = "healthcheck"
-reason = "edge: adding a healthcheck restarts Traefik (yes-first); backlog: Fix the bug-hunt findings"
-
-[[exception]]
-project = "CrowdSec"
-service = "crowdsec"
-rule = "healthcheck"
-reason = "edge: adding a healthcheck restarts CrowdSec (yes-first); backlog: Fix the bug-hunt findings"
-
-[[exception]]
 project = "cloudflared"
 service = "cloudflared"
 rule = "user"
@@ -138,12 +126,6 @@ project = "WG-Chores-v2"
 service = "wg-chores-v2"
 rule = "image_pinned"
 reason = "auto tier, own image (latest + vX.Y.Z on Docker Hub): auto-update follows the moving tag; a pin would freeze it. Version pin waits for Renovate, backlog: Update automation for everything"
-
-[[exception]]
-project = "audiobookshelf"
-service = "audiobookshelf"
-rule = "image_pinned"
-reason = "notify tier: the nightly reports each new digest of the moving tag with the update command; a pin would silence that. Version pin waits for Renovate, backlog: Update automation for everything"
 
 [[exception]]
 project = "mouse"
