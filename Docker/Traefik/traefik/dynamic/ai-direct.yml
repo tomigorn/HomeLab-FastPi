@@ -102,7 +102,7 @@ http:
         maxRequestBodyBytes: 104857600   # 100 MiB per upload request; larger = 413
         memRequestBodyBytes: 2097152     # above 2 MiB spill to disk, Traefik has mem_limit 256m
 
-    # Before authentik@file, so the login redirect carries them too. connect-src/img-src 'self': model output or a prompt injection cannot load or send anything to another site. 'unsafe-inline' scripts: SvelteKit's inline boot scripts change every build.
+    # Before authentik@file, so the login redirect carries them too. connect-src/img-src 'self': model output or a prompt injection cannot load or send anything to another site; data: and blob: are the page's own memory, Open WebUI reads every photo from there before the upload. 'unsafe-inline' scripts: SvelteKit's inline boot scripts change every build.
     ai-direct-headers:
       headers:
         stsSeconds: 31536000
@@ -112,7 +112,7 @@ http:
         referrerPolicy: "no-referrer"
         frameDeny: true
         permissionsPolicy: "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)"
-        contentSecurityPolicy: "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://ai.holy-grail.ch; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        contentSecurityPolicy: "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://ai.holy-grail.ch; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         customResponseHeaders:
           Cross-Origin-Opener-Policy: "same-origin"
           X-Robots-Tag: "noindex, nofollow"
