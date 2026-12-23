@@ -22,7 +22,6 @@ STATE = Path(os.environ.get("NETWORK_SCAN_STATE", "/var/lib/network-scan"))
 TEXTFILE = Path(os.environ.get("NETWORK_SCAN_TEXTFILE", "/var/lib/node-exporter/textfile/network_scan.prom"))
 BASELINE = STATE / "baseline.json"
 LAST = STATE / "last-scan.json"
-PHONE_SYNC = "tcp/62078"  # iOS sync, open on every iPhone and iPad while awake
 
 
 def _hosts(xml_text):
@@ -57,15 +56,15 @@ def parse_nmap_xml(discovery_xml, ports_xml):
     return devices
 
 
-def expected(device, port):
-    """The iOS sync port on a private (random) MAC: a new phone is NetAlertX's alert, not a new port."""
-    return port == PHONE_SYNC and device[1:2] in "26ae" and device[2:3] == ":"
+def personal(device):
+    """A private (random) MAC: a phone or laptop, whose ports are not ours to manage; NetAlertX alerts on the device itself."""
+    return device[1:2] in "26ae" and device[2:3] == ":"
 
 
 def diff(devices, baseline):
-    """Open ports not in the baseline: [(device, ip, port)]. A baselined port that closed is not an alert."""
+    """Open ports of fixed devices not in the baseline: [(device, ip, port)]. A baselined port that closed is not an alert."""
     known = baseline.get("ports", {})
-    return [(k, d["ip"], p) for k, d in sorted(devices.items()) for p in d["ports"] if p not in known.get(k, []) and not expected(k, p)]
+    return [(k, d["ip"], p) for k, d in sorted(devices.items()) if not personal(k) for p in d["ports"] if p not in known.get(k, [])]
 
 
 def accept(baseline, devices, selection):

@@ -347,7 +347,7 @@ Nightly nmap scan of the LAN, every open port not in the reviewed baseline alert
     ./network_scan.py accept --all                # everything of the last scan (first install only)
     sudo systemctl start network-scan             # scan now
 
-A device is keyed by its MAC (fastpi itself: `ip:192.168.1.2`). A port that closes is no alert and stays in the baseline. Accept only ports our own services need (owner 2026-12-23), never one just because it looks harmless. tower is mostly off: its ports appear as new the first night it is up. `tcp/62078` on a private (random) MAC never alerts: the sync port of every iPhone and iPad, open only while awake; a new phone alerts through NetAlertX.
+A device is keyed by its MAC (fastpi itself: `ip:192.168.1.2`). A port that closes is no alert and stays in the baseline. Accept only ports our own services need (owner 2026-12-23), never one just because it looks harmless. tower is mostly off: its ports appear as new the first night it is up. Devices with a private (random) MAC, usually phones and laptops, are scanned but never alert on ports (owner 2026-12-23): not ours to fix; a new one alerts through NetAlertX.
 
 ## Files
 

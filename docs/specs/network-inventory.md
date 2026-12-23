@@ -30,4 +30,4 @@ AIDE file integrity, weekly nuclei from outside, CISA KEV marking, Greenbone by 
 ## Known limits
 - NetAlertX logs its API token in clear text at every start (container log, `./log`); the token only opens the NetAlertX API, which only Prometheus can reach.
 - tower is mostly asleep: its ports show up as new the first time the nightly scan finds it awake; accept them then.
-- iPhones and iPads show `tcp/62078` only while awake, so a baseline scan can miss it: on a private (random) MAC it never alerts (2026-12-23, false alert for a known iPhone).
+- Phones and laptops with a private (random) MAC never alert on ports (owner 2026-12-23): ports come and go with sleep, and a flatmate's or guest's device is not ours to fix. A new open port on one goes unnoticed; the device itself still alerts through NetAlertX.
