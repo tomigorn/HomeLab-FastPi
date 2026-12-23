@@ -604,7 +604,7 @@ no MQTT broker / extra containers). Full hardware detail in
   - Clock + temp/humidity `TS0601 _TZE284_d7lpruvi` (Tuya ZTH08, 3×AAA) → **WC**, "Clock with Temp/Humid". No built-in quirk: local one in `config/custom_zha_quirks/tuya_zth08.py` (copy of the built-in ZTH08-E quirk, same datapoints as Zigbee2MQTT), loaded via `zha: custom_quirks_path` in `configuration.yaml`. The clock asks for the time itself (on join and then periodically) and the quirk answers with Zurich local time; no automation needed. A quirk change needs an HA restart and a re-pair (button ~5 s) so the device gets the time at join.
   - Temp/humidity `TS0201` (Wing, CR2032, no quirk needed) → **Wohnzimmer** and **Dusche**, "Temp/Humid – <room>", entities `sensor.<room>_temp_humid_*`.
 - **Routers** (mains, extend the mesh):
-  - IKEA **GRILLPLATS** plug (CHF 9.95) in Zigbee mode → **Dusche**, "IKEA 1", `switch.ikea_1` (added 2026-12-23). Device type Router, LQI 66 at join. Power-on behavior **Off**; it keeps routing while switched off, as long as it is in the wall.
+  - IKEA **GRILLPLATS** plug (CHF 9.95) in Zigbee mode → **Dusche**, "IKEA Toothbrush", `switch.ikea_toothbrush` (added 2026-12-23, powers the toothbrush charger; replaced a Tuya Wi-Fi plug). Device type Router, LQI 66 at join. Power-on behavior **Off**; it keeps routing while switched off, as long as it is in the wall.
 - **GRILLPLATS plug** (IKEA, sold as Matter over Thread; hidden Zigbee mode, found in [Zigbee2MQTT #31474](https://github.com/Koenkk/zigbee2mqtt/issues/31474)):
 
   | Button on the plug | Effect |
@@ -622,7 +622,7 @@ no MQTT broker / extra containers). Full hardware detail in
 - **Range / mesh:** 2.4 GHz is heavily blocked by the flat's concrete walls.
   Fixes (cheapest first): USB extension cable on the dongle; then mains-powered
   **Zigbee routers** — battery sensors don't repeat, only mains devices do.
-  First router: the GRILLPLATS plug "IKEA 1" (above); more: another plug or a Sonoff ZBMINI/-L2 in-wall module (no free outlet). Re-pair a far sensor *next to* the new router, else it keeps its old parent.
+  First router: the GRILLPLATS plug "IKEA Toothbrush" (above); more: another plug or a Sonoff ZBMINI/-L2 in-wall module (no free outlet). Re-pair a far sensor *next to* the new router, else it keeps its old parent.
 - ⚠️ **ZHA registry edits** (rename, disable, area): HA holds registries in
   memory and overwrites the file on shutdown — always **stop HA first**, edit
   `.storage/core.*_registry`, then start.
