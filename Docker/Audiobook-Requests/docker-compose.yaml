@@ -190,6 +190,8 @@ networks:
     ipam:
       config:
         - subnet: 10.24.26.0/28
+          gateway: 10.24.26.1
+          ip_range: 10.24.26.8/29
   # Traefik .3, gluetun_mouse .2 (prowlarr-gate :9697, qBittorrent :8080), ABR .4, importer .5, books-proxy .6. Internal, created by hand (Traefik README).
   traefik_mouse:
     external: true
