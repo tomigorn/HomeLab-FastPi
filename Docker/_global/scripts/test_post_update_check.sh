@@ -229,5 +229,14 @@ EOF4
   [[ $as == "0 failed" ]] && ok "test_appsec.sh: key header via stdin, no temp file (read-only home)" || bad "test_appsec.sh: key header via stdin, no temp file (read-only home)" "$as"
 fi
 
+# FB-39: a broken check file must not stop `all`: an unset variable fails its own check, an unparsable file fails as <Project>.file, the next project still runs.
+mkdir -p "$T/broken"
+printf 'check aaa.first %s "$(echo %s)"\ncheck aaa.unset %s "$UNSET_IN_TEST"\n' "'^ok$'" ok "'^x$'" > "$T/broken/Aaa.sh"
+printf 'if then fi\n' > "$T/broken/Bbb.sh"
+printf 'check zzz.after %s "$(echo yes)"\n' "'^yes$'" > "$T/broken/Zzz.sh"
+out=$(POST_UPDATE_DIR="$T/broken" "$S" all </dev/null 2>&1); rc=$?
+[[ $out == *"PASS zzz.after"* ]] && ok "a broken check file does not stop all" || bad "a broken check file does not stop all" "$out"
+[[ $rc == 1 && $(tail -1 <<<"$out") == "FAILED: aaa.unset Bbb.file" ]] && ok "unset variable fails its check, unparsable file fails by name" || bad "unset variable fails its check, unparsable file fails by name" "rc=$rc $(tail -1 <<<"$out")"
+
 echo "$PASS passed, $FAIL failed"
 [[ $FAIL == 0 ]]

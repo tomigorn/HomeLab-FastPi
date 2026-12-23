@@ -30,7 +30,8 @@ want() { # want <service...>: true when SERVICES is empty or names one of them
   local s w; for w in "$@"; do for s in $SERVICES; do [[ $s == "$w" ]] && return 0; done; done; return 1; }
 
 run() { echo "== $1"; # shellcheck disable=SC1090
-  source "$DIR/$1.sh"; }
+  # A broken file (unset variable, syntax error) fails as <Project>.file instead of ending the whole run.
+  set +u; source "$DIR/$1.sh" || FAILED+=("$1.file"); set -u; }
 # Container policy of the project (policy_check.py), a gate: a violation fails the check. Env: POLICY_CHECK.
 policy_report() {
   local out rc; out=$(${POLICY_CHECK:-python3 "$(dirname "$0")/policy_check.py"} "$1" 2>&1); rc=$?
