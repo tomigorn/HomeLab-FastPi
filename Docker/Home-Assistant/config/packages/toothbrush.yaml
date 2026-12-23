@@ -1,0 +1,25 @@
+# =========================================================
+# Toothbrush plug (IKEA GRILLPLATS, Zigbee): daily charge window, taken over from the Tuya app schedule. README "Zigbee (ZHA)".
+# =========================================================
+automation:
+  - id: toothbrush_on
+    alias: "Toothbrush: on at 01:01"
+    mode: single
+    triggers:
+      - trigger: time
+        at: "01:01:00"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.ikea_toothbrush
+
+  - id: toothbrush_off
+    alias: "Toothbrush: off at 03:59"
+    mode: single
+    triggers:
+      - trigger: time
+        at: "03:59:00"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.ikea_toothbrush
