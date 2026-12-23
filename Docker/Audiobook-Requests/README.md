@@ -103,7 +103,7 @@ Before a request: is the same book already in Audiobookshelf **in the same langu
 | Page | `books-proxy/www/report/` (EN/DE by browser language): form + "Your reports"; admins "All reports" with status, reply, **Save** |
 | API | importer `GET /reports`, `POST /reports`, `/reports/edit`, `/reports/delete`, `/reports/status` (admins), only from books-proxy; POST needs `Origin: https://books.holy-grail.ch` + JSON, body ≤ 16 KiB; book details come from ABS. books-proxy: `/_hg/report/api/reports[/edit\|delete\|status]` behind the ABR session |
 | Store | `data/reports.json` (`REPORTS`, temp + rename, one lock); unreadable = 500, never overwritten |
-| Telegram | `abr-report-notify.path` (change of `data/reports.json`) → `abr-report-notify.service` (root, sandboxed) runs the root-owned copy `/usr/local/lib/abr-report-notify/report-notify.sh`: reads the file, sends as `pi` through `_global/scripts/notify.sh action`; sent ids in `/var/lib/abr-report-notify/seen`, a failed send is retried on the next change; first run marks existing reports as sent |
+| Telegram | `abr-report-notify.path` (change of `data/reports.json`) → `abr-report-notify.service` (root, sandboxed) runs the root-owned copy `/usr/local/lib/abr-report-notify/report-notify.sh`: reads the file, sends as `pi` through `_global/scripts/notify.sh action`; sent ids in `/var/lib/abr-report-notify/seen`, a failed send is retried on the next change; first run marks existing reports as sent; reports by `canary-test` start with 🧪 (browser test) |
 
 | Task | Command (in `Docker/Audiobook-Requests/`) |
 |---|---|

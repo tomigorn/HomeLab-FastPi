@@ -61,5 +61,11 @@ store "$(report r1 jane 'First Ever' cover '""')"
 bash "$S" >/dev/null 2>&1
 [[ $(calls) == 1 ]] && ok "the very first report is sent" || bad "the very first report is sent" "$(calls)"
 
+rm -f "$T/sent.log"
+store "$(report r1 jane 'Old Book' cover '""' fixed)" "$(report r2 bob 'Dune' audio '"x"' progress)" "$(report r7 canary-test 'Test Book' cover '"Canary test"')" "$(report r8 bob 'Emma' cover '""')"
+bash "$S" >/dev/null 2>&1
+grep -q '^🧪 📚 <b>Audiobook problem report</b>' "$T/sent.log" && ok "a canary report is marked as a test" || bad "a canary report is marked as a test" "$(cat "$T/sent.log")"
+[[ $(grep -c '^🧪' "$T/sent.log") == 1 ]] && ok "a real report is not marked" || bad "a real report is not marked" "$(cat "$T/sent.log")"
+
 echo "pass $PASS fail $FAIL"
 (( FAIL == 0 ))

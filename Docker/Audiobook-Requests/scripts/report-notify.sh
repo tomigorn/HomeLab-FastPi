@@ -31,7 +31,7 @@ for id in $ids; do
     def esc: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
     {"chapters": "Chapters wrong or missing", "audio": "Audio broken", "wrong-book": "Wrong book, narrator or language", "metadata": "Wrong details", "cover": "Wrong cover", "other": "Other"} as $r
     | .reports[] | select(.id == $id)
-    | "📚 <b>Audiobook problem report</b>\n<b>\(.user | esc)</b>: \(.title // "?" | esc)\n\($r[.reason] // .reason | esc)"
+    | (if .user == "canary-test" then "🧪 " else "" end) + "📚 <b>Audiobook problem report</b>\n<b>\(.user | esc)</b>: \(.title // "?" | esc)\n\($r[.reason] // .reason | esc)"
       + ((.note // "") | (split("\n")[0] // "") | .[0:200] | if . == "" then "" else "\n" + esc end)
       + "\n\($link)"' "$REPORTS")
   if send "$msg"; then
