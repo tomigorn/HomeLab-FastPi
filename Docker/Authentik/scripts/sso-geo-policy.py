@@ -52,13 +52,14 @@ before = Event.objects.filter(action=EventAction.LOGIN, user__pk=pk, created__lt
 return before.exists() and not before.filter(context__geo__country=country).exists()
 """
 
-# Runs with the deny stage's policies: writes the event only where the stage will deny (same conditions as GEO and SKIP), always passes.
-NOTIFY_EXPR = f"""from authentik.events.models import Event
+# Runs with the deny stage's policies (evaluated even when SKIP lets the login through): writes the event only where the stage will deny, so it repeats every SKIP condition, incl. "no recent login has a location" (false alerts 2026-12-22/23), always passes.
+NOTIFY_EXPR = f"""from authentik.events.models import Event, EventAction
 from authentik.policies.geoip.models import GeoIPPolicy
 try:
     geo = request.context.get("geoip")
     user = request.user
-    if geo and user and user.pk and not ak_is_group_member(user, name="{EXEMPT}"):
+    recent = Event.objects.filter(action=EventAction.LOGIN, user__pk=user.pk).order_by("-created")[:{HISTORY}] if user and user.pk else []
+    if geo and user and user.pk and not ak_is_group_member(user, name="{EXEMPT}") and any("geo" in e.context for e in recent):
         policy = GeoIPPolicy.objects.filter(name="{GEO}").first()
         if policy is not None and not policy.passes(request).passing:
             event = Event.new("sso_login_blocked_travel", app="authentik.events", message="Sign-in blocked by the impossible-travel check", geo=geo, asn=request.context.get("asn"))
