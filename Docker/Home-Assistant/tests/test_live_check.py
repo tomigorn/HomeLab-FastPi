@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""live-check against a fake HA.   python3 tests/test_live_check.py"""
+"""live-check against a fake HA and a fake canary session.   python3 tests/test_live_check.py"""
 import io
 import json
+import sys
+import tempfile
 import threading
 import unittest
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import contextmanager, redirect_stdout, redirect_stderr
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
 LC = SourceFileLoader("live_check", str(Path(__file__).resolve().parent.parent / "scripts" / "live-check")).load_module()
+TOKEN = "SESSIONTOKEN-abc123"  # leak-check: ok
 
 
 class FakeHA(BaseHTTPRequestHandler):
     states = {}
     calls = []
     effect = {}
-    admin_only = set()
 
     def log_message(self, *a):
         pass
@@ -28,20 +30,16 @@ class FakeHA(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(body).encode())
 
     def do_GET(self):
-        if self.headers.get("Authorization") != "Bearer tok":
+        if self.headers.get("Authorization") != f"Bearer {TOKEN}":
             return self._send(401, {})
-        if self.path == "/api/":
-            return self._send(200, {"message": "API running."})
         eid = self.path.rsplit("/", 1)[-1]
         self._send(200, {"entity_id": eid, "state": self.states[eid]})
 
     def do_POST(self):
-        if self.headers.get("Authorization") != "Bearer tok":
+        if self.headers.get("Authorization") != f"Bearer {TOKEN}":
             return self._send(401, {})
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or b"{}")
         _, _, domain, service = self.path.split("/")[1:5]
-        if (domain, service) in FakeHA.admin_only:
-            return self._send(401, {})
         FakeHA.calls.append((domain, service, data))
         if (domain, service) == ("automation", "trigger"):
             FakeHA.states.update(FakeHA.effect)
@@ -50,7 +48,18 @@ class FakeHA(BaseHTTPRequestHandler):
         self._send(200, [])
 
 
-class LiveCheck(unittest.TestCase):
+def fake_session(log):
+    @contextmanager
+    def session():
+        log.append("open")
+        try:
+            yield TOKEN
+        finally:
+            log.append("closed")
+    return session
+
+
+class Trigger(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.srv = HTTPServer(("127.0.0.1", 0), FakeHA)
@@ -64,11 +73,12 @@ class LiveCheck(unittest.TestCase):
     def setUp(self):
         FakeHA.states = {"switch.plug": "off"}
         FakeHA.calls = []
+        self.log = []
 
-    def run_lc(self, *args, token="tok"):
+    def run_lc(self, *args):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = LC.main(list(args), env={"HA_URL": self.url, "HA_TOKEN": token} if token else {"HA_URL": self.url}, timeout=1)  # leak-check: ok
+            code = LC.main(list(args), url=self.url, session=fake_session(self.log), timeout=1)
         return code, out.getvalue() + err.getvalue()
 
     def test_pass_and_restore(self):
@@ -78,16 +88,17 @@ class LiveCheck(unittest.TestCase):
         self.assertIn("PASS", out)
         self.assertEqual(FakeHA.calls[0], ("automation", "trigger", {"entity_id": "automation.a", "skip_condition": True}))
         self.assertEqual(FakeHA.calls[-1], ("switch", "turn_off", {"entity_id": "switch.plug"}))
-        self.assertEqual(FakeHA.states["switch.plug"], "off")
+        self.assertEqual(self.log, ["open", "closed"])
+        self.assertNotIn(TOKEN, out)
 
     def test_fail_when_state_never_reached(self):
         FakeHA.effect = {}
         code, out = self.run_lc("trigger", "automation.a", "switch.plug", "on")
         self.assertEqual(code, 1)
         self.assertIn("FAIL", out)
+        self.assertEqual(self.log, ["open", "closed"])
 
     def test_already_in_expected_state_flips_first(self):
-        FakeHA.states = {"switch.plug": "off"}
         FakeHA.effect = {"switch.plug": "off"}
         code, out = self.run_lc("trigger", "automation.a", "switch.plug", "off")
         self.assertEqual(code, 0, out)
@@ -101,30 +112,72 @@ class LiveCheck(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(FakeHA.calls, [])
 
-    def test_missing_token(self):
-        code, out = self.run_lc("trigger", "automation.a", "switch.plug", "on", token=None)
-        self.assertEqual(code, 2)
-        self.assertIn("HA_TOKEN", out)
-
-    def test_reload(self):
+    def test_unknown_command_opens_no_session(self):
         code, _ = self.run_lc("reload")
-        self.assertEqual(code, 0)
-        self.assertEqual(FakeHA.calls, [("automation", "reload", {})])
-
-    def test_reload_refused_for_non_admin(self):
-        FakeHA.admin_only = {("automation", "reload")}
-        try:
-            code, out = self.run_lc("reload")
-        finally:
-            FakeHA.admin_only = set()
         self.assertEqual(code, 2)
-        self.assertIn("not an HA admin", out)
-        self.assertNotIn("revoked", out)
+        self.assertEqual(self.log, [])
 
-    def test_wrong_token(self):
-        code, out = self.run_lc("reload", token="bad")
-        self.assertEqual(code, 2)
-        self.assertIn("revoked", out)
+
+class CanarySession(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.lock = Path(self.dir.name) / "live-check.lock"
+        self.ran = []
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def runner(self, canary_list="CANARY_GROUPS active=False groups=[]"):
+        def run(cmd):
+            self.ran.append(cmd[-2] + " homelab-users" if cmd[-1] == "homelab-users" else Path(cmd[-1]).name)
+            return canary_list if "list" in cmd else ""
+        return run
+
+    def helper(self, script):
+        return [sys.executable, "-c", script]
+
+    def test_token_from_helper_then_cleanup(self):
+        h = self.helper(f"import sys; print('TOKEN {TOKEN}', flush=True); sys.stdin.readline(); print('DELETED 2', flush=True)")
+        with LC.canary_session(run=self.runner(), helper=h, lock=self.lock)() as tok:
+            self.assertEqual(tok, TOKEN)
+        self.assertEqual(self.ran[:2], ["add homelab-users", "canary-enable.sh"])
+        self.assertEqual(self.ran[-3:], ["remove homelab-users", "canary-disable.sh", "list"])
+
+    def test_cleanup_when_check_raises(self):
+        h = self.helper(f"import sys; print('TOKEN {TOKEN}', flush=True); sys.stdin.readline(); print('DELETED 1', flush=True)")
+        with self.assertRaises(ValueError):
+            with LC.canary_session(run=self.runner(), helper=h, lock=self.lock)():
+                raise ValueError
+        self.assertIn("canary-disable.sh", self.ran)
+
+    def test_cleanup_when_login_fails(self):
+        h = self.helper("import sys; print('LOGIN_FAIL stopped at ak-stage-password', file=sys.stderr); sys.exit(1)")
+        with self.assertRaises(LC.SetupError) as e:
+            with LC.canary_session(run=self.runner(), helper=h, lock=self.lock)():
+                pass
+        self.assertIn("LOGIN_FAIL", str(e.exception))
+        self.assertEqual(self.ran[-3:], ["remove homelab-users", "canary-disable.sh", "list"])
+
+    def test_missing_helper_is_a_setup_error_with_cleanup(self):
+        with self.assertRaises(LC.SetupError):
+            with LC.canary_session(run=self.runner(), helper=["/nonexistent/node"], lock=self.lock)():
+                pass
+        self.assertEqual(self.ran[-3:], ["remove homelab-users", "canary-disable.sh", "list"])
+
+    def test_canary_not_at_rest_is_an_error(self):
+        h = self.helper(f"import sys; print('TOKEN {TOKEN}', flush=True); sys.stdin.readline(); print('DELETED 1', flush=True)")
+        with self.assertRaises(LC.SetupError) as e:
+            with LC.canary_session(run=self.runner("CANARY_GROUPS active=True groups=['homelab-users']"), helper=h, lock=self.lock)():
+                pass
+        self.assertIn("not at rest", str(e.exception))
+
+    def test_second_run_is_refused_while_locked(self):
+        h = self.helper(f"import sys; print('TOKEN {TOKEN}', flush=True); sys.stdin.readline(); print('DELETED 1', flush=True)")
+        with LC.canary_session(run=self.runner(), helper=h, lock=self.lock)():
+            with self.assertRaises(LC.SetupError) as e:
+                with LC.canary_session(run=self.runner(), helper=h, lock=self.lock)():
+                    pass
+        self.assertIn("another live-check", str(e.exception))
 
 
 if __name__ == "__main__":

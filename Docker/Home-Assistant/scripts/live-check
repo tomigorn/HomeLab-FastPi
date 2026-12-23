@@ -3,35 +3,80 @@
 
 usage:
   live-check trigger <automation> <entity> <state>   fire (conditions skipped), wait for <state>, restore
-  live-check reload                                  reload automations (no HA restart)
   live-check -h | --help
 
-Token: HA_TOKEN in Docker/Home-Assistant/.env (or the environment). HA_URL defaults to http://192.168.1.2:8123.
+Access: every run signs the SSO canary in for real (group homelab-users, enable, login + TOTP in a headless browser),
+uses that HA session for the check, then deletes the canary's HA sessions, removes the group and disables the canary.
+No HA token is stored. One run at a time; about 30-60 s (waits for a fresh TOTP window).
 Exit: 0 pass, 1 fail, 2 usage or setup error.
 """
+import fcntl
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
-ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+HERE = Path(__file__).resolve().parent
+AUTHENTIK = Path("/home/pi/Projects/Docker/Authentik/scripts")
+HELPER = ["node", str(HERE / "ha_canary_session.cjs")]
+NODE_PATH = "/home/pi/development/private/claude-config/tools/browser/node_modules"
+LOCK = Path.home() / ".local/state/live-check.lock"
+URL = "http://192.168.1.2:8123"
 FLIP = {"on": "off", "off": "on"}
 
 
-def load_env(env):
-    if env is not None:
-        return env
-    out = {}
-    if ENV_FILE.exists():
-        for line in ENV_FILE.read_text().splitlines():
-            if "=" in line and not line.lstrip().startswith("#"):
-                k, v = line.split("=", 1)
-                out[k.strip()] = v.strip()
-    out.update({k: v for k, v in os.environ.items() if k in ("HA_URL", "HA_TOKEN")})
-    return out
+class SetupError(Exception):
+    pass
+
+
+def run_script(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=120).stdout
+
+
+def canary_session(run=run_script, helper=HELPER, lock=LOCK):
+    @contextmanager
+    def session():
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock, "w") as lf:
+            try:
+                fcntl.flock(lf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise SetupError("another live-check is running (lock " + str(lock) + ")") from None
+            proc = None
+            try:
+                run(["bash", str(AUTHENTIK / "canary-groups.sh"), "add", "homelab-users"])
+                run(["bash", str(AUTHENTIK / "canary-enable.sh")])
+                try:
+                    proc = subprocess.Popen(helper, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                            env={**os.environ, "NODE_PATH": NODE_PATH})
+                except OSError as e:
+                    raise SetupError(f"session helper did not start: {e}\nnext: command -v node") from None
+                line = proc.stdout.readline().strip()
+                if not line.startswith("TOKEN "):
+                    proc.wait(timeout=30)
+                    raise SetupError("canary login to HA failed: " + (proc.stderr.read().strip() or line or "no output"))
+                yield line[6:]
+            finally:
+                if proc and proc.poll() is None:
+                    try:
+                        out, err = proc.communicate("done\n", timeout=60)
+                        if "DELETED" not in out:
+                            print("warning: canary HA session not deleted: " + err.strip(), file=sys.stderr)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        print("warning: session helper hung, killed; canary HA session may be left", file=sys.stderr)
+                run(["bash", str(AUTHENTIK / "canary-groups.sh"), "remove", "homelab-users"])
+                run(["bash", str(AUTHENTIK / "canary-disable.sh")])
+                rest = run(["bash", str(AUTHENTIK / "canary-groups.sh"), "list"])
+                if "active=False groups=[]" not in rest:
+                    raise SetupError("canary not at rest after the run: " + rest.strip()
+                                     + "\nnext: bash " + str(AUTHENTIK / "canary-disable.sh"))
+    return session
 
 
 class HA:
@@ -41,7 +86,7 @@ class HA:
     def _req(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method, headers={
-            "Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+            "Authorization": "Bearer " + self.token, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=10) as r:
             return json.loads(r.read() or b"null")
 
@@ -87,41 +132,27 @@ def trigger(ha, automation, entity, want, timeout):
     return 1
 
 
-def unauthorized_reason(ha):
-    try:
-        ha._req("GET", "/api/")
-    except urllib.error.HTTPError:
-        return ": token wrong or revoked"
-    return ": the token's user is not an HA admin, this call is admin-only\nnext: cd ~/Projects/Docker/Home-Assistant && docker compose restart homeassistant"
-
-
-def main(argv, env=None, timeout=15):
+def main(argv, url=URL, session=None, timeout=15):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__.strip())
         return 0 if argv else 2
-    cfg = load_env(env)
-    token = cfg.get("HA_TOKEN")  # leak-check: ok
-    if not token:
-        print(f"HA_TOKEN missing: add it to {ENV_FILE} (HA profile -> Security -> Long-lived access tokens)", file=sys.stderr)
+    if argv[0] != "trigger" or len(argv) != 4:
+        print(__doc__.strip(), file=sys.stderr)
         return 2
-    ha = HA(cfg.get("HA_URL", "http://192.168.1.2:8123"), token)
+    session = session or canary_session()
     try:
-        if argv[0] == "reload" and len(argv) == 1:
-            ha.call("automation", "reload")
-            print("automations reloaded")
-            print("next: live-check trigger <automation> <entity> <state>")
-            return 0
-        if argv[0] == "trigger" and len(argv) == 4:
-            return trigger(ha, *argv[1:], timeout)
+        with session() as token:
+            return trigger(HA(url, token), *argv[1:], timeout)
+    except SetupError as e:
+        print(str(e), file=sys.stderr)
+        return 2
     except urllib.error.HTTPError as e:
-        print(f"HA answered {e.code} for {e.url}" + (unauthorized_reason(ha) if e.code == 401 else ""), file=sys.stderr)
+        print(f"HA answered {e.code} for {e.url}", file=sys.stderr)
         return 2
     except urllib.error.URLError as e:
         print(f"HA not reachable: {e.reason}", file=sys.stderr)
         print("next: docker ps --filter name=homeassistant", file=sys.stderr)
         return 2
-    print(__doc__.strip(), file=sys.stderr)
-    return 2
 
 
 if __name__ == "__main__":
