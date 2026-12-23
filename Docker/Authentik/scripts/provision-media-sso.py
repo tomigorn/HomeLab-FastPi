@@ -1,8 +1,8 @@
 # Idempotent Authentik setup for the media apps on beefy (forward auth, plus Seerr's OIDC login)
 # (the Radarr/Prowlarr/Bazarr/SABnzbd/qBittorrent apps were created by hand in the UI,
 # see Docker/Traefik/docs/2026-10-06-authentik-sso.md; new ones are added here).
-# Run (README "Re-running the provisioning"; the Seerr OIDC client id/secret leave only as
-# "ENV <dir>/.env KEY=value" lines, written on beefy by apply-sso-env.py):
+# Run (README "Re-running the provisioning"; the Seerr OIDC client id leaves as an
+# "ENV <dir>/.env KEY=value" line, the secret as a "FILE <dir>/secrets/<name> <uid>:<gid> <mode> value" line, written on beefy by apply-sso-env.py):
 #   cd Docker/Authentik && scp -q scripts/apply-sso-env.py beefy:/tmp/ \
 #     && docker compose exec -T server ak shell < scripts/provision-media-sso.py 2>/dev/null \
 #     | ssh beefy python3 /tmp/apply-sso-env.py --base /home/buntu/Projects/Docker
@@ -81,7 +81,7 @@ seerr = oidc("requests-login", ["https://requests.holy-grail.ch/login",
 app_for("requests-login", "Requests login", "https://requests.holy-grail.ch", "streaming-requesters",
         provider=seerr)
 print(f"ENV Seerr/.env SEERR_OIDC_CLIENT_ID={seerr.client_id}")
-print(f"ENV Seerr/.env SEERR_OIDC_CLIENT_SECRET={seerr.client_secret}")
+print(f"FILE Seerr/secrets/oidc-client-secret 1000:1000 0400 {seerr.client_secret}")
 
 outpost.save()
 print("OK provisioned")

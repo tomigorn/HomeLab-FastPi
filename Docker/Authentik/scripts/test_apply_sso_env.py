@@ -326,13 +326,13 @@ class ApplySsoFileTest(unittest.TestCase):
 
 class ProvisionScriptsTest(unittest.TestCase):
     """Secrets of apps that read them from a file leave the provisioning only as FILE lines.
-    Portainer and Seerr keep theirs in .env: no container reads it, only their configure step."""
+    Portainer keeps its in .env: no container reads it, only its configure step."""
 
     def test_no_file_backed_secret_goes_to_env(self):
         here = Path(__file__).parent
         text = "".join((here / n).read_text() for n in
                        ("provision-admin-sso.py", "provision-tracker-sso.py", "provision-media-sso.py"))
-        for key in ("GRAFANA_OAUTH_CLIENT_SECRET", "WG_EASY_OIDC_CLIENT_SECRET", "SERVER_OIDC_CLIENT_SECRET"):
+        for key in ("GRAFANA_OAUTH_CLIENT_SECRET", "WG_EASY_OIDC_CLIENT_SECRET", "SERVER_OIDC_CLIENT_SECRET", "SEERR_OIDC_CLIENT_SECRET"):
             with self.subTest(key=key):
                 self.assertNotIn(key, text)
 
@@ -343,6 +343,10 @@ class ProvisionScriptsTest(unittest.TestCase):
         self.assertIn('"grafana/secrets/grafana_oauth_client_secret", "65050:65050", "0400"', admin)
         self.assertIn('"WireguardVPN/secrets/oidc_client_secret", "0:0", "0400"', admin)
         self.assertIn('FILE Floppy/secrets/floppy_oidc_providers 65125:65125 0400 ', tracker)
+
+    def test_secret_file_for_seerr(self):
+        media = (Path(__file__).parent / "provision-media-sso.py").read_text()
+        self.assertIn('FILE Seerr/secrets/oidc-client-secret 1000:1000 0400 ', media)
 
 
 if __name__ == "__main__":

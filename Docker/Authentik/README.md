@@ -617,7 +617,8 @@ The script is idempotent. Secrets never touch the terminal or git: the script em
 | Grafana | `grafana/secrets/grafana_oauth_client_secret` | 65050:65050 0400 |
 | wg-easy | `WireguardVPN/secrets/oidc_client_secret` | 0:0 0400 |
 | Floppy (beefy) | `Floppy/secrets/floppy_oidc_providers` (allauth provider JSON with client id + secret) | 65125:65125 0400 |
-| Portainer, Seerr (beefy) | still `.env` (`PORTAINER_OAUTH_CLIENT_SECRET`, `SEERR_OIDC_CLIENT_SECRET`): no container reads it, only their configure step | |
+| Seerr (beefy) | `Seerr/secrets/oidc-client-secret` (no container reads it, only `scripts/configure.sh`) | 1000:1000 0400 |
+| Portainer (beefy) | still `.env` (`PORTAINER_OAUTH_CLIENT_SECRET`): no container reads it, only its configure step | |
 
 Restart the app afterwards (it reads the file at start). Preview without writing: `... | python3 scripts/apply-sso-env.py --dry-run` prints `would set` / `would write <path> (<owner> <mode>)`. The AdGuard proxy password is
 only set when you pass it in (`docker compose exec -T -e ADGUARD_PROXY_PASSWORD server ak shell ...`),
@@ -660,7 +661,7 @@ helpers, but the group is per app); the older arr apps were created by hand (see
 |---|---|---|---|
 | Sonarr (`sonarr`) | forward auth `sonarr-proxy` | `streaming-admins` | like Radarr |
 | Requests (`requests`) | forward auth `requests-proxy` | `streaming-requesters` | outer gate for Seerr, stays on |
-| Requests login (`requests-login`, hidden) | OIDC `requests-login`, confidential, scopes openid/email/profile | `streaming-requesters` | Seerr's "Sign in with Holy Grail" (preview image). Issuer `https://sso.holy-grail.ch/application/o/requests-login/`, redirects `/login` + `/profile/settings/linked-accounts`. Client id/secret go to beefy `Seerr/.env` |
+| Requests login (`requests-login`, hidden) | OIDC `requests-login`, confidential, scopes openid/email/profile | `streaming-requesters` | Seerr's "Sign in with Holy Grail" (preview image). Issuer `https://sso.holy-grail.ch/application/o/requests-login/`, redirects `/login` + `/profile/settings/linked-accounts`. Client id goes to beefy `Seerr/.env`, the secret to `Seerr/secrets/oidc-client-secret` |
 | My ratings (`tracker`, was "Tracker") | forward auth `tracker-proxy` | `streaming-users` | outer gate for Floppy (beefy), stays on. In `scripts/provision-tracker-sso.py` |
 | Tracker login (`tracker-login`, hidden) | OIDC `tracker-login`, confidential, scopes openid/email/profile | `streaming-users` | Floppy's "Sign in with Holy Grail" (allauth, provider id `authentik`). Issuer `https://sso.holy-grail.ch/application/o/tracker-login/`, redirect `/accounts/oidc/authentik/login/callback/`. Client id + secret go to beefy `Floppy/secrets/floppy_oidc_providers` |
 | Report a problem (`report`) | forward auth `report-proxy` | `streaming-users`, `streaming-admins` | problem report site https://report.holy-grail.ch (beefy Seerr README "Problem reports"): admins see every report. In `scripts/provision-report-sso.py` (`provision-report-sso.sh`, `--rollback`) |
@@ -674,7 +675,7 @@ helpers, but the group is per app); the older arr apps were created by hand (see
 
 **Wiki public page:** `provision-wiki-sso.py` sets `skip_path_regex` on `wiki-proxy`, so only `/getting-started/` and `/assets/{stylesheets,javascripts,css,images}/…` need no login (anchored regexes, no dot-leading path segments); everything else, `search_index.json` included, stays behind the SSO. Check: `wiki.public-getting-started` and `wiki.private-rest` in `_global/post-update.d/Wiki.sh`.
 
-Run it (the ENV lines carry the Seerr client id/secret to beefy, key names only on screen):
+Run it (the ENV/FILE lines carry the Seerr client id/secret to beefy, names only on screen):
 
 ```bash
 cd Docker/Authentik && scp -q scripts/apply-sso-env.py beefy:/tmp/ \
