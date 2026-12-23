@@ -29,7 +29,6 @@
 ## Open questions
 
 - FB-34 (bug-hunt): a firewall + SSH change, yes-first; details in the private notes (report 2026-11-24). ⭐ do it attended with a second SSH session open.
-- beefy reboot after the desktop purge (frees 512 MB RAM held by kdump, tests the leaner system): ⭐ by hand when nobody streams.
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 - Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`
 - Impossible travel: also alert when a sign-in is blocked (someone far away typed the right password)? Today only the user sees the block. Options: ⭐ yes, add a matcher for blocked sign-ins to the same Telegram + email alert (a few lines in `Authentik/scripts/sso-geo-policy.py`); or no, the person tells the admin. [spec](specs/sso-direct.md)
