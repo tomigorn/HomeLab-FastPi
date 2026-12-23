@@ -20,8 +20,8 @@ services:
       - ./secrets/picker_secret:/run/secrets/picker_secret:ro
       - ./data:/data
     networks:
-      traefik_proxy:
-        ipv4_address: 172.24.0.14
+      traefik_avatar_picker:   # shared only with Traefik (S1)
+        ipv4_address: 10.24.31.4
     user: "65002:65002"
     read_only: true
     cap_drop:
@@ -41,8 +41,8 @@ services:
 # Networks ================================================
 # =========================================================
 networks:
-  traefik_proxy:
-    external: true
+  traefik_avatar_picker:
+    external: true   # defined in Docker/Traefik/docker-compose.yaml
 
 # =========================================================
 # Volumes =================================================

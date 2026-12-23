@@ -36,15 +36,15 @@ services:
       retries: 3
       start_period: 30s
     networks:
-      traefik_proxy:
-        ipv4_address: 172.24.0.13
+      traefik_navidrome:   # shared only with Traefik (S1)
+        ipv4_address: 10.24.33.4
 
 # =========================================================
 # Networks ================================================
 # =========================================================
 networks:
-  traefik_proxy:
-    external: true
+  traefik_navidrome:
+    external: true   # defined in Docker/Traefik/docker-compose.yaml
 
 # =========================================================
 # Volumes =================================================

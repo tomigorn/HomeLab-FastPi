@@ -103,15 +103,15 @@ services:
       retries: 3
       start_period: 60s
     networks:
-      traefik_proxy:
-        ipv4_address: 172.24.0.4
+      traefik_languagetool:   # shared only with Traefik (S1)
+        ipv4_address: 10.24.35.4
 
 # =========================================================
 # Networks ================================================
 # =========================================================
 networks:
-  traefik_proxy:
-    external: true
+  traefik_languagetool:
+    external: true   # defined in Docker/Traefik/docker-compose.yaml
 
 # =========================================================
 # Volumes =================================================

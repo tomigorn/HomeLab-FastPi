@@ -42,6 +42,8 @@ services:
         # Top of the subnet, like Traefik's .3: Docker hands out addresses from the bottom.
         ipv4_address: 172.24.255.10
         gw_priority: 100
+      traefik_audiobookshelf:  # reaches http://audiobookshelf:8080; admits only Traefik, so ABS gets 403 here
+        ipv4_address: 10.24.29.5
       activity_metrics:  # Prometheus scrapes /metrics here; nothing else on it
         ipv4_address: 10.24.40.2
       activity_influx:  # InfluxDB (Telegraf's container figures for Audiobookshelf and the mouse downloads); nothing else on it
@@ -51,8 +53,10 @@ services:
 # Networks ================================================
 # =========================================================
 networks:
-  # Defined by Traefik. Traefik reaches activity:8080 and activity reaches traefik:8080 (internal routes) and Audiobookshelf here.
+  # Defined by Traefik. Traefik reaches activity:8080 and activity reaches traefik:8080 (internal routes) here; Audiobookshelf on traefik_audiobookshelf.
   traefik_proxy:
+    external: true
+  traefik_audiobookshelf:
     external: true
   # Only activity + Prometheus; internal = no route out. Fixed subnet: the service answers /metrics only from it (METRICS_ALLOW).
   activity_metrics:

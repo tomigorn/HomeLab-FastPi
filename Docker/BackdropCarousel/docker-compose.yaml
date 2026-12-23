@@ -28,15 +28,15 @@ services:
     volumes:
       - ./photos:/photos:ro
     networks:
-      traefik_proxy:
-        ipv4_address: 172.24.0.6
+      traefik_backdrop_carousel:   # shared only with Traefik (S1)
+        ipv4_address: 10.24.30.4
 
 # =========================================================
 # Networks ================================================
 # =========================================================
 networks:
-  traefik_proxy:
-    external: true
+  traefik_backdrop_carousel:
+    external: true   # defined in Docker/Traefik/docker-compose.yaml
 
 # =========================================================
 # Volumes =================================================

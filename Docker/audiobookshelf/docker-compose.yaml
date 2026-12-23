@@ -65,15 +65,15 @@ services:
       retries: 3
       start_period: 30s
     networks:
-      traefik_proxy:
-        ipv4_address: 172.24.0.11
+      traefik_audiobookshelf:   # shared only with Traefik (S1)
+        ipv4_address: 10.24.29.4
 
 # =========================================================
 # Networks ================================================
 # =========================================================
 networks:
-  traefik_proxy:
-    external: true
+  traefik_audiobookshelf:
+    external: true   # defined in Docker/Traefik/docker-compose.yaml
 
 
 # =========================================================

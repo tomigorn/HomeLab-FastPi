@@ -365,7 +365,7 @@ Token routers: `traefik.lt-token-routers` (Traefik).
 | Customization | Where | Reapply | Verify | Update can break |
 |---|---|---|---|---|
 | Pinned tag | `docker-compose.yaml` | stop, back up `data/` (README "Update and rollback"), edit, `docker compose up -d` (0.64.0 re-encoded all IDs, 0.65.0 migrates the DB) | `navidrome.version-pin`: running image = compose pin | DB migration, client ID caches |
-| Login only from Traefik's user header: `ND_EXTAUTH_TRUSTEDSOURCES=172.24.255.3/32`, `ND_EXTAUTH_USERHEADER=X-authentik-username` | `.env` | `docker compose up -d` | `navidrome.extauth`: env → both values; `navidrome.forged-header`: header from another source → Subsonic "failed" | ExtAuth setting renames (the old ReverseProxy* names were renamed once already) |
+| Login only from Traefik's user header: `ND_EXTAUTH_TRUSTEDSOURCES=10.24.33.3/32`, `ND_EXTAUTH_USERHEADER=X-authentik-username` | `.env` | `docker compose up -d` | `navidrome.extauth`: env → both values; `navidrome.forged-header`: header from another source → Subsonic "failed" | ExtAuth setting renames (the old ReverseProxy* names were renamed once already) |
 | Admin = the owner's admin account, created locally before the first SSO login (random password, discarded) | Navidrome DB | `/auth/createAdmin` from inside the container on an empty DB (README "Login") | none (one-time; admin flag visible in the web UI) | none |
 | Music HDD folder read-only | `docker-compose.yaml` bind | `docker compose up -d` | `navidrome.music-readonly`: → read-only | none |
 | Healthcheck on `/ping` | `docker-compose.yaml` | `docker compose up -d` | `navidrome.ping`: → ok | endpoint removed (container shows unhealthy) |

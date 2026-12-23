@@ -19,7 +19,7 @@ LAN/VPN: AdGuard *.holy-grail.ch rewrite → Traefik
 
 ## Login
 - Browser: Holy Grail login; the Navidrome user is created from the Authentik username on the first visit.
-- Navidrome trusts `X-authentik-username` only from Traefik (`172.24.255.3`); any other source gets the normal Navidrome login, which no one has a password for.
+- Navidrome trusts `X-authentik-username` only from Traefik (`10.24.33.3` on `traefik_navidrome`); any other source gets the normal Navidrome login, which no one has a password for.
 - Admin: the owner's admin account, created locally before the first SSO login (otherwise the first SSO user becomes admin); its local password is random and discarded.
 
 ## Phone: Finamp

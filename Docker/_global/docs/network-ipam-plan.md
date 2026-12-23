@@ -51,6 +51,11 @@ Proposed range = the first free aligned block in the upper part of the subnet, n
 | `traefik_wg` | 10.24.5.0/28 | 10.24.5.3, 10.24.5.5 | `10.24.5.8/29` | edge |
 | `traefik_wg_chores` | 10.24.24.0/28 | 10.24.24.2, 10.24.24.3 | `10.24.24.8/29` | edge |
 | `traefik_wg_chores_demo` | 10.24.27.0/28 | 10.24.27.3, 10.24.27.4 | `10.24.27.8/29` | edge |
+| `traefik_audiobookshelf` | 10.24.29.0/28 | 10.24.29.3, 10.24.29.4, 10.24.29.5 | `10.24.29.8/29` | applied 2026-12-23 (S1) |
+| `traefik_backdrop_carousel` | 10.24.30.0/28 | 10.24.30.3, 10.24.30.4 | `10.24.30.8/29` | applied 2026-12-23 (S1) |
+| `traefik_avatar_picker` | 10.24.31.0/28 | 10.24.31.3, 10.24.31.4 | `10.24.31.8/29` | applied 2026-12-23 (S1) |
+| `traefik_navidrome` | 10.24.33.0/28 | 10.24.33.3, 10.24.33.4 | `10.24.33.8/29` | applied 2026-12-23 (S1) |
+| `traefik_languagetool` | 10.24.35.0/28 | 10.24.35.3, 10.24.35.4 | `10.24.35.8/29` | applied 2026-12-23 (S1) |
 | `cup_metrics` | 10.24.28.0/28 | 10.24.28.2, 10.24.28.3 | `10.24.28.8/29` | applied 2026-12-23 |
 
 Hand-made networks (no compose): `traefik_proxy`, `traefik_mouse`. Their create commands in `Docker/Traefik/README.md` get `--ip-range` when they are recreated.

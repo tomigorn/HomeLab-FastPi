@@ -71,6 +71,16 @@ services:
         ipv4_address: 10.24.24.3
       traefik_wg_chores_demo:
         ipv4_address: 10.24.27.3
+      traefik_audiobookshelf:
+        ipv4_address: 10.24.29.3
+      traefik_backdrop_carousel:
+        ipv4_address: 10.24.30.3
+      traefik_avatar_picker:
+        ipv4_address: 10.24.31.3
+      traefik_navidrome:
+        ipv4_address: 10.24.33.3
+      traefik_languagetool:
+        ipv4_address: 10.24.35.3
       traefik_mouse:
         ipv4_address: 10.24.25.3   # qBittorrent/SABnzbd (mouse) bypass their login for this IP only
     dns:
@@ -165,6 +175,37 @@ networks:
     ipam:
       config:
         - subnet: 10.24.24.0/28
+  # S1 (2026-12-23): each public app on its own network with Traefik only, off traefik_proxy
+  traefik_audiobookshelf:
+    name: traefik_audiobookshelf
+    ipam:
+      config:
+        - subnet: 10.24.29.0/28
+          ip_range: 10.24.29.8/29
+  traefik_backdrop_carousel:
+    name: traefik_backdrop_carousel
+    ipam:
+      config:
+        - subnet: 10.24.30.0/28
+          ip_range: 10.24.30.8/29
+  traefik_avatar_picker:
+    name: traefik_avatar_picker
+    ipam:
+      config:
+        - subnet: 10.24.31.0/28
+          ip_range: 10.24.31.8/29
+  traefik_navidrome:
+    name: traefik_navidrome
+    ipam:
+      config:
+        - subnet: 10.24.33.0/28
+          ip_range: 10.24.33.8/29
+  traefik_languagetool:
+    name: traefik_languagetool
+    ipam:
+      config:
+        - subnet: 10.24.35.0/28
+          ip_range: 10.24.35.8/29
   # wg-chores-demo (public, open sign-in): its own network, apart from the WG's server
   traefik_wg_chores_demo:
     name: traefik_wg_chores_demo
