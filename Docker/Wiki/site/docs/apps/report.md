@@ -31,6 +31,20 @@ A film or episode won't play, has broken picture or sound, or is the wrong one? 
 - **5 reports per day.** A report with several episodes counts as one.
 - **1 open report per film or episode.** Someone was faster? You see their report's status instead; in a report with several episodes, those are skipped and the page says how many.
 
+<!-- only: streaming-requesters -->
+## Audiobooks
+
+A book in Audiobookshelf has wrong or missing chapters, broken sound, is the wrong book or reader, or has wrong details or a wrong cover? Report it on the audiobook site: the admin has a look and answers you there.
+
+1. Open `https://books.holy-grail.ch` → **Library**, find the book, tap **⚠ Report a problem** under it (or **Report a problem** in the top bar and pick the book).
+2. Pick **what is wrong**. Add a note (needed for **Other**) and, for sound or chapter problems, **where** (e.g. *ch 3, 12:40*).
+3. Send. It shows up under **Your reports** with its status and, later, the admin's reply.
+
+- **5 reports per day**, **1 open report per book** (someone was faster: you see their report's status).
+- You can **Edit** or **Delete** a report while it is **Open**.
+- Only books you can open in Audiobookshelf can be reported. Nothing is replaced automatically: the admin fixes it by hand.
+<!-- /only -->
+
 ## Report a bug
 
 For problems that aren't one title: the app, the TV, skipping, login…

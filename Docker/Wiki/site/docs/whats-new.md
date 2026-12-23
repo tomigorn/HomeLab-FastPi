@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 23 December 2026
+
+<!-- only: streaming-requesters -->
+**Report a broken audiobook.** Wrong chapters, broken sound, wrong book or cover? In the audiobook **Library** tap **⚠ Report a problem** under the book; the admin answers you on the same page. [Report a problem: Audiobooks](apps/report.md#audiobooks)
+<!-- tags: audio-streaming -->
+<!-- /only -->
+
 ## 22 December 2026
 
 **Tracker updated.** The start page, long lists, calendar, history and statistics load faster. [Watch history (Tracker)](apps/tracker.md)
