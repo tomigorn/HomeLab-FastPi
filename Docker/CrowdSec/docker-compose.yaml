@@ -64,6 +64,11 @@ networks:
   crowdsec:
     name: crowdsec
     driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.32.0/20
+          gateway: 192.168.32.1
+          ip_range: 192.168.40.0/21
   traefik_crowdsec:
     external: true   # defined in Docker/Traefik/docker-compose.yaml
   socket_proxy_crowdsec:
