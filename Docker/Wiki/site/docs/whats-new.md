@@ -5,7 +5,7 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 ## 23 December 2026
 
 <!-- only: ai-users -->
-**AI chat: one assistant, and it makes pictures.** No more choosing between models: **Assistant** does everything. Ask for a picture, or attach a photo and say what to change ("remove the car", "put the dog on the sofa"). For real things it looks up real photos first. For hard questions there is **Think longer** next to the send button. Old chats keep working. [Using the chat](ai/chat.md#pictures)
+**AI chat: one assistant, and it makes pictures.** No more choosing between models: **Assistant** does everything. Ask for a picture, or attach a photo and say what to change ("remove the car", "put the dog on the sofa", "add her, hugging grandma from the side"). For real things it looks up real photos first. For hard questions there is **Think longer** next to the send button. Old chats keep working. [Using the chat](ai/chat.md#pictures)
 <!-- tags: ai-chat -->
 <!-- /only -->
 

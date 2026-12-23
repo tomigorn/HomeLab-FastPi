@@ -33,13 +33,21 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 | Change it | "make the sky darker", "as an oil painting": as often as you like |
 | Change your own photo | attach it with **+**, then "remove the car", "make the sweater blue" |
 | Put something from one photo into another | attach both (up to three): "put the dog on the sofa" |
+| Swap a person | attach both photos: "replace the man with the glasses with her": say who goes by glasses, hair or clothes |
+| Add a person | attach both photos and say where: "hugging grandma from the side", "squatting in front", "next to them on the bench" |
+| Taller, shorter | in a message of its own: "make her less tall", "as tall as the man next to her" |
+| Other clothes | "give the woman with the red hair a white shirt" |
 | Something real | name it exactly ("MacBook Neo in citrus", "Kunsthaus Graz"): it looks for real photos on the web first and shows the source |
 
-- Takes **1 to 3 minutes**; everybody else's chats wait while a picture is made.
+- A new picture takes **about 1 minute**, a changed photo **2 to 4 minutes**, up to 6 when it has to paint twice; everybody else's chats wait while a picture is made.
 - One picture per answer. Say what to change for the next one.
-- It looks at every changed photo and says so when a change did not work: just ask again, with other words. Swapping one person for another works best in two steps: remove, then add.
+- It checks every changed photo and paints it once more when something went wrong; if that fails too, it says so: ask again, with other words. Look closely at hands.
 - Your photos stay on our machine. Only the name of a real thing goes out as a web search, through the VPN.
 - Pictures are deleted together with the chat.
+
+### Politics and history
+
+The assistant answers openly, also about governments that censor such topics. For China (Tiananmen, Xinjiang, Tibet, Taiwan …) it first looks things up in independent sources and shows them. Children get an honest answer in simple words.
 
 ### 💻 hint: bigger coding tasks
 
@@ -77,7 +85,7 @@ Four short instructions help with common tasks, without you doing anything: **we
 **Qwen4 35B uncensored** is the uncensored version of the same model. Same speed and knowledge as the default.
 
 !!! warning "Deleted after 7 days, unless kept"
-    Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, a **red box** under every answer (not kept) or an **amber box** (kept, see below), and a yellow warning banner at the top of the new-chat page (no close button). None of it can be switched off.
+    Always visible in every uncensored chat: the model name in the header starts with **⚠️ UNCENSORED** and shows the 7 days, a red warning icon, and a **red box** under every answer (not kept) or an **amber box** (kept, see below). None of it can be switched off.
 
     Every chat that used the uncensored model (even one answer) is **deleted permanently 7 days after its last message**, with its files. No recovery, not even by the admin.
 
@@ -123,18 +131,16 @@ Before answering, the model thinks. The thinking sits in a folded **Thought** bl
 
 ## Is the AI busy?
 
-At the top of every chat a small pill shows if the AI is free. Click it for details.
+A small pill appears at the top of the chat only when you would have to wait. No pill: your message starts at once. Click it for details.
 
 | Pill | Means |
 |---|---|
-| 🟢 free | your message starts at once |
 | ⏳ you're #2, ~1 min | your message waits: one request goes before yours, about a minute (rough) |
 | 🟡 busy: 1 running, 1 waiting | others are using it: your message waits its turn |
 | 🔴 benchmark running | a speed test runs: answers can take minutes |
 | 🔄 switching model | the AI loads another model (some seconds) |
-| ⚪ status unavailable | only the status is missing: the chat works as usual |
 
-The details show a **rough** wait, which model is loaded, and how busy the machine is (graphics card, processor, memory). The memory bar has three parts: **programs**, **model data** (the AI models kept in RAM so they answer and switch fast; freed automatically if needed) and **free**. The processor bar counts the physical cores (`CPU 20 cores`, 100 % = all of them busy; the AI uses one thread per core). A low graphics card load while its memory is full is normal: the card waits for model parts that live in RAM. On a phone the pill is small (e.g. `🟢 free`, inside the top bar next to the chat title) and the details open as a sheet from the bottom: close it with the × or by tapping outside. Counts only, never who asks or what; **Your requests** in the details (your place in line) is shown only to you.
+The details show a **rough** wait, which model is loaded, and how busy the machine is (graphics card, processor, memory). The memory bar has three parts: **programs**, **model data** (the AI models kept in RAM so they answer and switch fast; freed automatically if needed) and **free**. The processor bar counts the physical cores (`CPU 20 cores`, 100 % = all of them busy; the AI uses one thread per core). A low graphics card load while its memory is full is normal: the card waits for model parts that live in RAM. On a phone the pill is small (inside the top bar next to the chat title) and the details open as a sheet from the bottom: close it with the × or by tapping outside. Counts only, never who asks or what; **Your requests** in the details (your place in line) is shown only to you.
 
 ### Why you wait
 
