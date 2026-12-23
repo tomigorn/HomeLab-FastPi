@@ -242,6 +242,16 @@ Token routers: `traefik.lt-token-routers` (Traefik).
 | No socket, agents per host, 172.24.0.1 bind, forward auth | `cup.json`, `cup-agent.json`, `docker-compose.yaml` | `docker compose up -d` | `cup.config`: → socket none, servers beefy, fastpi; `cup.api-servers`: API lists beefy and fastpi (fastpi alone if beefy was off at the last refresh); `cup.bind-172`: LAN :8000 → 000; `cup.forward-auth`: → sso | config schema version |
 | Rollback tags excluded: `images.exclude` `rollback.invalid/` + `registries.rollback.invalid.ignore` (UPDATE-RUNBOOK.md "Rollback tags") | `cup.json`, `cup-agent.json` | `docker restart cup-agent-fastpi Cup` | `cup.exclude-rollback`: → both files; `cup.rollback-tags-last`: in-use image with a rollback tag first → 0; `cup.no-crash-loop`: → stable over 12 s | exclude semantics (3.6: prefix match on the reference, only the first tag is read) |
 
+## NetAlertX
+
+| Customization | Where | Reapply | Verify | Update can break |
+|---|---|---|---|---|
+| Host network, UI only on the traefik_proxy gateway (`LISTEN_ADDR=172.24.0.1`), settings via `APP_CONF_OVERRIDE` (subnet, 5-min ARP schedule, token, API port) | `docker-compose.yaml` | `docker compose up -d` | `netalertx.ui-bind`: → 172.24.0.1:20211 only, LAN IP refused | renamed env vars or setting keys |
+| No `no-new-privileges`: arp-scan as uid 20211 needs its file caps; bounding set = 6 caps | `docker-compose.yaml` | `docker compose up -d` | `netalertx.arp-devices`: → ≥ 3 devices connected | a new image without the file caps |
+| Host firewall: Traefik → 20211, Prometheus → 20212 only | `_global/scripts/host-input-guard.sh` | `sudo ./host-input-guard.sh --persist` | `netalertx.guard` | a changed API port |
+| Forward auth, group homelab-admins, LAN/VPN only | `Traefik/traefik/dynamic/netalertx.yml`, `Authentik/scripts/provision-netalertx-sso.py` | file reload; `ak shell <` the script | `netalertx.forward-auth`: → sso.holy-grail.ch | nothing in the image |
+| Prometheus scrapes `/metrics` with the bearer token (`grafana/secrets/netalertx_token`) | `grafana/prometheus/prometheus.yml` job `netalertx` | `docker compose up -d prometheus` | `netalertx.prometheus-scrape`: → up 1 | metric names (`netalertx_new_devices` feeds `NetworkNewDevice`) |
+
 ## Avatar-Picker
 
 | Customization | Where | Reapply | Verify | Update can break |

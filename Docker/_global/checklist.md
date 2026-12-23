@@ -49,6 +49,7 @@ tell them apart.
 | WG-Chores-Demo | ❌ | ❌ | | |  |
 | Due-Dates | ❌ | ❌ | | |  |
 | Navod | ❌ | ❌ | | |  |
+| NetAlertX | ❌ | ❌ | | |  |
 | Vulnerability-Lookup | ❌ | ❌ | | |  |
 | Miniflux | ❌ | ❌ | | |  |
 | CVE-Techstack | ❌ | ❌ | | |  |

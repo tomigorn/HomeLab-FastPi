@@ -16,7 +16,9 @@ CLOUDFLARED=172.20.0.0/16   # infra__cloudflare_default — tunnel route termina
 
 DNS=53
 TRAEFIK_EP=80,443,8443                          # Traefik's published entrypoints (docker-proxy hairpin from traefik_proxy)
-TRAEFIK_BACKENDS=3000,8123,9001,9002,9003       # AdGuard admin, Home Assistant, beefy/tower/ai-server wakers (host network)
+TRAEFIK_BACKENDS=3000,8123,9001,9002,9003,20211 # AdGuard admin, Home Assistant, beefy/tower/ai-server wakers, NetAlertX UI (host network)
+PROMETHEUS=192.168.208.9/32  # pinned (grafana compose); scrapes NetAlertX /metrics on the host network
+NETALERTX_API=20212
 
 LAN=192.168.1.0/24
 BEEFY=192.168.1.102/32
@@ -34,6 +36,7 @@ v4() {
   iptables -A HOST-GUARD -p tcp --dport $DNS -j RETURN
   iptables -A HOST-GUARD -p tcp -m multiport --dports $TRAEFIK_EP -j RETURN
   iptables -A HOST-GUARD -s "$TRAEFIK" -p tcp -m multiport --dports $TRAEFIK_BACKENDS -j RETURN
+  iptables -A HOST-GUARD -s "$PROMETHEUS" -p tcp --dport $NETALERTX_API -j RETURN
   iptables -A HOST-GUARD -s "$CLOUDFLARED" -p tcp --dport 22 -j RETURN
   iptables -A HOST-GUARD -s "$VPN_NAT" -p tcp -m multiport --dports 22,445 -j RETURN
   iptables -A HOST-GUARD -m limit --limit 6/min --limit-burst 20 -j LOG --log-prefix "host-guard drop: " --log-level 6

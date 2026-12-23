@@ -97,6 +97,7 @@ Free: 65013 (was autoheal-nzb), 65031, 65078+.
 | samba | NET_BIND_SERVICE, SETUID, SETGID, KILL, CHOWN, FOWNER, DAC_OVERRIDE, SYS_CHROOT | smbd switches to each user; avahi chroots |
 | WireGuard-VPN | NET_ADMIN, NET_RAW | wg interface + iptables |
 | clamav-hostscan | DAC_READ_SEARCH, DAC_OVERRIDE, CHOWN | weekly host scan reads everything (`/:/host:ro`); non-root cannot use DAC_READ_SEARCH. Safe because `network_mode: none`, read-only root fs, writes only state + textfile; the always-on `clamav` no longer mounts the host root |
+| netalertx | NET_ADMIN, NET_RAW, NET_BIND_SERVICE, CHOWN, SETUID, SETGID | ARP scan of the LAN needs the host network and raw sockets (upstream: host network required for ARP scanning; a bridge only sees Docker's subnet). Entrypoint chowns `/data` and `/tmp`, then the app runs as 20211 (image default, kept so upstream updates stay simple) and gets raw sockets through file capabilities on arp-scan, so **no** no-new-privileges (it cancels file caps; bounding set = the 6 caps). Read-only root fs, 256M; UI bound to 172.24.0.1 only, API 20212 reachable only by Prometheus (`host-input-guard.sh`) |
 | loyalty-cards / loyalty-sync | untouched | stack PARKED |
 
 ## Images

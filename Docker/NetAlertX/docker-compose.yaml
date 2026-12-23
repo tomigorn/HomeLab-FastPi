@@ -1,0 +1,55 @@
+# =========================================================
+# Services ================================================
+# =========================================================
+services:
+# #########################################################
+# NETALERTX ###############################################
+# #########################################################
+# LAN device inventory: ARP scan of 192.168.1.0/24 every 5 min, new devices flagged; alerts come from Prometheus (netalertx_new_devices, grafana/prometheus/rules/network-inventory.yml), not from NetAlertX's own publishers.
+  netalertx:
+    image: ghcr.io/netalertx/netalertx:${NETALERTX_IMAGE_TAG:-26.12.0}
+    container_name: netalertx
+    # Root by design (container-hardening.md): ARP scanning needs the host network and raw sockets; a bridge network only sees Docker's own subnet. The entrypoint starts as root to chown /data and /tmp, then drops to uid 20211.
+    network_mode: host
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETUID
+      - SETGID
+    # No no-new-privileges: the app (uid 20211) gets raw sockets through file capabilities on arp-scan/nmap, which no-new-privileges cancels (tested 2026-12-23: "pcap_activate: no permission"). The bounding set above still limits every process to these 6 caps.
+    environment:
+      # Web UI only on the traefik_proxy gateway (Traefik → 172.24.0.1:20211, behind SSO); HOST-LAN-GUARD drops 20211/20212 from the LAN anyway
+      LISTEN_ADDR: 172.24.0.1
+      PORT: 20211
+      # The API (incl. /metrics) binds 0.0.0.0:20212 and needs the token; only Prometheus may reach it (host-input-guard.sh)
+      GRAPHQL_PORT: 20212
+      APP_CONF_OVERRIDE: >-
+        {"SCAN_SUBNETS": "['192.168.1.0/24 --interface=eth0']",
+         "ARPSCAN_RUN": "schedule", "ARPSCAN_RUN_SCHD": "*/5 * * * *",
+         "API_TOKEN": "${NETALERTX_API_TOKEN}", "GRAPHQL_PORT": "20212",
+         "TIMEZONE": "Europe/Zurich"}
+    volumes:
+      # DB and config on the SSD; holds MACs and device names (gitignored)
+      - ./data:/data
+      - ./log:/tmp/log
+      - /etc/localtime:/etc/localtime:ro
+    tmpfs:
+      - /tmp:uid=20211,gid=20211,mode=1700,size=64m
+    mem_limit: 256m
+    pids_limit: 200
+    restart: unless-stopped
+
+# =========================================================
+# Networks ================================================
+# =========================================================
+# none: host network (see above)
+
+# =========================================================
+# Volumes =================================================
+# =========================================================
+# bind mounts only

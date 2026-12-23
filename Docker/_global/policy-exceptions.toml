@@ -236,3 +236,15 @@ project = "LoyaltyCards-Sync"
 service = "loyalty-sync"
 rule = "healthcheck"
 reason = "parked project, owner keeps it as is (2026-11-25)"
+
+[[exception]]
+project = "NetAlertX"
+service = "netalertx"
+rule = "user"
+reason = "root by design: entrypoint chowns /data and /tmp as root, then runs the app as 20211 (container-hardening.md)"
+
+[[exception]]
+project = "NetAlertX"
+service = "netalertx"
+rule = "no_new_privileges"
+reason = "arp-scan as uid 20211 gets raw sockets through file caps, which no-new-privileges cancels; bounding set = 6 caps (container-hardening.md)"
