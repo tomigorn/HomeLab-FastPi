@@ -9,7 +9,8 @@ Ask for a picture or upload a photo in the chat: local models make or change it 
 - **How:** the assistant calls the picture tool by itself · no buttons, no prompts to edit · changes by asking
 - **Photos:** up to 3 uploads in one change · the assistant looks at them and decides which one is changed
 - **Real things:** finds photos on the web through the VPN and uses them as reference · source shown
-- **Check:** compares before and after a change, says so when it did not work
+- **Swapping a person:** the chat model finds them, SAM 3.1 draws the outline, only that gap is painted · everybody else stays pixel for pixel
+- **Check:** compares before and after a change, paints once more, then says so when it did not work
 - **Safety check:** before every picture · no answer = no picture
 - **GPU sharing:** answer pauses, llama unloads, ComfyUI runs, llama reloads · never both · card 150 W cap
 
@@ -18,7 +19,8 @@ Ask for a picture or upload a photo in the chat: local models make or change it 
 | Model | Use | Time | Energy |
 |---|---|---|---|
 | Z-Image-Turbo 6B | makes pictures | 45 to 80 s | – |
-| Qwen-Image-Edit-2511 | changes photos, combines up to 3 | 61 to 85 s | 4.3 Wh |
+| Qwen-Image-Edit-2511 | changes photos, combines up to 3 | 92 s, 135 s with a second photo | – |
+| SAM 3.1 | outlines the person or thing that is swapped | 3 s | – |
 | FLUX.2 klein 4B | whole-picture looks (oil painting, night) | 36 s | 1.3 Wh |
 
 ComfyUI's own copies and job history are removed every minute once idle.
