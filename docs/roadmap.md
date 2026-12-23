@@ -23,7 +23,7 @@
 | Audiobooks: library and report page send a visitor without an ABR session to the ABR login instead of "Could not load (401)" ([spec](specs/archive/audiobook-problem-reports.md) follow-up) | 📋 |
 | Audiobook requests: check the library first, show "already in the library" and block a request for the same book in the same language ([spec](specs/audiobook-library-check.md)) | ✅ live 2026-12-17; open: Audiobookshelf link checked with a real ABS account (done-list 4) |
 | Authentik: customizations as blueprints, one at a time, re-applied and checked after every upgrade ([spec](specs/authentik-blueprints.md)) | 🔨 steps 1–7 live 2026-12-19 (6 files, `apply-blueprints.sh`, check `authentik.blueprints`); next: retire each script after one survived upgrade, then step 8 dashboard/brand (last) |
-| fastpi + beefy: drop InfluxDB, keep Prometheus only ([spec](specs/drop-influxdb.md)) | 📋 owner yes 2026-12-23, after the HA/Zigbee work; open: where the `usage` events go |
+| fastpi + beefy: drop InfluxDB, keep Prometheus only ([spec](specs/drop-influxdb.md)) | 📋 owner yes 2026-12-23, after the HA/Zigbee work; `usage` events to SQLite |
 | fastpi + beefy: weekly release check for hand-installed binaries (rest-server, restic), a digest line when a newer release exists | 📋 owner yes 2026-12-23 |
 
 ## Open questions
