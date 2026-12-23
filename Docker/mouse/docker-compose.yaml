@@ -7,7 +7,7 @@ services:
 # Samba ###################################################
 # #########################################################
   samba:
-    image: ghcr.io/servercontainers/samba:latest
+    image: ghcr.io/servercontainers/samba:latest   # no version tag for the running build (nightly, 2026-12-16): digest pin is a later decision
     container_name: samba
     mem_limit: 256m
     restart: unless-stopped
@@ -424,7 +424,7 @@ services:
   mousehole:
     container_name: mousehole
     user: "65041:65041"
-    image: tmmrtn/mousehole:latest
+    image: tmmrtn/mousehole:0.6.0   # pinned 2026-12-23 (running version)
     mem_limit: 256m
     security_opt:
       - no-new-privileges:true
@@ -464,7 +464,7 @@ services:
 # #########################################################
   # Audiobook usenet downloader; moved from Docker/nzb (own gluetun_nzb) into this tunnel 2026-10-24.
   sabnzbd:
-    image: lscr.io/linuxserver/sabnzbd:latest
+    image: lscr.io/linuxserver/sabnzbd:5.2.0-ls288   # pinned 2026-12-23 (running version)
     container_name: sabnzbd
     mem_limit: 1g
     security_opt:

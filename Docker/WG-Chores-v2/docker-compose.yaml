@@ -6,7 +6,7 @@ services:
 # WG-Chores-v2 ############################################
 # #########################################################
   wg-chores-v2:
-    image: tomigorn/wg-chores:latest
+    image: tomigorn/wg-chores:latest   # own image, only :latest and sha-<commit> tags exist; digest moved by auto-update
     container_name: wg-chores-v2
     user: "65035:65037"
     mem_limit: 128m

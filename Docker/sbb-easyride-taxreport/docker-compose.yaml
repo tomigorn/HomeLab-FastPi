@@ -6,7 +6,7 @@ services:
 # SBB EasyRide TaxReport ##################################
 # #########################################################
   sbb_easyride_taxreport:
-    image: tomigorn/sbb-easyride-taxreport:latest
+    image: tomigorn/sbb-easyride-taxreport:1.0.3   # pinned 2026-12-23 (running build, same digest)
     container_name: sbb-easyride-taxreport
     user: "65009:65009"
     mem_limit: 512m

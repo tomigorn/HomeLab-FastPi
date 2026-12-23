@@ -6,7 +6,7 @@ services:
 # DuckDNS #################################################
 # #########################################################
   duckdns:
-    image: lscr.io/linuxserver/duckdns:latest
+    image: lscr.io/linuxserver/duckdns:5a7e87f6-ls102   # pinned 2026-12-23 (running version)
     container_name: duckdns
     mem_limit: 64m
     network_mode: host
@@ -46,7 +46,7 @@ services:
 # #########################################################
   # No-IP stays for the home DDNS name (.env HOME_DDNS) and wg-aemtli.ddns.net (owner 2026-11-01: URLs can't change); needs the 30-day No-IP confirmation.
   noip:
-    image: ghcr.io/noipcom/noip-duc:latest
+    image: ghcr.io/noipcom/noip-duc:3.3.0   # pinned 2026-12-23 (running build, same digest)
     container_name: noip
     mem_limit: 64m
     network_mode: host

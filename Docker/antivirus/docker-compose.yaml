@@ -39,7 +39,7 @@ services:
 # #########################################################
   clamav:
     build: ./clamav
-    image: clamav-local:latest
+    image: clamav-local:latest   # local build, no registry
     container_name: clamav
     # Non-root, also for the timer's `docker exec clamav /scan.sh`. 1100 = sambashare
     # (quarantine moves out of the media tree), 65046 = writers of the node-exporter textfile dir.
@@ -104,7 +104,7 @@ services:
   # Weekly, started by clamav-hostscan.timer (`docker compose run --rm clamav-hostscan`), never by `up`.
   # Reads the whole host, so it has no network: a scanner bug or a hostile file cannot phone home.
   clamav-hostscan:
-    image: clamav-local:latest
+    image: clamav-local:latest   # local build, no registry
     profiles: ["hostscan"]
     entrypoint: ["/hostscan.sh"]
     user: "0:0"   # a non-root uid has no effective capabilities in Docker, so DAC_READ_SEARCH only works for root
@@ -163,7 +163,7 @@ services:
 # #########################################################
   virustotal:
     build: ./virustotal
-    image: virustotal-local:latest
+    image: virustotal-local:latest   # local build, no registry
     container_name: virustotal
     user: "65014:65014"
     mem_limit: 256m
