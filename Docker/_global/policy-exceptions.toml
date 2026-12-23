@@ -122,18 +122,6 @@ reason = "image has a shell but no HTTP client: needs a probe in the app image; 
 
 # --- Moving tag kept: auto_update.py only follows the digest behind the tag in the repo and never bumps a version or digest pin, so a pin would freeze the image
 [[exception]]
-project = "DDNS"
-service = "duckdns"
-rule = "image_pinned"
-reason = "auto tier: auto-update follows the moving tag (lsio weekly rebuilds); a pin would freeze it. Version pin waits for Renovate, backlog: Update automation for everything"
-
-[[exception]]
-project = "DDNS"
-service = "noip"
-rule = "image_pinned"
-reason = "auto tier: auto-update follows the moving tag; a pin would freeze it. Version pin waits for Renovate, backlog: Update automation for everything"
-
-[[exception]]
 project = "Stonks"
 service = "stonks"
 rule = "image_pinned"
@@ -159,29 +147,10 @@ reason = "notify tier: the nightly reports each new digest of the moving tag wit
 
 [[exception]]
 project = "mouse"
-service = "mousehole"
-rule = "image_pinned"
-reason = "notify tier: the nightly reports each new digest of the moving tag with the update command; a pin would silence that. Version pin waits for Renovate, backlog: Update automation for everything"
-
-[[exception]]
-project = "mouse"
-service = "sabnzbd"
-rule = "image_pinned"
-reason = "notify tier: the nightly reports each new digest of the moving tag with the update command; a pin would silence that. Version pin waits for Renovate, backlog: Update automation for everything"
-
-[[exception]]
-project = "mouse"
 service = "samba"
 rule = "image_pinned"
 reason = "notify tier: the nightly reports each new digest of the moving tag with the update command; a pin would silence that. Version pin waits for Renovate, backlog: Update automation for everything"
 
-[[exception]]
-project = "sbb-easyride-taxreport"
-service = "sbb_easyride_taxreport"
-rule = "image_pinned"
-reason = "auto tier, own image: auto-update follows the moving tag; a pin would freeze it. Version pin waits for Renovate, backlog: Update automation for everything"
-
-# --- Secret only as env so far
 [[exception]]
 project = "Portainer"
 service = "portainer"
