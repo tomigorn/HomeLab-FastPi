@@ -223,7 +223,7 @@ Connection address Traefik sees, measured 2026-10-24 (`userland-proxy: true`, th
 | Authentik | leftmost XFF, trusts only `10.24.15.3` (Traefik on `traefik_authentik`, see [Authentik README](../Authentik/README.md#client-ip-audit-log-reputation-policy)) |
 | `default-rate-limit` | `sourceCriterion.ipStrategy.depth: 1` (+ `ipv6Subnet: 64`) = one bucket per client; before 2026-10-24 the whole internet shared the `172.24.0.1` bucket |
 | `crowdsec@file` | rightmost XFF from `172.24.0.1` = the same IP |
-| `local-networks@file` | connection address only, headers never count |
+| `local-networks@file` | connection address only, headers never count. A new route with it also goes into the VPN tile list (`LOCAL_ONLY`), else `authentik.vpn-tiles-hosts` alerts: [Authentik README](../Authentik/README.md#vpn-hint-on-the-app-page) |
 | access log | raw incoming chain (`spoofed, real`); the rightmost entry is the real one |
 
 Why a plugin: Traefik cannot rewrite `X-Forwarded-For` itself, and `forwardedHeaders.trustedIPs` keeps the client-supplied left part. Test (spoof must not show up): `curl -s --resolve sso.holy-grail.ch:443:$(dig +short @1.1.1.1 sso.holy-grail.ch | head -1) -H 'X-Forwarded-For: 203.0.113.77' https://sso.holy-grail.ch/-/health/live/; docker logs --since 1m authentik-server | grep -o '"remote":"[^"]*"' | tail -1`
