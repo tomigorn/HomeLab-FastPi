@@ -13,6 +13,7 @@ SCRIPTS=(
   Server/4-Security-Monitoring/security_scan.py
   Server/4-Security-Monitoring/apt/os-update-report.sh
   Server/12-Auto-Reboot/fastpi-auto-reboot.sh
+  Docker/_global/scripts/prune-backups.sh
 )
 if [[ ${1:-} == --check ]]; then
   n=0

@@ -33,6 +33,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | 22:05 | `beefy-night-downloads-wake` | wakes beefy for waiting night downloads (`Docker/Beefy-Waker`) |
 | 22:10 | `beefy-pgs-wake` (disabled) | wakes beefy for its PGS run 22:15-01:45 when PGS files wait (`Docker/Beefy-Waker`) |
 | 22:30 | `clamav-hostscan` | whole-host ClamAV, resumable (`Docker/antivirus`) |
+| 22:40 | `fastpi-backup-retention` | daily: deletes `~/backups/pre-update` entries older than 30 days, keeps the newest per project (`Server/13-Backup-Retention`) |
 | 22:30 / 01:00 / 03:30 / 05:45 | `vl-feeder-pass` | (paused since 2026-12-18) CVE sources import, stopped at 06:55 at the latest (`Docker/Vulnerability-Lookup`) |
 | Sun 00:47 | `version-bump` | newer tags, digest pins, own base images, lockfiles with checks and rollback (`Server/4-Security-Monitoring/auto-updates.md` "Version bumps") |
 | 01:50 | `beefy-chapters-wake` | wakes beefy for its chapters run 01:55-03:55 when chapters files wait (`Docker/Beefy-Waker`) |

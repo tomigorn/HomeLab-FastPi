@@ -1,0 +1,10 @@
+[Unit]
+Description=fastpi backup retention, daily 22:40 (outside the 03:00-05:00 busy window)
+Documentation=file:///home/pi/Projects/Server/13-Backup-Retention/README.md
+
+[Timer]
+OnCalendar=*-*-* 22:40:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=fastpi retention of ~/backups/pre-update: delete entries older than 30 days, keep the newest per project
+Documentation=file:///home/pi/Projects/Server/13-Backup-Retention/README.md
+
+[Service]
+Type=oneshot
+Environment=PRUNE_ROOT=/home/pi/backups/pre-update
+ExecStart=/bin/bash /usr/local/libexec/fastpi/prune-backups.sh ${PRUNE_ROOT}
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/home/pi/backups
+PrivateTmp=yes
