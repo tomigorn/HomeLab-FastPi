@@ -10,7 +10,7 @@
 # Everything it writes under ~/backups is owner-only (umask 077, dirs 0700, files 0600): the backups hold databases and secrets.
 # Env: SERVICES (pull/build/recreate only these, --no-deps; every name must be a service of the project (docker compose config --services), else exit 2 before anything changes; the verify still covers the whole project), WAIT (45), CHECK (functional check, a shell command; retried CHECK_TRIES=6 times 10 s apart), ROLLBACK_CHECK (the check after a rollback, for a CHECK that demands the new version; default CHECK),
 #      POST_CHECK=0 (skip the customization check: post-update-check.sh runs after CHECK whenever _global/post-update.d/<dir name>.sh exists, Docker/CUSTOMIZATIONS.md),
-#      TEST_FORCE_FAIL=1 (the verify fails: rollback drill). Exit 0 ok, 1 rolled back, 2 nothing changed (no project, the build failed, a backup failed or a backup path is missing), 3 rollback did not verify or the data restore failed.
+#      TEST_FORCE_FAIL=1 (the verify fails: rollback drill). Exit 0 ok, 1 rolled back, 2 nothing changed (no project, the pull or build failed, the Traefik plugin test failed, a backup failed or a backup path is missing), 3 rollback did not verify or the data restore failed.
 # Backups: <full path, / as _>-<HHMMSS>.tgz and vol-<name>-<HHMMSS>.tgz, listed per run in backups-<HHMMSS>.list. A failed or empty backup, a missing path or a vol: name with no such volume aborts before up -d (old images re-tagged, stopped containers started again). A rollback after an image change restores this run's backups first (the failed data stays next to it as <path>.failed-update-<time>, a volume's as vol-<name>.failed-update-<time>.tgz); if that restore fails the services stay stopped (exit 3): the old image never starts on migrated data.
 set -uo pipefail
 umask 077
@@ -98,6 +98,16 @@ while read -r cname ref id rc svc _; do
   if [[ -n $iid && $ref != sha256:* ]] && docker tag "$iid" "$rb" 2>/dev/null; then rbid[$rb]=$iid; else rb=""; fi
   oldid[$cname]="$ref|$iid|$id|$rc|$svc|$rb"
 done < <(ids=$(docker compose ps -q); [[ -n $ids ]] && docker inspect -f '{{.Name}} {{.Config.Image}} {{.Id}} {{.RestartCount}} {{index .Config.Labels "com.docker.compose.service"}} {{index .Config.Labels "com.docker.compose.project.config_files"}}' $ids | sed 's|^/||')
+# the config's service list (honouring SERVICES): a removed service is not verified (no rollback for it), a new one is checked after up
+cfgsvcs=" $(docker compose config --services 2>/dev/null | tr '\n' ' ')"
+if [[ $cfgsvcs != " " ]]; then
+  for n in "${!oldid[@]}"; do
+    IFS='|' read -r _ _ _ _ svc _ <<< "${oldid[$n]}"
+    [[ $cfgsvcs == *" $svc "* ]] || { echo "  removed: $n (service $svc is no longer in the config)"; unset "oldid[$n]"; }
+  done
+fi
+oldsvcs=" "; for n in "${!oldid[@]}"; do IFS='|' read -r _ _ _ _ svc _ <<< "${oldid[$n]}"; oldsvcs+="$svc "; done
+newsvcs=""; for s in $cfgsvcs; do [[ $oldsvcs == *" $s "* || ( -n ${SERVICES:-} && " $SERVICES " != *" $s "* ) ]] || newsvcs+=" $s"; done
 for n in "${!oldid[@]}"; do echo "  before: $n ${oldid[$n]}"; done
 # keep the newest ROLLBACK_KEEP rollback tags per repo for this project
 for rb in "${!rbid[@]}"; do
@@ -107,7 +117,7 @@ done
 # Traefik: the new tag must load the local plugins before it may replace the edge (Traefik README "Updating Traefik").
 if [[ -x scripts/traefik-plugin-test.sh ]]; then
   t=$(docker compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["traefik"]["image"].rsplit(":",1)[1])')
-  (umask 022; scripts/traefik-plugin-test.sh "$t") || { echo "FAIL $proj: plugin test failed on traefik:$t, nothing changed"; exit 1; }
+  (umask 022; scripts/traefik-plugin-test.sh "$t") || { echo "FAIL $proj: plugin test failed on traefik:$t, nothing changed"; (( from_pending )) && [[ ! -e $pending ]] && mv "$snap" "$pending"; exit 2; }
 fi
 
 # build_images: compose v5 always builds through bake, which refuses a "build: network: host" without --allow=network.host and compose build cannot pass it; such projects get compose's own bake definition (--print) built with that entitlement
@@ -120,7 +130,14 @@ build_images() {
   fi
 }
 case $mode in
-  pull)     docker compose pull -q --ignore-buildable ${SERVICES:-} 2>&1 | grep -viE 'pulling|pulled|^$' | head -5 ;;
+  pull)     pout=$(docker compose pull -q --ignore-buildable ${SERVICES:-} 2>&1); prc=$?
+            grep -viE 'pulling|pulled|^$' <<<"$pout" | head -5
+            if (( prc )); then
+              echo "  pull: FAIL (exit $prc)"
+              for n in "${!oldid[@]}"; do IFS='|' read -r ref iid _ _ _ _ <<< "${oldid[$n]}"; [[ $ref == *@* || $ref == sha256:* ]] || docker tag "$iid" "$ref" 2>/dev/null; done
+              (( from_pending )) && [[ ! -e $pending ]] && mv "$snap" "$pending"
+              echo "ABORTED $proj: pull failed, nothing updated"; exit 2
+            fi ;;
   build)    bout=$(build_images 2>&1); brc=$?
             grep -vE '^\s*$' <<<"$bout" | tail -3
             if (( brc )); then
@@ -138,7 +155,7 @@ if (( $# )); then docker compose stop ${SERVICES:-} 2>&1 | grep -E 'Stopped|Erro
 manifest="$bk/backups-$stamp.list"; : > "$manifest"; bkfail=""
 for b in "$@"; do
   if [[ $b == vol:* ]]; then v=${b#vol:}; f="$bk/vol-$v-$stamp.tgz"; docker run --rm -v "$v":/from:ro "$HELPER_IMAGE" tar czf - -C /from . > "$f"
-  elif exists "$b"; then a=$(realpath -m -- "$b"); a=${a#/}; f="$bk/${a//\//_}-$stamp.tgz"; sudo tar czf - -C "$(dirname "$b")" "$(basename "$b")" > "$f"
+  elif exists "$b"; then a=$(realpath -m -- "$b"); a=${a#/}; f="$bk/${a//\//_}-$stamp.tgz"; docker run --rm -v "$(dirname "$b")":/from:ro "$HELPER_IMAGE" tar czf - -C /from "$(basename "$b")" > "$f"
   else bkfail+=" $b(missing)"; continue; fi
   if (( $? == 0 )) && [[ -s $f ]]; then echo "$b|$f" >> "$manifest"; echo "  backup: $b -> $f"; else bkfail+=" $b"; fi
 done
@@ -184,6 +201,14 @@ for n in "${!oldid[@]}"; do
   [[ $upd == UPDATED ]] && changed=1
   [[ $upd == UPDATED || $status != running ]] && svcs+=" $(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$n" 2>/dev/null)"
   [[ $status == running && ( $health == healthy || $health == nohc || $health == starting ) && $crashloop -eq 0 ]] || ok=0
+done
+for s in $newsvcs; do
+  cid=$(docker compose ps -a -q "$s" 2>/dev/null | head -1)
+  info=$([[ -n $cid ]] && docker inspect -f '{{.State.Status}}|{{if index .State "Health"}}{{(index .State "Health").Status}}{{else}}nohc{{end}}|{{.Image}}|{{.Id}}|{{.RestartCount}}' "$cid" 2>/dev/null || echo "missing|-|-|-|0")
+  IFS='|' read -r status health _ _ newrc <<< "$info"
+  echo "  after : new service $s $status $health rc=$newrc"
+  svcs+=" $s"
+  [[ $status == running && ( $health == healthy || $health == nohc || $health == starting ) && $newrc -lt 2 ]] || ok=0
 done
 if (( ok )) && [[ -n ${CHECK:-} ]]; then
   for i in $(seq 1 "${CHECK_TRIES:-6}"); do bash -c "$CHECK" >/dev/null 2>&1 && break; (( i < ${CHECK_TRIES:-6} )) && sleep 10; done \
@@ -233,7 +258,8 @@ restore_data() {
         && docker run --rm -i -v "$v":/to "$HELPER_IMAGE" sh -c 'find /to -mindepth 1 -delete && tar xzf - -C /to' < "$f" \
         && echo "  rollback: volume $v data restored from $f (failed data: $bk/vol-$v.failed-update-$stamp.tgz)" || { echo "  rollback: FAIL volume $v data restore"; fails=1; }
     else
-      sudo -n mv "$b" "$b.failed-update-$stamp" && sudo -n tar xzf "$f" -C "$(dirname "$b")" \
+      docker run --rm -v "$(dirname "$b")":/d "$HELPER_IMAGE" mv "/d/$(basename "$b")" "/d/$(basename "$b").failed-update-$stamp" \
+        && docker run --rm -i -v "$(dirname "$b")":/d "$HELPER_IMAGE" tar xzf - -C /d < "$f" \
         && echo "  rollback: $b data restored from $f (failed data: $b.failed-update-$stamp)" || { echo "  rollback: FAIL $b data restore"; fails=1; }
     fi
   done < "$manifest"
