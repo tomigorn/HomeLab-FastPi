@@ -23,7 +23,8 @@ restic, encrypted, deduplicated, both ways. fastpi → beefy below; beefy → fa
 | Retention | 7 daily, 4 weekly, 6 monthly; prune Sunday; `check --read-data-subset=1/10` Wednesday |
 | Metrics | `backup.prom` (textfile): last success, status (1 ok, 0 failed, 2 skipped: beefy asleep, 3 skipped: a backup already running; a second run never touches the running one's stage), bytes, errors. Alert `BackupStale` > 36 h |
 | Restore test | `restore-test.sh` via `fastpi-restore-test.timer`, every Tuesday 04:33 (see below) |
-| Install | `./install.sh` (restic 0.19.1 and rest-server 0.14.0 pinned by sha256, scripts to `/usr/local/sbin/`, units, timers) |
+| Install | `./install.sh` (restic 0.19.1 and rest-server 0.15.0 pinned by sha256, scripts to `/usr/local/sbin/`, units, timers) |
+| Binary updates | restic and rest-server are hand-installed from GitHub releases (pins + sha256 in `install.sh`); no automatic check yet. Upgrade: bump `V`/`RV` + sum, run `./install.sh`, restart `beefy-backup-rest` when no beefy backup runs (`systemctl is-active beefy-backup` on beefy, `ss -tn sport = :8009`). rest-server 0.15.0 since 2026-12-23, previous binary kept as `/usr/local/bin/rest-server.0.14.0` |
 | Tests | `./test_backup.sh` (what is backed up, `backup.sh --list`; lock and stage of a second run), `./test_restore_test.sh`, `./test_beefy_repo_maint.sh` |
 
 ### Contents (`./backup.sh --list`)
