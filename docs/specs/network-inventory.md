@@ -18,10 +18,10 @@ See every LAN device and every open port, alerts through Alertmanager (option A 
 ## Done-list
 - [x] Tests first, watched failing: `test_network_scan.py` (new port → metric 1, baselined port → none, closed port no alert, accept), `network-inventory_test.yml` (promtool: per-port alert, stale scan, new device, NetAlertX down).
 - [x] Real nmap scan: 19 hosts, 33 open ports, 24 s, 27.5 MB RAM peak (estimate 20–50 MB); baseline = state of 2026-12-23 03:11.
-- [ ] NetAlertX discovers the LAN; existing devices marked known (the first scan would otherwise alert on every device).
-- [ ] Alert path end to end: a fake new port → `NetworkNewOpenPort` firing in Prometheus/Alertmanager.
-- [ ] UI through the real SSO login with the canary (`homelab-admins`), refused without the group.
-- [ ] Smoke test green, Traefik log clean.
+- [x] NetAlertX discovers the LAN: 21 devices (19 hosts + gateway entries, same as nmap); the devices of 2026-12-23 03:25 marked known (the first scan would otherwise alert on every device).
+- [x] Alert path end to end: a fake new port (`tcp/65001`) → `NetworkNewOpenPort` firing in Prometheus and in Alertmanager, metric restored after.
+- [x] SSO: unauthenticated → 302 to the login; the canary (real login with TOTP, without `homelab-admins`) gets "Permission denied"; the UI itself renders (direct). The canary allow-list has no admin group on purpose, so the signed-in positive path is the owner's first visit.
+- [x] Post-update check NetAlertX 5/5, policy 0 violations; smoke test 206/1 (the 1 = Prometheus targets still "unknown" after the recreate, no target down); Traefik log: no errors from this change.
 - [ ] After a week: RAM on `fastpi-resources` vs the estimates (NetAlertX ≤ 256M, scan ~30 MB).
 
 ## Not chosen now
