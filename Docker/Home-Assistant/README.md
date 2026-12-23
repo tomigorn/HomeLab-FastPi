@@ -629,15 +629,15 @@ no MQTT broker / extra containers). Full hardware detail in
 
 ## Live check (automations)
 
-Proves an automation works in the running HA: fire it, see the entity change, put the entity back. **After every automation change, the verifier runs it** (spec: `docs/specs/ha-live-check.md`).
+Proves an automation works in the running HA: fire it, see the entity change, put the entity back. **After every automation change, the verifier runs it** (spec: `docs/specs/archive/ha-live-check.md`).
 
 | Command | Does |
 |---|---|
-| `live-check reload` | reload automations after a package change (no HA restart) |
+| `live-check reload` | reload automations after a package change (no HA restart); admin-only: with the canary token it says so and names the restart instead |
 | `live-check trigger <automation> <entity> <on\|off>` | fire (conditions skipped), wait ≤15 s for the state, restore the old state; exit 0 pass, 1 fail, 2 setup error |
 
 - Example: `live-check trigger automation.toothbrush_off_at_03_59 switch.ikea_toothbrush off` (an entity already in the wanted state is flipped first, so the check proves something).
-- Access: `.env` line `HA_TOKEN`, a long-lived access token (HA → profile → Security → Long-lived access tokens, name `fastpi live-check`). Blank → exit 2 with a hint.
+- Access: `.env` line `HA_TOKEN`, a long-lived access token `fastpi live-check` (10 years) of the HA user **SSO Canary (test only)** (normal user, not admin), created 2026-12-23 by a real canary SSO login (`canary-groups.sh add homelab-users`, enable, browser login, token over the HA websocket, then groups removed and canary disabled). The HA user stays; disabling the canary in Authentik does not affect the token. Revoke: delete the token in the canary's HA profile (canary login), or delete the HA user SSO Canary. Blank → exit 2 with a hint.
 - Install: `ln -sf ~/Projects/Docker/Home-Assistant/scripts/live-check ~/.local/bin/`, completion `ln -sf ~/Projects/Docker/Home-Assistant/completions/live-check.bash ~/.local/share/bash-completion/completions/live-check` (fish: `completions/live-check.fish` into `~/.config/fish/completions/`).
 - Test: `python3 tests/test_live_check.py` (fake HA, no token needed).
 

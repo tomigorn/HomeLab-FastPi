@@ -16,6 +16,7 @@ class FakeHA(BaseHTTPRequestHandler):
     states = {}
     calls = []
     effect = {}
+    admin_only = set()
 
     def log_message(self, *a):
         pass
@@ -29,6 +30,8 @@ class FakeHA(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Authorization") != "Bearer tok":
             return self._send(401, {})
+        if self.path == "/api/":
+            return self._send(200, {"message": "API running."})
         eid = self.path.rsplit("/", 1)[-1]
         self._send(200, {"entity_id": eid, "state": self.states[eid]})
 
@@ -37,6 +40,8 @@ class FakeHA(BaseHTTPRequestHandler):
             return self._send(401, {})
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or b"{}")
         _, _, domain, service = self.path.split("/")[1:5]
+        if (domain, service) in FakeHA.admin_only:
+            return self._send(401, {})
         FakeHA.calls.append((domain, service, data))
         if (domain, service) == ("automation", "trigger"):
             FakeHA.states.update(FakeHA.effect)
@@ -105,6 +110,21 @@ class LiveCheck(unittest.TestCase):
         code, _ = self.run_lc("reload")
         self.assertEqual(code, 0)
         self.assertEqual(FakeHA.calls, [("automation", "reload", {})])
+
+    def test_reload_refused_for_non_admin(self):
+        FakeHA.admin_only = {("automation", "reload")}
+        try:
+            code, out = self.run_lc("reload")
+        finally:
+            FakeHA.admin_only = set()
+        self.assertEqual(code, 2)
+        self.assertIn("not an HA admin", out)
+        self.assertNotIn("revoked", out)
+
+    def test_wrong_token(self):
+        code, out = self.run_lc("reload", token="bad")
+        self.assertEqual(code, 2)
+        self.assertIn("revoked", out)
 
 
 if __name__ == "__main__":
