@@ -758,3 +758,93 @@ class LibraryCheckAbsDown(ServiceTest):
         self.assertEqual((status, out), (502, {"admin": False, "books": {}}))
         headers = {"X-Original-Method": "POST", "X-Original-URI": f"/api/requests/{HUNGER}", "X-authentik-username": "jane"}
         self.assertEqual(self.svc.request("GET", "/gate", peer="proxy", headers=headers)[0], 204)
+
+
+ORIGIN = "https://books.holy-grail.ch"
+
+
+@unittest.skipIf(harness.LEGACY, "reports exist only in the Rust importer")
+class Reports(ServiceTest):
+    """Problem reports (spec docs/specs/audiobook-problem-reports.md): access by the viewer's ABS account, callers, origin, book details from ABS."""
+
+    @classmethod
+    def prepare(cls, svc):
+        svc.abs.users = [abs_user("jane", all_libs=False, libs=["en"]), abs_user("bob"), abs_user("local", oidc=False), abs_user("boss")]
+        svc.abs.items = {"en": [abs_item("li_1", title="Real Title")] + [abs_item(f"li_x{i}") for i in range(6)], "de": [abs_item("li_4", lib="de")]}
+
+    def setUp(self):
+        super().setUp()
+        (self.svc.data / "reports.json").unlink(missing_ok=True)
+
+    def post(self, path, body, user="jane", groups="streaming-requesters", peer="proxy", origin=ORIGIN, ctype="application/json"):
+        headers = {"X-authentik-username": user, "X-authentik-groups": groups}
+        if origin:
+            headers["Origin"] = origin
+        if ctype:
+            headers["Content-Type"] = ctype
+        return self.svc.json("POST", path, peer=peer, body=body, headers=headers)
+
+    def get(self, user="jane", groups="streaming-requesters", peer="proxy"):
+        return self.svc.json("GET", "/reports", peer=peer, headers={"X-authentik-username": user, "X-authentik-groups": groups})
+
+    def test_report_on_a_visible_book_takes_details_from_abs(self):
+        status, _, out = self.post("/reports", {"item": "li_1", "reason": "cover", "note": "blurry", "title": "Forged", "author": "Nobody"})
+        self.assertEqual(status, 201, out)
+        self.assertEqual((out["title"], out["author"], out["library"], out["status"]), ("Real Title", "Jane Doe", "[EN] Audiobooks", "open"))
+        status, headers, listed = self.get()
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("cache-control"), "no-store")
+        self.assertEqual([r["item"] for r in listed["reports"]], ["li_1"])
+        self.assertEqual(listed["admin"], False)
+        self.assertTrue((self.svc.data / "reports.json").exists())
+
+    def test_book_the_viewer_may_not_open_or_no_linked_account(self):
+        self.assertEqual(self.post("/reports", {"item": "li_4", "reason": "cover"})[0], 403)
+        self.assertEqual(self.post("/reports", {"item": "li_9", "reason": "cover"})[0], 403)
+        self.assertEqual(self.post("/reports", {"item": "li_1", "reason": "cover"}, user="local")[0], 403)
+        self.assertEqual(self.post("/reports", {"item": "li_1", "reason": "cover"}, user="nobody")[0], 403)
+        self.assertFalse((self.svc.data / "reports.json").exists())
+
+    def test_only_books_proxy_may_call(self):
+        self.assertEqual(self.svc.request("GET", "/reports", peer="other", headers={"X-authentik-username": "jane"})[0], 403)
+        headers = {"X-authentik-username": "jane", "Origin": ORIGIN, "Content-Type": "application/json"}
+        for path in ("/reports", "/reports/edit", "/reports/delete", "/reports/status"):
+            self.assertEqual(self.svc.request("POST", path, peer="other", body={"item": "li_1", "reason": "cover"}, headers=headers)[0], 403, path)
+
+    def test_origin_and_json_are_required(self):
+        self.assertEqual(self.post("/reports", {"item": "li_1", "reason": "cover"}, origin=None)[0], 403)
+        self.assertEqual(self.post("/reports", {"item": "li_1", "reason": "cover"}, origin="https://evil.example")[0], 403)
+        self.assertEqual(self.post("/reports", {"item": "li_1", "reason": "cover"}, ctype="text/plain")[0], 415)
+        status, _, out = self.post("/reports", b"{nope")
+        self.assertEqual((status, out), (400, {"error": "json"}))
+        self.assertFalse((self.svc.data / "reports.json").exists())
+
+    def test_limit_duplicate_and_admin_flow_over_http(self):
+        status, _, first = self.post("/reports", {"item": "li_1", "reason": "audio", "position": "12:40"})
+        self.assertEqual(status, 201)
+        status, _, out = self.post("/reports", {"item": "li_1", "reason": "cover"}, user="bob")
+        self.assertEqual((status, out["error"], out["existing"]["status"]), (409, "open", "open"))
+        self.assertEqual(self.get(user="bob")[2]["reports"], [])
+        status, _, out = self.post("/reports/status", {"id": first["id"], "status": "fixed", "reply": "x"}, user="bob")
+        self.assertEqual(status, 403)
+        status, _, all_ = self.get(user="boss", groups="streaming-requesters|streaming-admins")
+        self.assertEqual((all_["admin"], [r["id"] for r in all_["reports"]]), (True, [first["id"]]))
+        status, _, out = self.post("/reports/status", {"id": first["id"], "status": "fixed", "reply": "Replaced"}, user="boss", groups="streaming-admins")
+        self.assertEqual((status, out["status"]), (200, "fixed"))
+        mine = self.get()[2]["reports"][0]
+        self.assertEqual((mine["status"], mine["reply"]), ("fixed", "Replaced"))
+        self.assertEqual(self.post("/reports/edit", {"id": first["id"], "reason": "cover"})[0], 409)
+        self.assertEqual(self.post("/reports/delete", {"id": first["id"]})[0], 409)
+
+    def test_sixth_report_of_the_day_is_429(self):
+        for i in range(5):
+            self.assertEqual(self.post("/reports", {"item": f"li_x{i}", "reason": "cover"}, user="bob")[0], 201, i)
+        status, _, out = self.post("/reports", {"item": "li_x5", "reason": "cover"}, user="bob")
+        self.assertEqual((status, out), (429, {"error": "limit"}))
+
+    def test_corrupt_store_is_a_500_and_kept(self):
+        p = self.svc.data / "reports.json"
+        p.write_text("{broken")
+        self.assertEqual(self.post("/reports", {"item": "li_1", "reason": "cover"})[0], 500)
+        self.assertEqual(self.get()[0], 500)
+        self.assertEqual(p.read_text(), "{broken")

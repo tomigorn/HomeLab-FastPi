@@ -7,6 +7,7 @@ use crate::owned::{self, Wanted};
 use crate::pipeline::{self, load, parse_webhook, save, snapshot_quota};
 use crate::quota::{my_quota, quota_ok};
 use crate::ranking::{by_wanted_author, for_abr};
+use crate::reports::{self, Refused};
 use crate::util::{first_query, now, parse_qs, str_of, truthy, Result};
 use axum::body::{to_bytes, Body};
 use axum::extract::{ConnectInfo, Request, State};
@@ -20,6 +21,8 @@ use std::net::SocketAddr;
 use std::sync::{Arc, LazyLock};
 
 const GRAB_WAIT_SECS: u32 = 10;
+const REPORT_BODY: usize = 16 * 1024;
+const REPORT_ORIGIN: &str = "https://books.holy-grail.ch";
 
 /// Only these neighbours on traefik_mouse may call these paths (keys ending in / are prefixes): the username header is trusted only from books-proxy,
 /// the .torrent carries the MAM passkey, webhook jobs and Prowlarr writes (the wedge setting) only from ABR.
@@ -31,7 +34,8 @@ pub enum Peer {
     Traefik,
 }
 
-pub const CALLERS: [(&str, Peer); 10] = [
+pub const CALLERS: [(&str, Peer); 11] = [
+    ("/reports", Peer::BooksProxy),
     ("/quota", Peer::BooksProxy),
     ("/gate", Peer::BooksProxy),
     ("/owned", Peer::BooksProxy),
@@ -43,7 +47,13 @@ pub const CALLERS: [(&str, Peer); 10] = [
     ("/prowlarr/torrent", Peer::Abr),
     ("/counts", Peer::Traefik),
 ];
-pub const POST_CALLERS: [(&str, Peer); 3] = [("/abr", Peer::Abr), ("/prowlarr/", Peer::Abr), ("/gate", Peer::BooksProxy)];
+pub const POST_CALLERS: [(&str, Peer); 5] = [
+    ("/abr", Peer::Abr),
+    ("/prowlarr/", Peer::Abr),
+    ("/gate", Peer::BooksProxy),
+    ("/reports", Peer::BooksProxy),
+    ("/reports/", Peer::BooksProxy),
+];
 
 pub fn wanted_peer(path: &str, method: &Method) -> Option<Peer> {
     let table: &[(&str, Peer)] = if method == Method::POST { &POST_CALLERS } else { &CALLERS };
@@ -127,6 +137,7 @@ async fn get(app: &App, path: &str, path_and_query: &str, headers: &HeaderMap) -
         "/all-requests" => all_requests_handler(app, headers).await,
         "/counts" => counts_handler(app).await,
         "/library" => library_handler(app, headers).await,
+        "/reports" => reports_list_handler(app, headers).await,
         _ if path.starts_with("/library-cover/") => cover_handler(app, path, headers).await,
         "/sizes" => sizes_handler(app, headers).await,
         "/quota" => quota_handler(app, headers).await,
@@ -162,6 +173,12 @@ async fn post(app: &App, path: &str, path_and_query: &str, headers: &HeaderMap, 
     if path == "/gate" {
         return match to_bytes(body, MAX_BODY).await {
             Ok(b) => gate_handler(app, headers, Some(b)).await,
+            Err(_) => status(413),
+        };
+    }
+    if path == "/reports" || path.starts_with("/reports/") {
+        return match to_bytes(body, REPORT_BODY).await {
+            Ok(b) => reports_post_handler(app, path, headers, &b).await,
             Err(_) => status(413),
         };
     }
@@ -602,6 +619,95 @@ async fn library_handler(app: &App, headers: &HeaderMap) -> Response {
             log::error!("library: {e}");
             json_response(502, &json!({"error": "Audiobookshelf not reachable"}))
         }
+    }
+}
+
+/// The book as the viewer's ABS account sees it (title, author, library from ABS, never from the browser); None = not visible to them.
+async fn visible_book(app: &App, user: &str, item: &str) -> Result<Option<Value>> {
+    let users = app.abs_users().await?;
+    let books = app.abs_books().await?;
+    let (libs, items) = (&books.0, &books.1);
+    let Some(viewer) = library::abs_user(&users, user) else { return Ok(None) };
+    let names: std::collections::HashMap<String, Value> = libs.iter().filter_map(|l| str_of(l.get("id")).map(|id| (id.to_string(), l.get("name").cloned().unwrap_or(Value::Null)))).collect();
+    Ok(library::visible(viewer, &libs, &items).into_iter().find(|it| str_of(it.get("id")) == Some(item)).map(|it| library::row(it, &names)))
+}
+
+fn refusal(r: Refused) -> Response {
+    json_response(r.0, &r.1)
+}
+
+async fn reports_list_handler(app: &App, headers: &HeaderMap) -> Response {
+    let admin = owned::is_admin(header(headers, "x-authentik-groups"));
+    match reports::load(&app.cfg.reports) {
+        Ok(store) => json_response(200, &json!({"admin": admin, "reports": reports::list(&store, &username(headers), admin)})),
+        Err(e) => {
+            log::error!("reports: {e}");
+            json_response(500, &json!({"error": "store"}))
+        }
+    }
+}
+
+async fn reports_post_handler(app: &App, path: &str, headers: &HeaderMap, body: &Bytes) -> Response {
+    if header(headers, "origin") != REPORT_ORIGIN {
+        return json_response(403, &json!({"error": "origin"}));
+    }
+    if !header(headers, "content-type").split(';').next().is_some_and(|t| t.trim().eq_ignore_ascii_case("application/json")) {
+        return json_response(415, &json!({"error": "json"}));
+    }
+    let Ok(data) = serde_json::from_slice::<Value>(body) else { return json_response(400, &json!({"error": "json"})) };
+    if !data.is_object() {
+        return json_response(400, &json!({"error": "json"}));
+    }
+    let user = username(headers);
+    if user.is_empty() {
+        return json_response(403, &json!({"error": "user"}));
+    }
+    let admin = owned::is_admin(header(headers, "x-authentik-groups"));
+    let book = if path == "/reports" {
+        let item = match reports::item_id(&data) {
+            Ok(i) => i,
+            Err(r) => return refusal(r),
+        };
+        if let Err(r) = reports::fields(&data) {
+            return refusal(r);
+        }
+        match visible_book(app, &user, &item).await {
+            Ok(Some(b)) => Some(b),
+            Ok(None) => return json_response(403, &json!({"error": "access"})),
+            Err(e) => {
+                log::error!("reports: {e}");
+                return json_response(502, &json!({"error": "abs"}));
+            }
+        }
+    } else {
+        None
+    };
+    let _guard = app.reports_lock.lock().await;
+    let mut store = match reports::load(&app.cfg.reports) {
+        Ok(s) => s,
+        Err(e) => {
+            log::error!("reports: {e}");
+            return json_response(500, &json!({"error": "store"}));
+        }
+    };
+    let at = now();
+    let result = match (path, book) {
+        ("/reports", Some(b)) => reports::fields(&data).and_then(|f| reports::create(&mut store, &user, admin, &b, f, at)).map(|r| (201, r)),
+        ("/reports/edit", _) => reports::edit(&mut store, &user, &data, at).map(|r| (200, r)),
+        ("/reports/delete", _) => reports::delete(&mut store, &user, &data).map(|_| (200, json!({"deleted": true, "id": data["id"]}))),
+        ("/reports/status", _) => reports::set_status(&mut store, admin, &data, at).map(|r| (200, r)),
+        _ => return status(404),
+    };
+    match result {
+        Ok((code, value)) => {
+            if let Err(e) = reports::save(&app.cfg.reports, &store) {
+                log::error!("reports save: {e}");
+                return json_response(500, &json!({"error": "store"}));
+            }
+            log::info!("report {} {} by {user}", path.trim_start_matches("/reports").trim_start_matches('/'), value["id"].as_str().unwrap_or(""));
+            json_response(code, &value)
+        }
+        Err(r) => refusal(r),
     }
 }
 

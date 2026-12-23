@@ -1,0 +1,10 @@
+# Telegram per new audiobook problem report (README "Problem reports"): runs abr-report-notify.service on every change of the importer's reports file.
+[Unit]
+Description=Audiobook problem reports: watch reports.json
+
+[Path]
+PathChanged=/home/pi/Projects/Docker/Audiobook-Requests/data/reports.json
+Unit=abr-report-notify.service
+
+[Install]
+WantedBy=paths.target

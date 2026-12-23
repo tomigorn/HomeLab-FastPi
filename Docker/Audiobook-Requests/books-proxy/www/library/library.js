@@ -54,6 +54,9 @@
     a.target = "_blank";
     a.rel = "noopener";
     info.appendChild(a);
+    var rep = el("a", "report link link-hover muted", "⚠ Report a problem");
+    rep.href = "/_hg/report/?item=" + encodeURIComponent(b.id);
+    info.appendChild(rep);
     c.appendChild(info);
     return c;
   }

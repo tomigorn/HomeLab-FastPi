@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="nord">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report a problem</title>
+  <link rel="stylesheet" href="/static/globals.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "nord");
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <style>
+    body { background: var(--color-base-100); color: var(--color-base-content); margin: 0; }
+    main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: .5rem 0 1rem; }
+    h2 { font-size: 1.2rem; font-weight: 700; margin: 1.5rem 0 .5rem; }
+    .muted { opacity: .7; font-size: .875rem; }
+    form { display: flex; flex-direction: column; gap: .6rem; padding: .75rem; border-radius: .5rem; background: var(--color-base-200); }
+    form select, form textarea, form input[type=text] { width: 100%; max-width: 100%; box-sizing: border-box; }
+    fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .3rem; }
+    fieldset label { display: flex; gap: .5rem; align-items: center; }
+    #msg { min-height: 1.25rem; font-weight: 600; }
+    #list { display: flex; flex-direction: column; gap: .6rem; }
+    .report { padding: .75rem; border-radius: .5rem; background: var(--color-base-200); display: flex; flex-direction: column; gap: .25rem; overflow-wrap: anywhere; }
+    .report .title { font-weight: 700; }
+    .report .note { white-space: pre-wrap; }
+    .report .reply { border-left: 3px solid var(--color-primary); padding-left: .5rem; }
+    .report .actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .3rem; }
+    .report textarea.reply { width: 100%; box-sizing: border-box; }
+    .badge-st { font-weight: 600; }
+  </style>
+  <script src="/_hg/bar/bar-early.js" data-ib-no-bar="^/(login|auth|init)\b"></script>
+  <link rel="stylesheet" href="/_hg/bar/bar.css">
+  <script src="/_hg/bar/bar.js" data-ib-data="/_hg/bar/usage.json" data-ib-quota="/_hg/bar/my-quota.json" data-ib-no-bar="^/(login|auth|init)\b" defer></script>
+  <script src="/_hg/mam.js" defer></script>
+</head>
+<body>
+  <nav class="navbar bg-base-200 shadow flex-wrap">
+    <a class="btn btn-ghost text-lg" href="/">ABR</a>
+    <a class="btn btn-ghost" href="/wishlist">Wishlist</a>
+    <a class="btn btn-ghost" href="/_hg/requests/">All requests</a>
+    <a class="btn btn-ghost" href="/_hg/library/">Library</a>
+    <a class="btn btn-ghost" href="https://requests.holy-grail.ch/">Movies / Series</a>
+  </nav>
+  <main>
+    <h1 id="h1">Report a problem</h1>
+    <p class="muted" id="intro">A book in Audiobookshelf is broken? Tell the admin what is wrong.</p>
+    <form id="form" novalidate>
+      <label for="item" id="item-label" class="font-semibold">Book</label>
+      <select id="item" class="select select-bordered"></select>
+      <fieldset id="reasons"><legend id="reason-legend" class="font-semibold">What is wrong?</legend></fieldset>
+      <label for="note" id="note-label" class="font-semibold">Note</label>
+      <textarea id="note" class="textarea textarea-bordered" rows="3" maxlength="1000"></textarea>
+      <label for="position" id="position-label" class="font-semibold">Where (optional)</label>
+      <input id="position" type="text" class="input input-bordered" maxlength="20" placeholder="ch 3, 12:40">
+      <div class="actions"><button id="send" type="submit" class="btn btn-primary">Send</button> <button id="cancel" type="button" class="btn btn-ghost" hidden>Cancel</button></div>
+      <p id="msg" role="status"></p>
+    </form>
+    <h2 id="list-title">Your reports</h2>
+    <div id="list"></div>
+  </main>
+  <script src="/_hg/report/report.js" defer></script>
+</body>
+</html>

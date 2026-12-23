@@ -14,6 +14,7 @@ mod owned;
 mod pipeline;
 mod quota;
 mod ranking;
+mod reports;
 mod util;
 mod web;
 

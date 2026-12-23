@@ -62,7 +62,7 @@ class Service:
             "WIKIDATA_URL": f"{self.audible.url}/wikidata", "COMMONS_URL": f"{self.audible.url}/commons", "WIKIPEDIA_URL": f"{self.audible.url}/wikipedia",
             "OPENLIBRARY_URL": f"{self.audible.url}/openlibrary", "OPENLIBRARY_COVERS_URL": f"{self.audible.url}/olcovers",
             "WEB_CACHE": str(self.data / "web-cache"), "METADATA_STATE": str(self.data / "metadata.json"),
-            "LIBRARY": str(self.library), "DOWNLOADS": str(self.downloads), "STATE": str(self.data / "jobs.json"), "QUOTA_LEDGER": str(self.data / "quota.json"),
+            "LIBRARY": str(self.library), "DOWNLOADS": str(self.downloads), "STATE": str(self.data / "jobs.json"), "QUOTA_LEDGER": str(self.data / "quota.json"), "REPORTS": str(self.data / "reports.json"),
             "QBIT_PASS_FILE": str(secrets / "qbit_pass"), "ABS_KEY_FILE": str(secrets / "abs_api_key"), "ABR_KEY_FILE": str(secrets / "abr_api_key"),
             "BOOKS_PROXY_IP": PEERS["proxy"], "ABR_IP": PEERS["abr"], "ABR_HOST": "localhost", "TRAEFIK_IP": PEERS["traefik"],
             "PROXY_BASE": "http://audiobook-importer:8000/prowlarr", "PATH": os.environ.get("PATH", "/usr/bin:/bin"),

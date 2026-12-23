@@ -102,3 +102,12 @@ test("?q= from the library badge fills the search", async () => {
   assert.equal($(w, "#q").value, "Beta");
   assert.deepEqual(titles(w), ["Beta"]);
 });
+
+test("every book has a Report a problem link with its id", async () => {
+  const w = await page();
+  for (const id of ["a", "b", "c"]) {
+    const r = $(w, `[data-book="${id}"] a.report`);
+    assert.equal(r.textContent, "⚠ Report a problem");
+    assert.equal(r.getAttribute("href"), "/_hg/report/?item=" + id);
+  }
+});
