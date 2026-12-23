@@ -18,6 +18,7 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/rules:/etc/prometheus/rules:ro
       - ./prometheus/targets:/etc/prometheus/targets:ro
+      - ./secrets/netalertx_token:/etc/prometheus/secrets/netalertx_token:ro   # bearer for NetAlertX /metrics (Docker/NetAlertX), leak-check: ok
       - prometheus_data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"

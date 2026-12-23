@@ -365,6 +365,15 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
+  # NetAlertX (Docker/NetAlertX, host network): LAN devices, netalertx_new_devices feeds NetworkNewDevice. Host gateway of this network; host-input-guard.sh lets only Prometheus reach 20212.
+  - job_name: "netalertx"
+    scrape_interval: 1m
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/netalertx_token
+    static_configs:
+      - targets: ["192.168.208.1:20212"]
+
   # ---------------------------------------------------------------------------
   # Cup container-update counts, via json-exporter.
   #

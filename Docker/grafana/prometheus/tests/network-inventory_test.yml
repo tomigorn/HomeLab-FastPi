@@ -1,0 +1,81 @@
+# promtool test rules tests/network-inventory_test.yml  (README "Run the rule tests")
+rule_files:
+  - ../rules/network-inventory.yml
+evaluation_interval: 1m
+tests:
+  - name: a port not in the baseline alerts at once, one alert per port; a clean scan stays quiet
+    interval: 1m
+    input_series:
+      - series: 'network_scan_new_port{device="aa:bb:cc:00:00:50",ip="192.168.1.50",port="tcp/8080",job="raspberry-pi"}'
+        values: '1x10'
+      - series: 'network_scan_new_ports{job="raspberry-pi"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: NetworkNewOpenPort
+        exp_alerts:
+          - exp_labels: {severity: warning, device: "aa:bb:cc:00:00:50", ip: 192.168.1.50, port: tcp/8080, job: raspberry-pi}
+            exp_annotations:
+              summary: "New open port tcp/8080 on 192.168.1.50"
+              description: "Not in the reviewed LAN baseline (device aa:bb:cc:00:00:50). Expected: accept it on fastpi with <code>~/Projects/Server/4-Security-Monitoring/network_scan.py accept aa:bb:cc:00:00:50 tcp/8080</code>; unexpected: find the device and close the port."
+
+  - name: no new port series, no alert
+    interval: 1m
+    input_series:
+      - series: 'network_scan_new_ports{job="raspberry-pi"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: NetworkNewOpenPort
+        exp_alerts: []
+
+  - name: a scan older than 2 days alerts in the digest
+    interval: 1h
+    input_series:
+      - series: 'network_scan_last_success_timestamp_seconds{job="raspberry-pi"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 47h
+        alertname: NetworkScanStale
+        exp_alerts: []
+      - eval_time: 50h
+        alertname: NetworkScanStale
+        exp_alerts:
+          - exp_labels: {severity: warning, notify: digest, job: raspberry-pi}
+            exp_annotations:
+              summary: "LAN port scan has not succeeded for over 2 days"
+              description: "Look at <code>systemctl status network-scan</code> and <code>journalctl -u network-scan</code> on fastpi."
+
+  - name: a new device in NetAlertX alerts at once, none when the list is acknowledged
+    interval: 1m
+    input_series:
+      - series: 'netalertx_new_devices{job="netalertx"}'
+        values: '0 0 2x10'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: NetworkNewDevice
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: NetworkNewDevice
+        exp_alerts:
+          - exp_labels: {severity: warning, job: netalertx}
+            exp_annotations:
+              summary: "2 new device(s) on the LAN"
+              description: "NetAlertX saw a device it did not know. Check it at https://netalertx.holy-grail.ch (Devices, filter New); known: untick New Device, unknown: find it and block it on the router."
+
+  - name: NetAlertX not scraped for 30 minutes alerts in the digest
+    interval: 1m
+    input_series:
+      - series: 'up{job="netalertx"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: NetAlertXDown
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: NetAlertXDown
+        exp_alerts:
+          - exp_labels: {severity: warning, notify: digest, job: netalertx}
+            exp_annotations:
+              summary: "NetAlertX metrics unreachable for 30 minutes"
+              description: "New LAN devices are not detected. Look at <code>docker logs netalertx</code> on fastpi."
