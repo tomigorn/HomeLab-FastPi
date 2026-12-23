@@ -2,6 +2,7 @@
 
 | Feature | Status |
 |---|---|
+| Network inventory: NetAlertX (new LAN devices) + nightly nmap port baseline, alerts via Alertmanager ([spec](specs/network-inventory.md)) | 🔨 built 2026-12-23; next: RAM check after a week, owner reviews the port baseline |
 | News + CVE restored 2026-12-17 (owner: management showcase): Miniflux (news), Vulnerability-Lookup (cve), CVE-Techstack, as of November; feeder passes only at night (22:30, 01:00, 03:30, 05:45) | ⏸️ paused 2026-12-18 (owner: showcase done): containers down, timers off, route and SSO apps out, data kept; re-enable: Miniflux README "Paused" |
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Tower weekly maintenance wake: backup-local, flash backup and updater run weekly, tower powers off after ([spec](specs/tower-weekly-maintenance.md)) | 🔨 built 2026-12-17 (timer Sat 03:20, alert 8 days); real wake verified 2026-12-17; next: first scheduled run Sat 19 Dec |
