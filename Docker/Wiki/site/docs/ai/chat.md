@@ -45,9 +45,16 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 - Your photos stay on our machine. Only the name of a real thing goes out as a web search, through the VPN.
 - Pictures are deleted together with the chat.
 
-### Politics and history
+### What it looks up first
 
-The assistant answers openly, also about governments that censor such topics. For China (Tiananmen, Xinjiang, Tibet, Taiwan …) it first looks things up in independent sources and shows them. Children get an honest answer in simple words.
+| Topic | What you get |
+|---|---|
+| Politics and history | open answers about every country, also where governments censor them, with independent sources. Children get an honest answer in simple words |
+| Technical data, dates, versions, prices | the exact figure with its source |
+| Law | which level a rule comes from: EU, Switzerland, canton, city or municipality. Name your place in the question |
+
+!!! warning "Law: check before you act"
+    Articles and penalties can still be wrong. Open the source it links, or ask the office it names.
 
 ### 💻 hint: bigger coding tasks
 
