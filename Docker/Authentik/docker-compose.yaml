@@ -180,6 +180,11 @@ secrets:
 networks:
   authentik_internal:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/16
+          gateway: 172.30.0.1
+          ip_range: 172.30.128.0/17
   traefik_authentik:
     external: true   # defined in Docker/Traefik/docker-compose.yaml
   alertmanager_ingest:
