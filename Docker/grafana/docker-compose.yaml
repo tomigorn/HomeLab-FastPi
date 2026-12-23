@@ -484,6 +484,8 @@ networks:
     ipam:
       config:
         - subnet: 192.168.208.0/20
+          gateway: 192.168.208.1
+          ip_range: 192.168.216.0/21
   # Defined by Docker-Socket-Proxy. Internal-only: no route to the internet.
   socket_proxy:
     external: true
