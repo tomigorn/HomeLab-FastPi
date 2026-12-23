@@ -1,0 +1,21 @@
+[Unit]
+Description=Nightly LAN port inventory (nmap, diffed against the reviewed baseline)
+Documentation=file:///home/pi/Projects/Server/4-Security-Monitoring/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+Group=pi
+# Raw sockets for ARP discovery and SYN scan without running nmap as root (nmap --privileged)
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+ExecStart=/usr/bin/python3 /home/pi/Projects/Server/4-Security-Monitoring/network_scan.py scan
+TimeoutStartSec=1200
+Nice=10
+MemoryMax=192M
+ProtectSystem=strict
+ReadWritePaths=/var/lib/network-scan /var/lib/node-exporter/textfile
+ProtectHome=read-only
+PrivateTmp=true

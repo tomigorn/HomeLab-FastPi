@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly LAN port inventory
+Documentation=file:///home/pi/Projects/Server/4-Security-Monitoring/README.md
+
+[Timer]
+# 04:36, inside beefy's 03:58-04:45 window so its ports are seen; done before the 04:55 speedtest
+OnCalendar=*-*-* 04:36:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

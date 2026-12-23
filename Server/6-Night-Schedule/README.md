@@ -23,6 +23,7 @@ All recurring jobs run 22:00-06:00 (low tariff), nothing 02:00-03:00 (DST), time
 | `beefy-night-downloads-wake` | new | 22:05, wakes beefy only when downloads wait for the night (`Docker/Beefy-Waker/README.md` "Night downloads wake") |
 | `night-search` (beefy) | new | 04:17 on beefy: episodes aired and films released recently without a file, plus 5+5 cutoff-unmet titles, max 200 Treasure Maps searches (`HomeLab-BeefyServer`, `Docker/Movie-Downloads/README.md` "Upgrades") |
 | `subtitle-check` (beefy) | new | 04:21 on beefy: subtitles changed since the last run (SSD only) checked for broken encoding, unambiguous ones repaired; findings reach the 19:00 digest through the queue-watchdog file (`beefy_watchdog.prom`, kinds `subtitle_repaired`, `subtitle_suspect`) (`HomeLab-BeefyServer`, `Docker/Movie-Downloads/README.md` "Subtitle check") |
+| `network-scan` | new | 04:36 nightly: nmap of the LAN while beefy is up, ~25 s, done before the 04:55 speedtest (`Server/4-Security-Monitoring/README.md` "LAN port inventory") |
 | `vl-feeder-pass` (CVE import; paused since 2026-12-18) | every 2 h, day and night | 22:30, 01:00, 03:30, 05:45 only (owner 2026-12-17: fastpi stays light 07:00-22:00); a pass starts 22:00-06:30 only and is stopped at 06:55, the next one continues; auto-reboot skips while it runs (`Docker/Vulnerability-Lookup/README.md` "Feeders") |
 
 All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the truth):
@@ -50,6 +51,7 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | Sun 04:30 | `fastpi-auto-reboot` | reboot only when required and idle (`Server/12-Auto-Reboot`) |
 | Tue 04:33 | `fastpi-restore-test` | `Server/5-Backup` |
 | 04:28 | `repo-drift` | repo-vs-live compare (`Docker/_global/scripts/README.md` "repo-drift") |
+| 04:36 | `network-scan` | LAN port inventory, nmap ~25 s (`Server/4-Security-Monitoring` "LAN port inventory") |
 | 05:00 | `clamav-scan` | new-files scan (`Docker/antivirus`) |
 | 05:07 | `beefy-repo-maint` | `Server/5-Backup` |
 | 05:07 (+≤10 min) | `crowdsec-autoupdate` | `Docker/CrowdSec` |

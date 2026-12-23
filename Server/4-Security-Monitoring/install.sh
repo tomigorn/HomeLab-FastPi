@@ -16,6 +16,11 @@ sudo install -d -o pi -g pi -m 0755 /var/lib/beefy-transcode-limits
 # Dependency-Track feed: own Trivy cache, API key (team fastpi-scanner, README "Dependency-Track") in secrets/
 sudo install -d -o pi -g pi -m 0755 /var/lib/security-scan/trivy-cache-dt
 sudo install -d -o pi -g pi -m 0700 /var/lib/security-scan/secrets
+# LAN port inventory: baseline and scan results hold MACs and device names (private)
+sudo install -d -o pi -g pi -m 0700 /var/lib/network-scan
+
+echo "==> nmap (network-scan)"
+command -v nmap >/dev/null 2>&1 || sudo apt-get install -y --no-install-recommends nmap
 
 echo "==> gitleaks binary"
 if ! command -v gitleaks >/dev/null 2>&1; then
@@ -57,10 +62,11 @@ sudo install -m 0644 "$HERE"/security-scan.service "$HERE"/security-scan.timer \
                      "$HERE"/security-code-scan.service "$HERE"/security-code-scan.timer \
                      "$HERE"/security-dt.service "$HERE"/security-dt.timer \
                      "$HERE"/beefy-idle-pull.service "$HERE"/beefy-idle-pull.timer \
+                     "$HERE"/network-scan.service "$HERE"/network-scan.timer \
                      "$REPO"/Docker/_global/systemd/auto-update.service "$REPO"/Docker/_global/systemd/auto-update.timer \
                      /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now security-scan.timer security-image-scan.timer security-av.timer security-av-hits.timer security-audit.timer security-access.timer security-code-scan.timer security-dt.timer beefy-idle-pull.timer auto-update.timer
+sudo systemctl enable --now security-scan.timer security-image-scan.timer security-av.timer security-av-hits.timer security-audit.timer security-access.timer security-code-scan.timer security-dt.timer beefy-idle-pull.timer network-scan.timer auto-update.timer
 
 echo "==> node-exporter must expose the textfile collector"
 if ! docker inspect node-exporter --format '{{join .Args " "}}' 2>/dev/null | grep -q 'collector.textfile.directory'; then
@@ -78,3 +84,5 @@ echo "  systemctl list-timers 'security-*'"
 echo "  docker exec prometheus wget -qO- http://node-exporter:9100/metrics | grep -E '^(security|clamav)_'"
 echo "  python3 $HERE/test_security_scan.py"
 echo "  bash $HERE/test_gitleaks_config.sh"
+echo "  python3 $HERE/test_network_scan.py"
+echo "  first port baseline: $HERE/network_scan.py scan && $HERE/network_scan.py accept --all"

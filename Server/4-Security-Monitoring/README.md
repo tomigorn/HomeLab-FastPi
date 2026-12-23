@@ -16,6 +16,7 @@ pipeline that already exists (`security_scan.py <group>`; `--help` lists the gro
 | Base image or upstream release of a local build? | `cup` (subject `localbase-<host>`) | Dockerfile bases of the compose-built images (read while the host is awake, else the last copy `local-bases-<host>.json`) against their registry (anonymous token, manifest HEAD + tag list): `base` = pinned tag has a new digest, `upstream` = newer `X.Y.Z` release with the same prefix/suffix; see [auto-updates.md](auto-updates.md) "Local builds" | fastpi, beefy | daily 04:05 |
 | Malware? | `av` | pulls the ClamAV results of the nightly scans (`Docker/antivirus`; beefy 04:05, fastpi and tower 05:00) | all three | daily 04:20 (beefy), 05:40, 05:50 (fastpi, tower); never wakes beefy or tower, a sleeping host is skipped |
 | Was anything quarantined (nightly, beefy's download hook and queue)? | `avhits` (also inside `av`) | each host's quarantine `index.txt`, see "Quarantined hits" | all three | every 15 min (`security-av-hits.timer`); beefy/tower only while the Waker sees them up, always via `-direct` (never wakes) |
+| New open port on a LAN device? | `network_scan.py scan` (own script) | nmap ARP discovery of 192.168.1.0/24 + SYN scan of the top 1000 TCP ports, diffed against the reviewed private baseline; see "LAN port inventory" | LAN | daily 04:36 (`network-scan.timer`) |
 | Are container images vulnerable? | `images` | Trivy across the images actually running; new fixable CRITICAL/HIGH findings diffed against `vulns-seen-<host>.json`; reviewed misreports counted apart as accepted (`trivy-accepted.yaml`) | all three | daily 04:10 |
 | Do the images in the code have a NEW CVE? | `code` | every image the three repos refer to (compose `image:`, Dockerfile `FROM`; a variable `FROM ${X}` is skipped, so beefy's FlareSolverr build is only scanned as the local image `flaresolverr-local:current` by the image scan), cached SBOMs matched against the current Trivy DB; alert per new finding. `wg-chores` (`LIB_REPOS`, platform linux/arm64) also gets `trivy fs` over its mirror's lockfiles (`Cargo.lock`, `web/package-lock.json`, `gradle.lockfile`; a Gradle version catalog alone is not read by Trivy): reported as `wg-chores:<lockfile>`, no lockfile or no finding = empty, never an alert | repos | daily 03:40 (`security-code-scan.timer`) |
 | One CVE dashboard over everything that runs? | `dt` | CycloneDX SBOM per running image (fastpi: local Docker; beefy: registry copy of the running digest, built on fastpi; local beefy builds from the image scan's exported tar, else via their Dockerfile base) + one OS SBOM per host (Trivy `rootfs` over os-release, lsb-release (Ubuntu), debian_version, dpkg status) uploaded to Dependency-Track on beefy, see "Dependency-Track" | fastpi, beefy (tower: Unraid/Slackware, no Trivy OS support) | daily 04:02 (`security-dt.timer`), only if DT answers |
@@ -328,6 +329,26 @@ and mount it read-only in `Docker/CrowdSec/docker-compose.yaml`:
 The CrowdSec image has **no `journalctl`**, so the journald datasource is not an
 option — an `auth.log` on disk is required.
 
+## LAN port inventory
+Nightly nmap scan of the LAN, every open port not in the reviewed baseline alerts (`NetworkNewOpenPort`, one per port). New devices are NetAlertX's job (`Docker/NetAlertX`). Spec: `docs/specs/network-inventory.md`.
+
+| What | Where |
+|---|---|
+| Script, tests | `network_scan.py`, `test_network_scan.py` (`python3 test_network_scan.py`) |
+| Unit | `network-scan.{service,timer}`: 04:36, as `pi` with ambient CAP_NET_RAW/NET_ADMIN (`nmap --privileged`), 192M cap; one run ~25 s, ~30 MB RAM |
+| Baseline, last scan | `/var/lib/network-scan/baseline.json`, `last-scan.json` (0600: MACs, IPs, never in git) |
+| Metric | `/var/lib/node-exporter/textfile/network_scan.prom`: `network_scan_new_port{device,ip,port}`, `network_scan_new_ports`, `network_scan_hosts_up`, `network_scan_last_success_timestamp_seconds` |
+| Alerts | `Docker/grafana/prometheus/rules/network-inventory.yml` (`NetworkNewOpenPort`, `NetworkScanStale`) |
+
+`fastpi, ~/Projects/Server/4-Security-Monitoring:`
+
+    ./network_scan.py new                         # open ports not in the baseline
+    ./network_scan.py accept <device> <port>      # expected: take it into the baseline (the alert clears)
+    ./network_scan.py accept --all                # everything of the last scan (first install only)
+    sudo systemctl start network-scan             # scan now
+
+A device is keyed by its MAC (fastpi itself: `ip:192.168.1.2`). A port that closes is no alert and stays in the baseline. tower is mostly off: its ports appear as new the first night it is up.
+
 ## Files
 
 | File | Purpose |
@@ -347,6 +368,7 @@ option — an `auth.log` on disk is required.
 | `auto-updates.md` | auto-update tiers, switches, risks, costs |
 | `apt/` | unattended-upgrades origins + blacklist, major pins, needrestart allowlist, `os-update-report.sh` (+ test, drop-in), `install.sh` ([auto-updates.md](auto-updates.md#os-packages)) |
 | `security-audit.{service,timer}` | weekly Sun 04:05: audit (beefy first) |
+| `network_scan.py`, `test_network_scan.py`, `network-scan.{service,timer}` | daily 04:36: LAN port inventory (see above) |
 | `install.sh` | idempotent installer |
 | `install-audit-tools.sh` | rkhunter, chkrootkit, Lynis (CISOfy repo), rkhunter baseline |
 | `../../.gitleaks.toml` | rules + triaged allowlists (repo root); a path-scoped exception goes into a rule-level `[[rules.allowlists]]`: a global one with a path skips the whole file |
