@@ -603,6 +603,18 @@ no MQTT broker / extra containers). Full hardware detail in
   - Contact/window `TS0203` → **Schlafzimmer Tomas**.
   - Clock + temp/humidity `TS0601 _TZE284_d7lpruvi` (Tuya ZTH08, 3×AAA) → **WC**, "Clock with Temp/Humid". No built-in quirk: local one in `config/custom_zha_quirks/tuya_zth08.py` (copy of the built-in ZTH08-E quirk, same datapoints as Zigbee2MQTT), loaded via `zha: custom_quirks_path` in `configuration.yaml`. The clock asks for the time itself (on join and then periodically) and the quirk answers with Zurich local time; no automation needed. A quirk change needs an HA restart and a re-pair (button ~5 s) so the device gets the time at join.
   - Temp/humidity `TS0201` (Wing, CR2032, no quirk needed) → **Wohnzimmer** and **Dusche**, "Temp/Humid – <room>", entities `sensor.<room>_temp_humid_*`.
+- **Routers** (mains, extend the mesh):
+  - IKEA **GRILLPLATS** plug (CHF 9.95) in Zigbee mode → **Dusche**, "IKEA 1", `switch.ikea_1` (added 2026-12-23). Device type Router, LQI 66 at join. Power-on behavior **Off**; it keeps routing while switched off, as long as it is in the wall.
+- **GRILLPLATS plug** (IKEA, sold as Matter over Thread; hidden Zigbee mode, found in [Zigbee2MQTT #31474](https://github.com/Koenkk/zigbee2mqtt/issues/31474)):
+
+  | Button on the plug | Effect |
+  |---|---|
+  | New out of the box | Matter-over-Thread pairing for 15 min |
+  | Hold ~10 s | factory reset |
+  | 4× quickly | Matter mode |
+  | 8× quickly | hidden **Zigbee** mode, pairs with ZHA (*Add device* open first) |
+
+  Pairing: open *Add device* in ZHA, then 10 s reset, 4×, 8× (the 8× was enough here). Zigbee mode has on/off, identify, power-on behavior/level only: **no power metering** (no metering cluster; Matter mode has it, but needs a Thread border router + Matter server) and **no OTA** cluster, so ZHA cannot update its firmware.
 - **Gotcha — `TS0203` duplicate:** it exposes the real IAS-Zone entity (cluster
   `1280`, keep) *and* a bogus On/Off entity (cluster `6`, unique-id `…-1-6`) that
   never tracks the reed switch. Disable the cluster-6 one (`disabled_by: user` in
@@ -610,8 +622,7 @@ no MQTT broker / extra containers). Full hardware detail in
 - **Range / mesh:** 2.4 GHz is heavily blocked by the flat's concrete walls.
   Fixes (cheapest first): USB extension cable on the dongle; then mains-powered
   **Zigbee routers** — battery sensors don't repeat, only mains devices do.
-  Planned: Swiss Type-J pass-through Zigbee plug, or a Sonoff ZBMINI/-L2 in-wall
-  module (no free outlet). Re-pair a far sensor *next to* the new router.
+  First router: the GRILLPLATS plug "IKEA 1" (above); more: another plug or a Sonoff ZBMINI/-L2 in-wall module (no free outlet). Re-pair a far sensor *next to* the new router, else it keeps its old parent.
 - ⚠️ **ZHA registry edits** (rename, disable, area): HA holds registries in
   memory and overwrites the file on shutdown — always **stop HA first**, edit
   `.storage/core.*_registry`, then start.
