@@ -10,7 +10,7 @@ services:
     container_name: audiobookshelf
     hostname: audiobookshelf
     mem_limit: 512m
-    image: ghcr.io/advplyr/audiobookshelf:latest
+    image: ghcr.io/advplyr/audiobookshelf:2.39.0
     volumes:
       - type: bind
         source: /mnt/seagate-black/library/audiobooks
