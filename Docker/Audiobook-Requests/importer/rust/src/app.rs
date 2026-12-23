@@ -33,8 +33,8 @@ pub struct App {
 struct AbsCache {
     at: Option<Instant>,
     users_at: Option<Instant>,
-    data: Option<(Vec<Value>, ItemsByLib)>,
-    users: Vec<Value>,
+    data: Option<Arc<(Vec<Value>, ItemsByLib)>>,
+    users: Arc<Vec<Value>>,
 }
 
 const ABS_TTL: Duration = Duration::from_secs(300);
@@ -88,7 +88,8 @@ impl App {
         self.grabs.lock().await.get(guid).filter(|(_, at)| at.elapsed() < GRAB_TTL).map(|(h, _)| h.clone())
     }
 
-    pub async fn abs_books(&self) -> Result<(Vec<Value>, ItemsByLib)> {
+    /// Shared, not copied: a burst of cover requests each cloning the whole listing ran the importer out of its 64 MB (2026-12-23).
+    pub async fn abs_books(&self) -> Result<Arc<(Vec<Value>, ItemsByLib)>> {
         let mut cache = self.abs_cache.lock().await;
         let stale = cache.data.is_none() || cache.at.is_none_or(|t| t.elapsed() > ABS_TTL);
         if stale {
@@ -98,16 +99,16 @@ impl App {
                 let found = self.abs.items(&id).await?;
                 items.insert(id, Value::Array(found));
             }
-            cache.data = Some((libs, items));
+            cache.data = Some(Arc::new((libs, items)));
             cache.at = Some(Instant::now());
         }
         Ok(cache.data.clone().unwrap_or_default())
     }
 
-    pub async fn abs_users(&self) -> Result<Vec<Value>> {
+    pub async fn abs_users(&self) -> Result<Arc<Vec<Value>>> {
         let mut cache = self.abs_cache.lock().await;
         if cache.users_at.is_none_or(|t| t.elapsed() > USERS_TTL) {
-            cache.users = self.abs.users().await?;
+            cache.users = Arc::new(self.abs.users().await?);
             cache.users_at = Some(Instant::now());
         }
         Ok(cache.users.clone())

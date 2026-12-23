@@ -548,7 +548,8 @@ async fn counts_handler(app: &App) -> Response {
 
 /// Sizes for ABR's lists, limited to the books the viewer's ABS account may see (like the library page).
 async fn book_sizes(app: &App, username: &str) -> Result<Map<String, Value>> {
-    let (libs, items) = app.abs_books().await?;
+    let books = app.abs_books().await?;
+    let (libs, items) = (&books.0, &books.1);
     let users = app.abs_users().await?;
     let allowed = library::visible_ids(library::abs_user(&users, username), &libs, &items);
     let jobs = {
@@ -590,7 +591,8 @@ async fn all_requests_handler(app: &App, headers: &HeaderMap) -> Response {
 async fn library_handler(app: &App, headers: &HeaderMap) -> Response {
     let result: Result<Value> = async {
         let users = app.abs_users().await?;
-        let (libs, items) = app.abs_books().await?;
+        let books = app.abs_books().await?;
+        let (libs, items) = (&books.0, &books.1);
         Ok(library::listing(library::abs_user(&users, &username(headers)), &libs, &items))
     }
     .await;
@@ -607,7 +609,8 @@ async fn cover_handler(app: &App, path: &str, headers: &HeaderMap) -> Response {
     let Some(item) = library::cover_id(path) else { return status(404) };
     let result: Result<(String, Bytes)> = async {
         let users = app.abs_users().await?;
-        let (libs, items) = app.abs_books().await?;
+        let books = app.abs_books().await?;
+        let (libs, items) = (&books.0, &books.1);
         if !library::visible_ids(library::abs_user(&users, &username(headers)), &libs, &items).contains(&item) {
             return Err("not visible".into());
         }
@@ -683,8 +686,9 @@ async fn gate_handler(app: &App, headers: &HeaderMap, body: Option<Bytes>) -> Re
     let uri = header(headers, "x-original-uri");
     if let Some(wanted) = gate_wanted(app, uri, headers, body.as_ref()).await {
         match app.abs_books().await {
-            Ok((libs, items)) => {
-                if let Some(it) = owned::find(&wanted, &libs, &items) {
+            Ok(books) => {
+                let (libs, items) = (&books.0, &books.1);
+                if let Some(it) = owned::find(&wanted, libs, items) {
                     let text = owned::text(it, &libs);
                     if owned::is_admin(header(headers, "x-authentik-groups")) && owned::confirmed(uri) {
                         log::info!("owned: {user} (admin) requests anyway: {text}");
@@ -717,7 +721,8 @@ fn query_asins(query: &str) -> Vec<String> {
 async fn owned_handler(app: &App, query: &str, headers: &HeaderMap) -> Response {
     let asins = query_asins(query);
     let result: Result<Value> = async {
-        let (libs, items) = app.abs_books().await?;
+        let books = app.abs_books().await?;
+        let (libs, items) = (&books.0, &books.1);
         let users = app.abs_users().await.unwrap_or_default();
         let viewer = library::abs_user(&users, &username(headers));
         let products = app.products(&asins).await;
