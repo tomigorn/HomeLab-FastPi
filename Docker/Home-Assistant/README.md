@@ -216,7 +216,7 @@ lovelace:
       show_in_sidebar: true
 ```
 
-In the sidebar it shows as **Electricity** 🔌, with five views (the fifth, **AI-Server**, is separate from the totals, see [AI-Server plug](#ai-server-plug-tuya-not-mystrom)):
+In the sidebar it shows as **Electricity** 🔌, with six views (the fifth, **AI-Server**, is separate from the totals, see [AI-Server plug](#ai-server-plug-tuya-not-mystrom)):
 - **Overview** 🔌 — a `panel`-mode two-row grid (`vertical-stack` of
   `horizontal-stack`s, so each row spans full width instead of being scattered
   by masonry): **row 1** = total-power gauge · *Total — measured* (all plugs) ·
@@ -256,6 +256,12 @@ In the sidebar it shows as **Electricity** 🔌, with five views (the fifth, **A
   (Mon–Sat 06–22) + 72 h low → 57.1 % / 42.9 %; year = 8760 h; holidays ignored.
   All maths lives in the card's Jinja template — no sensors, so nothing reaches
   InfluxDB/Grafana or long-term stats. Shows a warning if the year's prices are missing.
+- **Grundriss** 🗺️ (`mdi:floor-plan`, path `/grundriss`): the flat as a floor plan with live values, a built-in `picture-elements` card (spec `docs/specs/archive/ha-floorplan.md`).
+  - Images: `config/www/grundriss-light.svg` and `grundriss-dark.svg` (`dark_mode_image`), traced from the landlord's plan; rooms are `<polygon id="room-<area>">`, units cm.
+  - Shows temperature (orange) over humidity (blue) per sensor (Esszimmer: air pressure, purple, as a third line), the Tomas window (grey closed, red + state text open), a red battery icon under 20 %, IKEA 2 and IKEA Toothbrush (state-icon), the server cabinet (orange while vibrating) and ai-server (green + watts when up). A tap opens more-info, never toggles.
+  - WC and Dusche are too narrow on a phone, so their values sit in callout boxes (`box-wc`, `box-dusche` in the SVG) in the empty top-left corner, with a line to the sensor.
+  - **Add a sensor:** copy a `<<: *temp` / `<<: *hum` pair (and its battery `conditional`) and set `left`/`top` to its spot in % of the plan (x from the left, y from the top); the two labels share one spot, `transform` stacks them. Rule: no element overlaps another or crosses a wall, at desktop and at 390 px; a room too small gets a callout box.
+  - Test: `python3 tests/test_floorplan.py` (images, every entity on the plan and in the registry, battery threshold, room sizes ±5 % of the labelled plan).
 
 Editing the YAML content only needs a **browser refresh**; changing the
 registration (title/icon/mode) needs `docker compose restart`.
