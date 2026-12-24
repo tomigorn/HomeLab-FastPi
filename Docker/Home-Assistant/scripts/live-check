@@ -62,20 +62,24 @@ def canary_session(run=run_script, helper=HELPER, lock=LOCK):
                     raise SetupError("canary login to HA failed: " + (proc.stderr.read().strip() or line or "no output"))
                 yield line[6:]
             finally:
+                left = None
                 if proc and proc.poll() is None:
                     try:
                         out, err = proc.communicate("done\n", timeout=60)
-                        if "DELETED" not in out:
-                            print("warning: canary HA session not deleted: " + err.strip(), file=sys.stderr)
+                        if not any(l.startswith("DELETED ") for l in out.splitlines()):
+                            left = err.strip() or out.strip() or "no answer"
                     except subprocess.TimeoutExpired:
                         proc.kill()
-                        print("warning: session helper hung, killed; canary HA session may be left", file=sys.stderr)
+                        left = "session helper hung, killed"
                 run(["bash", str(AUTHENTIK / "canary-groups.sh"), "remove", "homelab-users"])
                 run(["bash", str(AUTHENTIK / "canary-disable.sh")])
                 rest = run(["bash", str(AUTHENTIK / "canary-groups.sh"), "list"])
                 if "active=False groups=[]" not in rest:
                     raise SetupError("canary not at rest after the run: " + rest.strip()
                                      + "\nnext: bash " + str(AUTHENTIK / "canary-disable.sh"))
+                if left:
+                    raise SetupError("canary HA session not deleted: " + left
+                                     + "\nnext: delete it under the HA user SSO Canary (test only)")
     return session
 
 

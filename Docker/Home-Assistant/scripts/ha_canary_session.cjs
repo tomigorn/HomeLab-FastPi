@@ -42,9 +42,26 @@ async function haReady(page) {
     const tokens = await page.evaluate(() => document.querySelector("home-assistant").hass.callWS({ type: "auth/refresh_tokens" }));
     const others = tokens.filter((t) => !t.is_current), current = tokens.find((t) => t.is_current);
     for (const t of others) await page.evaluate((id) => document.querySelector("home-assistant").hass.callWS({ type: "auth/delete_refresh_token", refresh_token_id: id }), t.id);
-    if (current) await page.evaluate((id) => { document.querySelector("home-assistant").hass.callWS({ type: "auth/delete_refresh_token", refresh_token_id: id }).catch(() => {}); }, current.id);
-    await sleep(1500);
-    process.stdout.write("DELETED " + tokens.length + "\n");
+    // stop the frontend's connection for good: once its session is gone it would retry with it and HA logs a failed login
+    await page.evaluate(() => { const c = document.querySelector("home-assistant").hass.connection; c.suspendReconnectUntil(new Promise(() => {})); c.suspend(); });
+    let last = "no current session";
+    if (current) last = await page.evaluate(({ id, tok }) => new Promise((resolve) => {
+      const ws = new WebSocket(location.origin.replace(/^http/, "ws") + "/api/websocket");
+      let sent = false;
+      // HA closes the socket as soon as its own session is deleted, often before the result
+      ws.onclose = () => resolve(sent ? "ok" : "closed before delete");
+      ws.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        if (d.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: tok }));
+        else if (d.type === "auth_ok") { sent = true; ws.send(JSON.stringify({ id: 1, type: "auth/delete_refresh_token", refresh_token_id: id })); }
+        else if (d.id === 1) { ws.close(); resolve(d.success ? "ok" : "refused " + JSON.stringify(d.error)); }
+        else resolve("unexpected " + d.type);
+      };
+      ws.onerror = () => resolve("websocket error");
+      setTimeout(() => resolve("timeout"), 10000);
+    }), { id: current.id, tok: token });
+    if (last !== "ok" && current) process.stderr.write("current session delete: " + last + "\n");
+    process.stdout.write((last === "ok" ? "DELETED " : "NOT_DELETED ") + tokens.length + "\n");
   } catch (e) {
     process.stderr.write("LOGIN_FAIL " + e.message + "\n");
     process.exitCode = 1;

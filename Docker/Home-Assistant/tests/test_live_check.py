@@ -158,6 +158,14 @@ class CanarySession(unittest.TestCase):
         self.assertIn("LOGIN_FAIL", str(e.exception))
         self.assertEqual(self.ran[-3:], ["remove homelab-users", "canary-disable.sh", "list"])
 
+    def test_session_left_in_ha_is_an_error_after_cleanup(self):
+        h = self.helper(f"import sys; print('TOKEN {TOKEN}', flush=True); sys.stdin.readline(); print('NOT_DELETED 1', flush=True); print('current session delete: timeout', file=sys.stderr)")
+        with self.assertRaises(LC.SetupError) as e:
+            with LC.canary_session(run=self.runner(), helper=h, lock=self.lock)():
+                pass
+        self.assertIn("session not deleted", str(e.exception))
+        self.assertEqual(self.ran[-3:], ["remove homelab-users", "canary-disable.sh", "list"])
+
     def test_missing_helper_is_a_setup_error_with_cleanup(self):
         with self.assertRaises(LC.SetupError):
             with LC.canary_session(run=self.runner(), helper=["/nonexistent/node"], lock=self.lock)():
