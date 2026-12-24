@@ -24,7 +24,7 @@ Downtime: Zigbee about 15–20 min (steps 2–4), HA about 1 min (step 5). The t
 - [x] Verifier checks the result (8/8, 2026-12-24); smoke test green (206 pass, 0 fail)
 
 ## Follow-ups
-- Temp/Humid – Dusche sits in no child table after its re-pair (2026-12-24 02:00, map "Unknown parent") but reported at 02:00; re-pair once more if it stops reporting.
+- Temp/Humid – Dusche was in no child table after its first re-pair (orphan, map "Unknown parent", silent after 02:00); re-paired again 02:28 with a longer button press (~20 s): child of IKEA Toothbrush, LQI 253.
 - IKEA 2 always on: `config/packages/ikea2_always_on.yaml` (owner 2026-12-24).
 
 ## Rollback
