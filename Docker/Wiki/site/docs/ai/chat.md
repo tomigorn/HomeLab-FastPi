@@ -38,6 +38,8 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 | Add a person | attach both photos and say where: "hugging grandma from the side", "squatting in front", "next to them on the bench" |
 | Taller, shorter | in a message of its own: "make her less tall", "as tall as the man next to her" |
 | Other clothes | "give the woman with the red hair a white shirt" |
+| Go on | "bigger", "more of them", "without the hat": always about the newest picture |
+| Go back | "take the original", "the version before was better", "the one 2 pictures ago", "the one with the red hat" |
 | Something real | name it exactly ("MacBook Neo in citrus", "Kunsthaus Graz"): it looks for real photos on the web first and shows the source |
 
 - While it paints, the line above the answer says **when it is ready** ("ready around 21:17"), the wait for other chats included. About 1 minute for a new picture, 2 to 4 for a changed photo, up to 6 when it has to paint twice; everybody else's chats wait while a picture is made.
@@ -52,10 +54,10 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 |---|---|
 | Politics and history | open answers about every country, also where governments censor them, with independent sources. Children get an honest answer in simple words |
 | Technical data, dates, versions, prices | the exact figure with its source |
-| Law | which level a rule comes from: EU, Switzerland, canton, city or municipality. Name your place in the question |
+| Swiss law | read live from the official collections: federal law, every canton, the city of Zurich. The exact text stands below the answer with a link. Name your canton or city in the question |
 
 !!! warning "Law: check before you act"
-    Articles and penalties can still be wrong. Open the source it links, or ask the office it names.
+    The quoted text is official, the explanation is not legal advice, and an article that matters too can be missing. "⚠️ Genannt, aber nicht nachgelesen" marks articles the AI named without reading them. For towns other than Zurich only a web search is possible.
 
 ### 💻 hint: bigger coding tasks
 
