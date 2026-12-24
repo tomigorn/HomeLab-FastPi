@@ -14,10 +14,23 @@ Nothing changes for you unless you copy the new files below. In our first 45-min
 - **`scout` helper** (OpenCode, optional): searches the whole repo in its own memory and hands back only the facts.
 - **Shorter `AGENTS.md`** (all tools): 10 rules plus your project's build/test/lint commands.
 - **`finish` checklist** (all tools): format, lint, tests, done-list before "done".
-- **🎯 precise mode** (new, opt-in): a second model writes the plan. See [Two modes](#two-modes).
+- **🎯 precise mode** (new, opt-in): a second model writes the plan. See [Two modes by hand](#two-modes-by-hand).
 - The default stays the same model (Qwen4), with thinking capped at 1,000 tokens while coding.
 
-## Two modes
+## One model that chooses: `coding-auto`
+
+Set the model to `coding-auto` and just describe the task. The AI decides which way it takes and says so in its first line (🧭).
+
+| Task | What happens | Time |
+|---|---|---|
+| Normal: question, small edit, clear error | Qwen4 does it | as usual |
+| Hard: several parts, no known cause, a second attempt | Qwen4 reads the code, a second model (Flash-Next) writes one plan, Qwen4 builds along it | about 5 minutes more |
+| Hard, but somebody else used the AI in the last 10 minutes | Qwen4 alone, it thinks longer | as usual |
+
+- Overrule it: write `#hard` or `#normal` in your message.
+- While the plan is written, nobody else gets an answer. That is why it only happens when nobody else is around. Your own chat on the web page counts as somebody else.
+
+## Two modes by hand
 
 | Mode | When | How |
 |---|---|---|
@@ -39,6 +52,7 @@ Nothing changes for you unless you copy the new files below. In our first 45-min
 
 | Model id | Use for |
 |---|---|
+| `coding-auto` | **the easy choice**: picks the way per task |
 | `qwen4-35b-a3b` | planning, questions, tricky bugs: **thinks first** |
 | `qwen4-35b-a3b-nothink` | applying changes, quick edits: same model, answers at once. Only skips thinking if the tool sends `chat_template_kwargs: {enable_thinking: false}` (snippets below do) |
 
@@ -54,15 +68,14 @@ export LLAMA_API_KEY='<key from the admin>'
 
 1. Install **Cline** from the Extensions view.
 2. Cline settings → **API Provider**: **OpenAI Compatible**.
-3. **Base URL**: `https://ai-api.holy-grail.ch/v1`, **API Key**: your key, **Model**: `qwen4-35b-a3b`.
+3. **Base URL**: `https://ai-api.holy-grail.ch/v1`, **API Key**: your key, **Model**: `coding-auto` (chooses by itself, see [above](#one-model-that-chooses-coding-auto)) or `qwen4-35b-a3b`.
 4. **Model Configuration** → **Context Window size**: `65536`; image support on.
-5. Optional: tick **Use different models for Plan and Act**: Plan `qwen4-35b-a3b`, Act `qwen4-35b-a3b` (Cline can't turn thinking off; the `-nothink` name alone still thinks).
+5. Leave **Use different models for Plan and Act** off.
 6. In Cline's settings turn off telemetry ("Allow error and usage reporting").
 
 Cline counts tokens per task in the task header and in the history; it shows no speed (tok/s).
 
 - Put `AGENTS.md` ([below](#work-like-this)) into your project root; Cline reads it. Cline runs no check after edits by itself: the rules tell the AI to build after every file.
-- 🎯 precise mode: set **Model** to `qwen3.8-flash-next` for the plan step only, then back to `qwen4-35b-a3b`.
 
 ## VS Code: Continue
 
