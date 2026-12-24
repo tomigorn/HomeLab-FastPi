@@ -69,6 +69,19 @@ cd ~/Projects/Docker/WireguardVPN && docker compose restart
 docker ps
 ```
 
+## Away from home on another 192.168.1.x network (2026-12-24)
+
+Many home and guest networks also use `192.168.1.0/24`. There the Mac/phone sends `192.168.1.2` (fastpi, also the VPN DNS) to the local network, not into the tunnel: `ERR_ADDRESS_UNREACHABLE`, nothing arrives on `wg0`. Every profile therefore also lists `192.168.1.2/32`; the more specific route wins.
+
+| Where | Value |
+|---|---|
+| Default for new profiles | wg-easy Admin → Config → Allowed IPs: `0.0.0.0/0, 192.168.1.2/32` |
+| Existing profiles | each client → Allowed IPs `0.0.0.0/0, ::/0, 192.168.1.2/32`, then re-import on the device (QR / file), or edit `AllowedIPs` in the WireGuard app by hand |
+| Check | `post-update-check.sh WireguardVPN` → `wg.allowedips-home` |
+| Test on the device | `route -n get 192.168.1.2` → `interface: utun…` with the VPN on |
+
+Limit: a device at `192.168.1.2` on the foreign network is unreachable while the VPN is on.
+
 ## VPN clients reaching LAN-only routes (2026-10-19)
 
 VPN clients resolve `*.holy-grail.ch` to 192.168.1.2 via AdGuard. Traffic from inside the

@@ -196,6 +196,7 @@ Full functional check (not read-only, it toggles the canary): `scripts/canary-ve
 | Customization | Where | Reapply | Verify | Update can break |
 |---|---|---|---|---|
 | OIDC only, password login off, secret via entrypoint | `docker-compose.yaml` | `docker compose up -d` | `wg.oidc-env`: → the four env values; `wg.password-off`: auth methods → passwordDisabled; `wg.password-post`: → 403; `wg.oidc-sso`: → sso authorize with the wg-easy callback; `wg.secret-entrypoint`: entrypoint reads oidc_client_secret | env renames, docker-entrypoint.sh moves |
+| Every profile also routes `192.168.1.2/32` into the tunnel (default Allowed IPs + each client), so fastpi and its DNS work from any other `192.168.1.x` network (2026-12-24; a /32 beats that network's /24) | wg-easy DB (`user_configs_table.default_allowed_ips`, `clients_table.allowed_ips`) | wg-easy UI: Admin → Config → Allowed IPs, and each client → Allowed IPs; then re-import the profile on the device | `wg.allowedips-home` → True | a migration that resets the defaults; existing devices keep their old profile until re-imported |
 | Hooks: iptables-nft + DNAT of web traffic to Traefik | wg-easy DB hooks_table | Admin → Hooks | `wg.dnat-hook`: PREROUTING DNAT → 1; `wg.hooks-nft`: post_up/post_down only iptables-nft → (5, 0, True) twice; `wg.listening`: → 51820 | iptables backend switch (2026-10-25 restart loop) |
 
 ## LanguageTool (compose dir LanguageTool/Raspi, checks in Raspi.sh)
