@@ -26,6 +26,7 @@ Wakes **ai-server** (`192.168.1.196`, local LLM box, repo HomeLab-AI-Server) whe
 | No ssh after 180 s | plug power-cycle through Home Assistant (`switch.ai_socket` off 60 s, on; BIOS powers on after AC), at most once per 6 h, **only if the plug reads <= 20 W (standby ~7 W) in a reading not older than 3 min**; above 20 W (box on, booting) or no fresh reading: no cut, log `box is on (<W> W), no power cut` / `no fresh power reading, no power cut`, the wake fails as `box_on` / `no_power_reading` |
 | Not ready after 480 s | "AI chat did not start" page + **Try again**, `AiServerWakeFailed` 🆘 (route `telegram-power`, once per 6 h); `AiServerWakeRecovered` ✅ when ready again |
 | `ssh ai-server` | wakes it (WoL in `~/.ssh/config`); `ssh ai-server-direct` never does |
+| By hand, LAN/VPN | page `https://ai-server-wol.fastpi.homelab/` (Traefik `ai-server-wol.yml`); from a script `curl -fsSk -X POST -H X-Wake:1 https://ai-server-wol.fastpi.homelab/wake` (without the header 403) |
 
 ## Weekly maintenance (2026-12-17)
 

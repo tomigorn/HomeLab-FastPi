@@ -1,0 +1,27 @@
+# Manual wake page and POST /wake for ai-server, LAN/VPN only, no Cloudflare route; mirrors beefy-wol.yml. The allowlist is not optional: this powers on a machine.
+# https://ai-server-wol.fastpi.homelab/ (self-signed, one browser warning). Project: Docker/AI-Server-Waker
+http:
+  routers:
+    ai-server-wol:
+      rule: "Host(`ai-server-wol.fastpi.homelab`)"
+      entryPoints: ["websecure"]
+      service: ai-server-wol
+      middlewares:
+        - local-networks@file
+        - ai-server-wol-strip-authentik
+      tls:                          # default self-signed cert; no certResolver
+        options: lan-selfsigned
+
+  middlewares:
+    # No login on this route: blank the headers the waker trusts as "signed in".
+    ai-server-wol-strip-authentik:
+      headers:
+        customRequestHeaders:
+          X-Authentik-Username: ""
+          X-Authentik-Groups: ""
+
+  services:
+    ai-server-wol:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.2:9003"

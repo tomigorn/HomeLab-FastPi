@@ -8,7 +8,7 @@ if want traefik; then
   check traefik.config-reload '^[1-9]' "$(docker exec traefik wget -qO- -T 5 http://127.0.0.1:8080/metrics 2>/dev/null | awk '/^traefik_config_last_reload_success /{print $2}')"
   check traefik.authentik-ip '^10\.24\.15\.3$' "$(docker inspect -f '{{(index .NetworkSettings.Networks "traefik_authentik").IPAddress}}' traefik)"
   check traefik.wgcdemo-ip '^10\.24\.27\.3$' "$(docker inspect -f '{{with index .NetworkSettings.Networks "traefik_wg_chores_demo"}}{{.IPAddress}}{{end}}' traefik)"
-  check traefik.lan-wake-pages '^200 200$' "$(for h in beefy-wol tower-wol; do tcode --resolve $h.fastpi.homelab:443:192.168.1.2 https://$h.fastpi.homelab/; echo; done | xargs)"
+  check traefik.lan-wake-pages '^200 200 200$' "$(for h in beefy-wol tower-wol ai-server-wol; do tcode --resolve $h.fastpi.homelab:443:192.168.1.2 https://$h.fastpi.homelab/; echo; done | xargs)"
   check traefik.forward-auth 'sso\.holy-grail\.ch/application/o/authorize/' "$(curl -sk -m 10 -o /dev/null -w '%{redirect_url}' --resolve traefik.holy-grail.ch:443:192.168.1.2 https://traefik.holy-grail.ch/dashboard/ | cut -c1-60)"
   _or_evil=0; for n in '///evil.example' '//evil.example' '/%5Cevil.example' '%5C%5Cevil.example' 'http:evil.example' '%09//evil.example' 'javascript:alert(1)'; do curl -s -m 10 -o /dev/null -w '%{redirect_url}' --resolve sso.holy-grail.ch:443:192.168.1.2 "https://sso.holy-grail.ch/flows/-/cancel/?next=$n" | grep -qiE 'evil|javascript' && _or_evil=$((_or_evil+1)); done
   check traefik.sso-open-redirect '^0 /if/user/$' "$_or_evil $(curl -s -m 10 -o /dev/null -w '%{redirect_url}' --resolve sso.holy-grail.ch:443:192.168.1.2 'https://sso.holy-grail.ch/flows/-/cancel/?next=/if/user/' | sed 's|https://sso.holy-grail.ch||')"

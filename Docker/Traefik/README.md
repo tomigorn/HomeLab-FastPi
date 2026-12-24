@@ -48,7 +48,7 @@ Spec: `docs/specs/archive/edge-tls-tunnel-sni.md`. `dynamic/tls.yml` = `tls.opti
 | Versions | TLS 1.2 + 1.3 |
 | TLS 1.2 ciphers | ECDHE-ECDSA with AES-GCM or CHACHA20 only (certs are EC256), same set as `direct-modern` |
 | `sniStrict` | on: a handshake without a known name is refused (no "TRAEFIK DEFAULT CERT") |
-| `lan-selfsigned` | only `beefy-wol` and `tower-wol.fastpi.homelab`: TLS 1.3, self-signed default cert, no `sniStrict` (no public cert for `.homelab`); check `traefik.lan-wake-pages` |
+| `lan-selfsigned` | only `beefy-wol`, `tower-wol` and `ai-server-wol.fastpi.homelab`: TLS 1.3, self-signed default cert, no `sniStrict` (no public cert for `.homelab`); check `traefik.lan-wake-pages` |
 | Check | smoke test `tls :443 …`, `tls :8443 …` |
 | Rollback | `rm traefik/dynamic/tls.yml` (back in seconds) |
 
