@@ -8,6 +8,9 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 **AI chat: Swiss law, word for word.** Ask "How long is the notice period for my flat?" and the answer comes from the official text: federal law, your canton, the city of Zurich. The exact article stands below. Not legal advice. [What it looks up first](ai/chat.md#what-it-looks-up-first)
 <!-- tags: ai-chat -->
 
+**AI chat: several picture wishes in one message.** "Give her a green coat and add a cartoon bear hugging her": both are done, one after the other, and you get the finished picture. Added characters now stand in the scene instead of being pasted on. [Pictures](ai/chat.md#pictures)
+<!-- tags: ai-chat -->
+
 **AI chat: go back to an earlier picture.** "Take the original", "the version before was better", "the one 2 pictures ago": it goes on from that one. [Pictures](ai/chat.md#pictures)
 <!-- tags: ai-chat -->
 <!-- /only -->

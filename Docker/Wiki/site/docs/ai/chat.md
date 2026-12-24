@@ -38,11 +38,13 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 | Add a person | attach both photos and say where: "hugging grandma from the side", "squatting in front", "next to them on the bench" |
 | Taller, shorter | in a message of its own: "make her less tall", "as tall as the man next to her" |
 | Other clothes | "give the woman with the red hair a white shirt" |
+| Several things at once | say it all in one message: "give her a green coat and add a cartoon bear hugging her". Up to three steps, painted one after the other, so it takes longer; you see only the finished picture |
+| Add a character or an animal | "a cartoon bear hugging her", "a dog in front of the group": the picture gets wider when there is no room (about 1½ minutes more). Look at the floor and the edges yourself: the AI does not notice everything there. Want it flat like a comic? Say "flat, hand-drawn" |
 | Go on | "bigger", "more of them", "without the hat": always about the newest picture |
 | Go back | "take the original", "the version before was better", "the one 2 pictures ago", "the one with the red hat" |
 | Something real | name it exactly ("MacBook Neo in citrus", "Kunsthaus Graz"): it looks for real photos on the web first and shows the source |
 
-- While it paints, the line above the answer says **when it is ready** ("ready around 21:17"), the wait for other chats included. About 1 minute for a new picture, 2 to 4 for a changed photo, up to 6 when it has to paint twice; everybody else's chats wait while a picture is made.
+- While it paints, the line above the answer says **when it is ready** ("ready around 21:17"), the wait for other chats included. About 1 minute for a new picture, 2 to 4 for a changed photo, up to 6 when it has to paint twice, about 2 more for every further wish; everybody else's chats wait while a picture is made.
 - One picture per answer. Say what to change for the next one.
 - It checks every changed photo and paints it once more when something went wrong; if that fails too, it says so: ask again, with other words. Look closely at hands.
 - Your photos stay on our machine. Only the name of a real thing goes out as a web search, through the VPN.
@@ -54,10 +56,10 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 |---|---|
 | Politics and history | open answers about every country, also where governments censor them, with independent sources. Children get an honest answer in simple words |
 | Technical data, dates, versions, prices | the exact figure with its source |
-| Swiss law | read live from the official collections: federal law, every canton, the city of Zurich. The exact text stands below the answer with a link. Name your canton or city in the question |
+| Swiss law | read live from the official collections: federal law, every canton, the city of Zurich. The exact text stands below the answer with a link. Name your canton or city in the question: without one it looks at federal law first |
 
 !!! warning "Law: check before you act"
-    The quoted text is official, the explanation is not legal advice, and an article that matters too can be missing. "⚠️ Genannt, aber nicht nachgelesen" marks articles the AI named without reading them. For towns other than Zurich only a web search is possible.
+    The quoted text is official, the explanation is not legal advice, and an important article can also be missing, even the one the answer rests on. The line "⚠️ Genannt, aber nicht nachgelesen" ("named, but not looked up") lists articles the AI mentioned without reading them: look those up yourself. Towns: the city of Zurich and the municipalities of Glarus and Zug are read directly, for all others there is only a web search.
 
 ### 💻 hint: bigger coding tasks
 
@@ -167,7 +169,7 @@ The AI answers up to 3 requests at once and holds one model at a time. When more
 
 Under each answer a small line shows how long it took, with a picture also which picture model and its time:
 
-`⏱ 58 s · 🎨 Z-Image-Turbo 6B 44 s · ⚡ 32 tok/s`
+`⏱ 112 s · 🎨 Qwen-Image-Edit 95 s · ⚡ 32 tok/s`
 
 `tok/s` is the writing speed (a token is about ¾ of a word). The line is for you only: the AI never sees it. More detail: the **ⓘ** button under the answer.
 
