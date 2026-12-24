@@ -78,8 +78,7 @@ class AiPlug(unittest.TestCase):
     def test_shared_dashboard_views_have_no_ai(self):
         views = yaml.safe_load((CONFIG / "ui-lovelace.yaml").read_text())["views"]
         for v in views:
-            # grundriss: ai-server's icon + watts on the floor plan, no totals (owner 2026-12-24)
-            if v["path"] in ("ai", "grundriss"):
+            if v["path"] == "ai":
                 continue
             self.assertNotRegex(yaml.dump(v), r"sensor\.ai_|ai_plug|binary_sensor\.ai_|switch\.ai_", v["path"])
 

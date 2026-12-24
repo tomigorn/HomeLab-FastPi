@@ -1,0 +1,154 @@
+# "Grundriss" dashboard: the flat as a floor plan with live values (spec docs/specs/archive/ha-floorplan.md).
+# Registered in configuration.yaml under lovelace.dashboards (wohnung-grundriss).
+# Images in config/www (light + dark). An element's left/top is its spot in % of the plan.
+title: Grundriss
+views:
+  - title: Grundriss
+    path: grundriss
+    icon: mdi:floor-plan
+    cards:
+      - type: picture-elements
+        title: Wohnung
+        image: /local/grundriss-light.svg
+        dark_mode_image: /local/grundriss-dark.svg
+        elements:
+          # temperature on top, humidity below, both anchored at the same spot
+          - &temp
+            type: state-label
+            entity: sensor.wohnzimmer_temp_humid_temperature
+            style: &temp_style
+              left: 71%
+              top: 23.3%
+              transform: translate(-50%, -100%)
+              width: 4.2em
+              height: 1.6em
+              padding: 0
+              display: flex
+              align-items: center
+              justify-content: center
+              overflow: hidden
+              background-color: var(--card-background-color)
+              border: 1px solid var(--divider-color)
+              border-bottom: none
+              border-radius: 8px 8px 0 0
+              font-size: clamp(10px, 2.6vw, 12px)
+              font-weight: 500
+              color: "var(--deep-orange-color, #ff6f22)"
+          - &hum
+            type: state-label
+            entity: sensor.wohnzimmer_temp_humid_humidity
+            style: &hum_style
+              <<: *temp_style
+              transform: translate(-50%, 0)
+              border-top: none
+              border-bottom: 1px solid var(--divider-color)
+              border-radius: 0 0 8px 8px
+              color: "var(--blue-color, #2196f3)"
+          - <<: *temp
+            entity: sensor.wc_clock_temp_humid_wc_temperature
+            style: {<<: *temp_style, left: 17.4%, top: 32.2%}
+          - <<: *hum
+            entity: sensor.wc_clock_temp_humid_wc_humidity
+            style: {<<: *hum_style, left: 17.4%, top: 32.2%}
+          - <<: *temp
+            entity: sensor.dusche_temp_humid_temperature
+            style: {<<: *temp_style, left: 44.1%, top: 32.2%}
+          - <<: *hum
+            entity: sensor.dusche_temp_humid_humidity
+            style: {<<: *hum_style, left: 44.1%, top: 32.2%}
+          # Esszimmer: the Aqara also measures air pressure, a third line below
+          - <<: *temp
+            entity: sensor.esszimmer_temp_humid_temperature
+            style: {<<: *temp_style, left: 86%, top: 58%, width: 5.4em}
+          - <<: *hum
+            entity: sensor.esszimmer_temp_humid_humidity
+            style: {<<: *hum_style, left: 86%, top: 58%, width: 5.4em, border-bottom: none, border-radius: 0}
+          - <<: *hum
+            entity: sensor.esszimmer_temp_humid_pressure
+            style: {<<: *hum_style, left: 86%, top: 58%, width: 5.4em, transform: "translate(-50%, 100%)", color: "var(--purple-color, #926bc7)"}
+
+          # low battery: red icon next to the values, only under 20 %
+          - type: conditional
+            conditions:
+              - condition: numeric_state
+                entity: sensor.wohnzimmer_temp_humid_battery
+                below: 20
+            elements:
+              - type: icon
+                icon: mdi:battery-alert-variant-outline
+                entity: sensor.wohnzimmer_temp_humid_battery
+                tap_action: {action: more-info}
+                style: &bat_style
+                  <<: &ico {width: 24px, height: 24px, overflow: hidden, display: flex, align-items: center, justify-content: center}
+                  left: 71%
+                  top: 23.3%
+                  transform: translate(-50%, 110%)
+                  color: "var(--red-color, #f44336)"
+          - type: conditional
+            conditions: [{condition: numeric_state, entity: sensor.wc_clock_temp_humid_wc_battery, below: 20}]
+            elements:
+              - {type: icon, icon: mdi:battery-alert-variant-outline, entity: sensor.wc_clock_temp_humid_wc_battery, tap_action: {action: more-info}, style: {<<: *bat_style, left: 17.4%, top: 32.2%}}
+          - type: conditional
+            conditions: [{condition: numeric_state, entity: sensor.dusche_temp_humid_battery, below: 20}]
+            elements:
+              - {type: icon, icon: mdi:battery-alert-variant-outline, entity: sensor.dusche_temp_humid_battery, tap_action: {action: more-info}, style: {<<: *bat_style, left: 44.1%, top: 32.2%}}
+          - type: conditional
+            conditions: [{condition: numeric_state, entity: sensor.esszimmer_temp_humid_battery, below: 20}]
+            elements:
+              - {type: icon, icon: mdi:battery-alert-variant-outline, entity: sensor.esszimmer_temp_humid_battery, tap_action: {action: more-info}, style: {<<: *bat_style, left: 74%, top: 61%}}
+          - type: conditional
+            conditions: [{condition: numeric_state, entity: sensor.schlafzimmer_tomas_window_sensor_tomas_battery, below: 20}]
+            elements:
+              - {type: icon, icon: mdi:battery-alert-variant-outline, entity: sensor.schlafzimmer_tomas_window_sensor_tomas_battery, tap_action: {action: more-info}, style: {<<: *bat_style, left: 24.5%, top: 92.5%, transform: "translate(-50%, -160%)"}}
+
+          # window Schlafzimmer Tomas: grey closed, red open with the state text
+          - type: conditional
+            conditions: [{condition: state, entity: binary_sensor.schlafzimmer_tomas_window_sensor_tomas, state: "off"}]
+            elements:
+              - type: icon
+                icon: mdi:window-closed-variant
+                entity: binary_sensor.schlafzimmer_tomas_window_sensor_tomas
+                tap_action: {action: more-info}
+                style: {<<: *ico, left: 24.5%, top: 92.5%, color: "var(--disabled-color, #9e9e9e)"}
+          - type: conditional
+            conditions: [{condition: state, entity: binary_sensor.schlafzimmer_tomas_window_sensor_tomas, state: "on"}]
+            elements:
+              - type: icon
+                icon: mdi:window-open-variant
+                entity: binary_sensor.schlafzimmer_tomas_window_sensor_tomas
+                tap_action: {action: more-info}
+                style: {<<: *ico, left: 24.5%, top: 92.5%, transform: "translate(-100%, -50%)", color: "var(--red-color, red)"}
+              - type: state-label
+                entity: binary_sensor.schlafzimmer_tomas_window_sensor_tomas
+                style: {height: 1.6em, width: 3em, padding: 0, display: flex, align-items: center, overflow: hidden, left: 24.5%, top: 92.5%, transform: "translate(0, -50%)", color: "var(--red-color, red)", font-size: "clamp(10px, 2.6vw, 12px)", font-weight: 600}
+
+          # devices: tap opens more-info, never toggles
+          - type: state-icon
+            entity: switch.ikea_2
+            icon: mdi:power-socket-ch
+            tap_action: {action: more-info}
+            style: {<<: *ico, left: 73.1%, top: 50%}
+          - type: state-icon
+            entity: switch.ikea_toothbrush
+            icon: mdi:power-socket-ch
+            tap_action: {action: more-info}
+            style: {<<: *ico, left: 39.9%, top: 58.2%}
+          - type: conditional
+            conditions: [{condition: state, entity: binary_sensor.vibration_server_cabinet, state_not: "on"}]
+            elements:
+              - {type: icon, icon: mdi:server-network, entity: binary_sensor.vibration_server_cabinet, tap_action: {action: more-info}, style: {<<: *ico, left: 82%, top: 50%, color: "var(--disabled-color, #9e9e9e)"}}
+          - type: conditional
+            conditions: [{condition: state, entity: binary_sensor.vibration_server_cabinet, state: "on"}]
+            elements:
+              - {type: icon, icon: mdi:vibrate, entity: binary_sensor.vibration_server_cabinet, tap_action: {action: more-info}, style: {<<: *ico, left: 82%, top: 50%, color: "var(--orange-color, #ff9800)"}}
+          - type: conditional
+            conditions: [{condition: state, entity: binary_sensor.ai_up, state: "on"}]
+            elements:
+              - {type: icon, icon: mdi:server, entity: binary_sensor.ai_up, tap_action: {action: more-info}, style: {<<: *ico, left: 22%, top: 86%, transform: "translate(-100%, -50%)", color: "var(--green-color, #4caf50)"}}
+              - type: state-label
+                entity: sensor.ai_power
+                style: {<<: *temp_style, left: 22%, top: 86%, transform: "translate(0, -50%)", border-bottom: 1px solid var(--divider-color), border-radius: 8px, color: var(--primary-text-color)}
+          - type: conditional
+            conditions: [{condition: state, entity: binary_sensor.ai_up, state_not: "on"}]
+            elements:
+              - {type: icon, icon: mdi:server-off, entity: binary_sensor.ai_up, tap_action: {action: more-info}, style: {<<: *ico, left: 22%, top: 86%, color: "var(--disabled-color, #9e9e9e)"}}

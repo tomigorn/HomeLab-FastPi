@@ -36,6 +36,12 @@ lovelace:
       title: Electricity
       icon: mdi:power-plug
       show_in_sidebar: true
+    wohnung-grundriss:
+      mode: yaml
+      filename: ui-grundriss.yaml
+      title: Grundriss
+      icon: mdi:floor-plan
+      show_in_sidebar: true
 
 automation: !include automations.yaml
 script: !include scripts.yaml

@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
-DASHBOARD = CONFIG / "ui-lovelace.yaml"
+DASHBOARD = CONFIG / "ui-grundriss.yaml"
 REGISTRY = CONFIG / ".storage" / "core.entity_registry"
 X_CM = 92
 
@@ -47,6 +47,13 @@ def entities(node):
     return found
 
 
+class AnyTag(yaml.SafeLoader):
+    pass
+
+
+AnyTag.add_multi_constructor("!", lambda loader, suffix, node: None)
+
+
 class Floorplan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -58,6 +65,16 @@ class Floorplan(unittest.TestCase):
         cards = [c for c in self.view["cards"] if c["type"] == "picture-elements"]
         self.assertEqual(len(cards), 1)
         return cards[0]
+
+    def test_own_sidebar_dashboard(self):
+        conf = yaml.load((CONFIG / "configuration.yaml").read_text(), Loader=AnyTag)
+        self.assertEqual(conf["lovelace"]["dashboards"]["wohnung-grundriss"], {
+            "mode": "yaml", "filename": "ui-grundriss.yaml", "title": "Grundriss",
+            "icon": "mdi:floor-plan", "show_in_sidebar": True})
+
+    def test_not_in_electricity_dashboard(self):
+        views = yaml.safe_load((CONFIG / "ui-lovelace.yaml").read_text())["views"]
+        self.assertNotIn("grundriss", [v.get("path") for v in views])
 
     def test_images_exist(self):
         card = self.card()
