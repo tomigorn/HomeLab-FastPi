@@ -1,5 +1,5 @@
 # HomeLab-FastPi
-Everything that runs on fastpi: Docker stacks under `Docker/`, server docs under `Server/`, scripts. The repo is public: no secrets, no mail addresses, no real names.
+Everything that runs on fastpi: Docker stacks under `Docker/`, server docs under `Server/`, scripts. The repo is public: no secrets, no mail addresses, no real names (exception, owner 2026-12-24: room names with first names, e.g. `Schlafzimmer Tomas`, stay as they are).
 
 ## Git commits
 - `Project Name: short description`. The project is the folder or service changed, written as it is normally written: `Traefik: add Dashy route`, `WireguardVPN: remove old network`, `Global: smoke-test …` for `Docker/_global`. Several projects: `Traefik, Authentik: …`.
