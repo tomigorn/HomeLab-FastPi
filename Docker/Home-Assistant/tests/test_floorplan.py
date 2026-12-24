@@ -21,6 +21,8 @@ ON_PLAN = {
     "binary_sensor.schlafzimmer_tomas_window_sensor_tomas",
     "switch.ikea_2", "switch.ikea_toothbrush", "binary_sensor.vibration_server_cabinet",
     "binary_sensor.ai_up", "sensor.ai_power",
+    "sensor.fastpi_plug_power", "sensor.beefy_plug_power", "sensor.tower_plug_power",
+    "binary_sensor.fastpi_up", "binary_sensor.beefy_up", "binary_sensor.tower_up",
 }
 BATTERIES = {
     "sensor.wohnzimmer_temp_humid_battery", "sensor.wc_clock_temp_humid_wc_battery",
@@ -75,6 +77,24 @@ class Floorplan(unittest.TestCase):
     def test_not_in_electricity_dashboard(self):
         views = yaml.safe_load((CONFIG / "ui-lovelace.yaml").read_text())["views"]
         self.assertNotIn("grundriss", [v.get("path") for v in views])
+
+    def test_cabinet_tap_opens_uptime_hold_opens_vibration(self):
+        icons = [e for c in self.card()["elements"] if c["type"] == "conditional"
+                 for e in c["elements"] if e.get("entity") == "binary_sensor.vibration_server_cabinet"]
+        self.assertEqual(len(icons), 2)
+        for e in icons:
+            self.assertEqual(e["tap_action"], {"action": "navigate", "navigation_path": "/lovelace/uptime"})
+            self.assertEqual(e["hold_action"], {"action": "more-info"})
+
+    def test_server_lines_green_up_grey_down(self):
+        for host in ("fastpi", "beefy", "tower"):
+            up = {"condition": "state", "entity": f"binary_sensor.{host}_up"}
+            for cond, colour in (({**up, "state": "on"}, "green"), ({**up, "state_not": "on"}, "secondary-text")):
+                rows = [c for c in self.card()["elements"] if c["type"] == "conditional" and cond in c["conditions"]]
+                self.assertEqual(len(rows), 1, f"{host} {cond}")
+                label = rows[0]["elements"][0]
+                self.assertEqual(label["entity"], f"sensor.{host}_plug_power")
+                self.assertIn(colour, label["style"]["color"])
 
     def test_images_exist(self):
         card = self.card()
