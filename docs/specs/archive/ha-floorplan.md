@@ -36,7 +36,7 @@ A view **Grundriss** in the YAML dashboard shows the flat as a clean floor plan 
 
 ## Done-list
 1. ✅ `Docker/Home-Assistant/config/www/grundriss.svg`: only the flat, 10 rooms with names, walls, doors and windows as wall gaps. Rooms with a labelled measurement are within ±5 % of it. Verify: a test reads the room sizes from the SVG and compares them with the table. **The owner checks the SVG before step 2.**
-2. ✅ View **Grundriss** (`/lovelace/grundriss`) in `ui-lovelace.yaml`, built-in `picture-elements` card with the SVG as its image:
+2. ✅ View **Grundriss** (now its own dashboard `/wohnung-grundriss/grundriss`, see Decisions), built-in `picture-elements` card with the SVG as its image:
    - temperature and humidity in the rooms that have a sensor: WC, Dusche, Wohnzimmer, Esszimmer (more get added later the same way); Esszimmer also air pressure
    - window Schlafzimmer Tomas at its window: closed = grey icon, open = red icon plus the word "offen"
    - battery below 20 %: a small battery icon next to that sensor's values, otherwise nothing
@@ -63,3 +63,4 @@ A view **Grundriss** in the YAML dashboard shows the flat as a clean floor plan 
 - 2026-12-24 (owner): nothing overlaps, nothing is bigger than its room or crosses a wall or room border.
 - 2026-12-24: spec OK (mockup `ha-grundriss`, choice A): built-in `picture-elements` (no ha-floorplan), a new view in `ui-lovelace.yaml`; shown: temperature, humidity, windows, low battery **and the devices** (IKEA 2, IKEA Toothbrush, ai-server with watts, server cabinet vibration).
 - 2026-12-24: owner checked the traced plan in the mockup (with the original underneath): approved, done-list item 1's check is done. Light and dark SVG (`dark_mode_image`). Temperature and humidity stacked in one spot, without icons (colour: orange °, blue %), sizes clamp to the screen width.
+- 2026-12-24 (owner, ⭐ taken): own sidebar dashboard **Grundriss** (`/wohnung-grundriss`, `config/ui-grundriss.yaml`) instead of a tab in Electricity; the AI-only test exception went away with it. Window closed state then also seen live.
