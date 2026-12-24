@@ -597,15 +597,16 @@ no MQTT broker / extra containers). Full hardware detail in
   Add ZHA in the UI (*Settings → Devices & Services → Add → Zigbee Home
   Automation*), serial port `/dev/ttyUSB0`, radio type **znp**, 115200 baud.
 - **Coordinator** shows as `Texas Instruments CC2652`, renamed to **"Zigbee
-  Antenna"**.
+  Antenna"**. Firmware **Z-Stack 20250321** (`CC1352P2_CC2652P_launchpad_coordinator_20250321`, flashed 2026-12-23 from 20210708 with `cc2538-bsl -ewv --bootloader-sonoff-usb`, network kept via zigpy-znp `network_backup` / `network_restore`, no re-pairing; backups incl. the old image in `~/.cache/claude-work/zigbee-fw/backup/`). Transmit power: firmware default (9 dBm, no `tx_power` line): 16 and 18 dBm measured no better (spec `docs/specs/archive/zigbee-dongle-firmware.md`).
+- **Dongle position:** on the USB extension cable, free-standing about 1 m high, antenna up, away from fastpi and its USB 3 drives. Moving it there (after the firmware update) doubled the dongle's own links (e.g. IKEA Toothbrush ↔ dongle 90/47 → 140/109).
 - **Paired end-devices** (battery Tuya sensors, no cloud/hub):
   - Vibration `TS0210` → **Wohnzimmer**, on the server cabinet, "Vibration – Server Cabinet", entities `*.vibration_server_cabinet*` (2nd of the pair still to pair). Tried as a doorbell ring sensor at the entrance on 2026-12-22: out of reliable range there (LQI 6–63, rings not received), so a ring sensor is still open.
   - Contact/window `TS0203` → **Schlafzimmer Tomas**.
-  - Clock + temp/humidity `TS0601 _TZE284_d7lpruvi` (Tuya ZTH08, 3×AAA) → **WC**, "Clock with Temp/Humid". No built-in quirk: local one in `config/custom_zha_quirks/tuya_zth08.py` (copy of the built-in ZTH08-E quirk, same datapoints as Zigbee2MQTT), loaded via `zha: custom_quirks_path` in `configuration.yaml`. The clock asks for the time itself (on join and then periodically) and the quirk answers with Zurich local time; no automation needed. A quirk change needs an HA restart and a re-pair (button ~5 s) so the device gets the time at join.
+  - Clock + temp/humidity `TS0601 _TZE284_d7lpruvi` (Tuya ZTH08, 3×AAA) → **WC**, "Clock/Temp/Humid – WC" (renamed 2026-12-24; entities stay `sensor.wc_temp_humid_*`). No built-in quirk: local one in `config/custom_zha_quirks/tuya_zth08.py` (copy of the built-in ZTH08-E quirk, same datapoints as Zigbee2MQTT), loaded via `zha: custom_quirks_path` in `configuration.yaml`. The clock asks for the time itself (on join and then periodically) and the quirk answers with Zurich local time; no automation needed. A quirk change needs an HA restart and a re-pair (button ~5 s) so the device gets the time at join.
   - Temp/humidity `TS0201` (Wing, CR2032, no quirk needed) → **Wohnzimmer** and **Dusche**, "Temp/Humid – <room>", entities `sensor.<room>_temp_humid_*`.
 - **Routers** (mains, extend the mesh):
   - IKEA **GRILLPLATS** plug (CHF 9.95) in Zigbee mode → **Dusche**, "IKEA Toothbrush", `switch.ikea_toothbrush` (added 2026-12-23, powers the toothbrush charger; replaced a Tuya Wi-Fi plug). Schedule from the Tuya app: on 01:01, off 03:59 daily, `config/packages/toothbrush.yaml` (test: `tests/test_toothbrush.py`). Device type Router, LQI 66 at join. Power-on behavior **Off**; it keeps routing while switched off, as long as it is in the wall.
-  - 2nd GRILLPLATS → **Küche**, "IKEA 2", `switch.ikea_2` (added 2026-12-23). Router, power-on behavior PreviousValue. Paired next to the dongle (in the kitchen it did not join), then moved. Pairing that worked: unplug, plug in, open *Add device*, then 8× quickly.
+  - 2nd GRILLPLATS → **Wohnzimmer**, next to the dongle, "IKEA 2", `switch.ikea_2` (added 2026-12-23, re-paired via the dongle 2026-12-24). Router only, a plain socket for the roommate: **always on** (power-on behavior **On**, `config/packages/ikea2_always_on.yaml` switches it back on after any off and at HA start; test `tests/test_ikea2_always_on.py`). Paired next to the dongle (in the kitchen it did not join), then moved. Pairing that worked: unplug, plug in, open *Add device*, then 8× quickly.
 - **GRILLPLATS plug** (IKEA, sold as Matter over Thread; hidden Zigbee mode, found in [Zigbee2MQTT #31474](https://github.com/Koenkk/zigbee2mqtt/issues/31474)):
 
   | Button on the plug | Effect |
@@ -621,9 +622,11 @@ no MQTT broker / extra containers). Full hardware detail in
   never tracks the reed switch. Disable the cluster-6 one (`disabled_by: user` in
   `.storage/core.entity_registry`, HA stopped) so the door shows once.
 - **Range / mesh:** 2.4 GHz is heavily blocked by the flat's concrete walls.
-  Fixes (cheapest first): USB extension cable on the dongle; then mains-powered
+  Fixes (cheapest first): USB extension cable on the dongle (in place); then mains-powered
   **Zigbee routers** — battery sensors don't repeat, only mains devices do.
   First router: the GRILLPLATS plug "IKEA Toothbrush" (above); more: another plug or a Sonoff ZBMINI/-L2 in-wall module (no free outlet). Re-pair a far sensor *next to* the new router, else it keeps its old parent.
+- **Mesh 2026-12-24** (LQI 0–255, topology scan): dongle ↔ IKEA 2 208/247, IKEA Toothbrush ↔ dongle 85/127, IKEA Toothbrush ↔ IKEA 2 148/135. Children: dongle → IKEA 2, Esszimmer, Wohnzimmer, Vibration; IKEA Toothbrush → WC (204), Window – Tomas (79), Dusche. Before the firmware + position change the weak links were 17–27. Without both plugs the dongle reaches everything except the WC (14), so IKEA Toothbrush is needed for the WC; IKEA 2 is redundancy.
+- **Topology map** (*Zigbee settings → Show map*): the ⟳ button starts a scan (admin only, no feedback, results about 1 min later); lines show who joined through whom, router-to-router links are not drawn. A router's line is cosmetic: routers pick their path every 15 s. Battery sensors keep their parent until re-paired (*Devices → router → ⋮ → Add devices via this device*).
 - ⚠️ **ZHA registry edits** (rename, disable, area): HA holds registries in
   memory and overwrites the file on shutdown — always **stop HA first**, edit
   `.storage/core.*_registry`, then start.
