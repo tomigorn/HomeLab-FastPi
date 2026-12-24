@@ -95,6 +95,9 @@ class Floorplan(unittest.TestCase):
                 label = rows[0]["elements"][0]
                 self.assertEqual(label["entity"], f"sensor.{host}_plug_power")
                 self.assertIn(colour, label["style"]["color"])
+                if colour == "green":
+                    self.assertIn("color-mix(in srgb, var(--green-color", label["style"]["color"])
+                    self.assertIn("var(--primary-text-color", label["style"]["color"])
 
     def test_images_exist(self):
         card = self.card()
