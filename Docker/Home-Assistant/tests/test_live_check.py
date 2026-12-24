@@ -32,6 +32,8 @@ class FakeHA(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Authorization") != f"Bearer {TOKEN}":
             return self._send(401, {})
+        if self.path == "/api/":
+            return self._send(200, {"message": "API running."})
         eid = self.path.rsplit("/", 1)[-1]
         self._send(200, {"entity_id": eid, "state": self.states[eid]})
 
@@ -112,6 +114,13 @@ class Trigger(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(FakeHA.calls, [])
 
+    def test_login_passes_when_session_opens(self):
+        code, out = self.run_lc("login")
+        self.assertEqual(code, 0, out)
+        self.assertIn("PASS", out)
+        self.assertEqual(self.log, ["open", "closed"])
+        self.assertNotIn(TOKEN, out)
+
     def test_unknown_command_opens_no_session(self):
         code, _ = self.run_lc("reload")
         self.assertEqual(code, 2)
@@ -142,6 +151,11 @@ class CanarySession(unittest.TestCase):
             self.assertEqual(tok, TOKEN)
         self.assertEqual(self.ran[:2], ["add homelab-users", "canary-enable.sh"])
         self.assertEqual(self.ran[-3:], ["remove homelab-users", "canary-disable.sh", "list"])
+
+    def test_strict_passes_flag_to_helper(self):
+        h = self.helper(f"import os, sys; ok = os.environ.get('CANARY_STRICT_DIRECT') == '1'; print(('TOKEN {TOKEN}' if ok else 'NOFLAG'), flush=True); sys.stdin.readline(); print('DELETED 1', flush=True)")
+        with LC.canary_session(run=self.runner(), helper=h, lock=self.lock, strict=True)() as tok:
+            self.assertEqual(tok, TOKEN)
 
     def test_cleanup_when_check_raises(self):
         h = self.helper(f"import sys; print('TOKEN {TOKEN}', flush=True); sys.stdin.readline(); print('DELETED 1', flush=True)")

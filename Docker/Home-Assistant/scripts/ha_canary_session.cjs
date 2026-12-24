@@ -16,6 +16,8 @@ async function haReady(page) {
   for (let i = 0; i < 60; i++) {
     const ok = await page.evaluate(() => { const h = document.querySelector("home-assistant"); return !!(h && h.hass && h.hass.user && h.hass.auth); }).catch(() => false);
     if (ok) return;
+    const finalize = await page.getByText(/continue on this device/i).first().isVisible().catch(() => false);
+    if (finalize && process.env.CANARY_STRICT_DIRECT === "1") throw new Error("FINALIZE_PAGE: login stopped at 'Continue on this device' (" + page.url().split("?")[0] + ")");
     for (const label of [/continue/i, /log ?in/i, /sign ?in/i, /weiter/i, /anmelden/i]) {
       const b = page.getByRole("button", { name: label }).or(page.getByRole("link", { name: label })).first();
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); break; }
