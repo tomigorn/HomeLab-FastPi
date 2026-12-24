@@ -14,7 +14,7 @@ The SSO login into HA ends on a "Logged in! Continue on this device / Use a code
 - [x] Zip digest matches the release asset; manifest reads 1.4.0; backup of the old tree exists
 - [x] HA starts, no auth_oidc errors or new repair issue in the log; `/auth/providers` → empty or `auth_oidc`, never `homeassistant`; smoke test green; post-update checks `ha.*` pass
 - [x] `/auth/oidc/device` answers (200)
-- [ ] ✋ owner: Companion app code login still works
+- [x] ➖ Companion app code login: not checked, owner does not use the app (2026-12-24); `/auth/oidc/device` answers 200
 - [x] Verifier runs the real login (7/7, 2026-12-24); README, CUSTOMIZATIONS, roadmap, notes item 27 updated
 
 ## Notes
