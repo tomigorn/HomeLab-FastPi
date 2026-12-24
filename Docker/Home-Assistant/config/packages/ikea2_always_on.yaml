@@ -1,0 +1,17 @@
+# =========================================================
+# IKEA 2 (GRILLPLATS next to the Zigbee dongle) is a plain socket and a Zigbee router: always on, also after its button or an HA toggle. README "Zigbee (ZHA)".
+# =========================================================
+automation:
+  - id: ikea2_always_on
+    alias: "IKEA 2: always on"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: switch.ikea_2
+        to: "off"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.ikea_2
