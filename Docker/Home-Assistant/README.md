@@ -130,7 +130,7 @@ docker compose restart
 Last resort: restore the backup above (`docker compose stop`, extract over `config/`,
 `docker compose start`) — that brings back the old `admin` owner and its password.
 
-**Companion apps** log in via the OIDC option (a **device code** entered in a browser).
+**Companion apps** log in via the OIDC option (a **device code** entered in a browser at `https://ha.holy-grail.ch/auth/oidc/device`, since 1.4.0).
 That only works with the app's server URL **`https://ha.holy-grail.ch`** (LAN/VPN
 only), for the same callback reason. Username/password login in the app is gone.
 
@@ -150,7 +150,7 @@ vendored in git (`custom_components/auth_oidc/`, plus the upstream `LICENSE.md`)
 To update (check the release notes and the minimum HA version first):
 
 ```bash
-V=1.2.1   # new version
+V=1.4.0   # new version
 D=$(mktemp -d); X=$(mktemp -d)
 curl -sSfL -o $D/z.zip https://github.com/christiaangoossens/hass-oidc-auth/releases/download/v$V/hass-oidc-auth.zip
 sha256sum $D/z.zip   # must equal the asset digest:
@@ -160,9 +160,7 @@ sudo rsync -a --delete --exclude LICENSE.md $X/ config/custom_components/auth_oi
 docker compose restart
 ```
 
-1.2.1 = sha256 `e5badaaacaa63cfd6fe733924a05e76d75058836190398598fb24de57cd47ccd`
-(needs HA ≥ 2025.11; its `joserfc`/`aiofiles`/`jinja2` requirements are already in
-the HA image). The `auth_oidc` schema **silently drops unknown keys** — check option
+1.4.0 = sha256 `b0d27b8128ccc9bdca9f0962fd5fa44c5c790c34fa6c01851b73a8ac4b43a0fb` (installed 2026-12-24 from 1.2.1; needs HA ≥ 2025.11; its `joserfc`/`aiofiles` requirements are already in the HA image). Since 1.4.0 the desktop login goes straight into HA (no "Continue on this device" page), and `/auth/providers` lists `auth_oidc` only once a login has started (empty otherwise; the smoke test accepts empty or `auth_oidc`, never `homeassistant`). Check after an update: `live-check login` (real canary SSO login, FAIL on a finalize page). The `auth_oidc` schema **silently drops unknown keys** — check option
 names against the component's `docs/configuration.md` and confirm with
 `docker exec -e HA_OIDC_CLIENT_ID=x homeassistant python -m homeassistant --script check_config -c /config --info auth_oidc`.
 
@@ -637,6 +635,7 @@ Proves an automation works in the running HA: fire it, see the entity change, pu
 
 | Command | Does |
 |---|---|
+| `live-check login` | real canary SSO login into HA; PASS only if it lands in HA without a "Continue on this device" page; exit 0 pass, 2 fail |
 | `live-check trigger <automation> <entity> <on\|off>` | fire (conditions skipped), wait ≤15 s for the state, restore the old state; exit 0 pass, 1 fail, 2 setup error |
 
 - Example: `live-check trigger automation.toothbrush_off_at_03_59 switch.ikea_toothbrush off` (an entity already in the wanted state is flipped first, so the check proves something). About 40–60 s per run; the plug really switches (audible click).
