@@ -50,6 +50,7 @@
 
 ## Done
 
+- ✅ Home-Assistant: Grundriss view, floor plan with live values, windows, batteries and devices (2026-12-24) → [spec](specs/archive/ha-floorplan.md)
 - ✅ Bug-hunt: attended applies (per-app networks S1, edge healthchecks, network ranges, DNS fallback) and the lows on fastpi + beefy (2026-12-23) → [spec](specs/archive/bug-hunt-attended.md)
 - ✅ Audiobooks: problem reports from the library page, Telegram + admin page (2026-12-23) → [spec](specs/archive/audiobook-problem-reports.md)
 - ✅ Authentik: accounts with an end date disable themselves (2026-12-22) → [spec](specs/archive/account-expiry.md)
