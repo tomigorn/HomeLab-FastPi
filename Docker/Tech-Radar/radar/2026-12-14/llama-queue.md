@@ -10,6 +10,7 @@ Own Rust proxy in front of llama.cpp: decides who goes next on one GPU shared by
 - **Background jobs:** after chats and the coding API · never the last free slot · stop when another model's chat waits
 - **Model switch:** loaded model keeps serving · a request waiting 5 min stops new admissions · no model starves
 - **Switch order:** running answers finish (never cut), then the longest-waiting model loads
+- **`coding-auto`:** one model name for coding tools · sorts each task in 1 s (44 of 46 right) · hard ones get one plan from Flash-Next, Qwen4 builds · only when nobody else used the AI for 10 min
 - **Privacy:** user identity is a keyed hash in RAM, never logged
 - **Fails closed:** queue down means no route to llama
 
