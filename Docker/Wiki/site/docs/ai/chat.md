@@ -44,7 +44,8 @@ Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assist
 | Go back | "take the original", "the version before was better", "the one 2 pictures ago", "the one with the red hat" |
 | Something real | name it exactly ("MacBook Neo in citrus", "Kunsthaus Graz"): it looks for real photos on the web first and shows the source |
 
-- While it paints, the line above the answer says **when it is ready** ("ready around 21:17"), the wait for other chats included. About 1 minute for a new picture, 2 to 4 for a changed photo, up to 6 when it has to paint twice, about 2 more for every further wish; everybody else's chats wait while a picture is made.
+- While it paints, a card shows the step and **when it is ready** ("ready around 21:17"), the wait for other chats included. About 1 minute for a new picture, 2 to 4 for a changed photo, up to 6 when it has to paint twice, about 2 more for every further wish; everybody else's chats wait while a picture is made.
+- Below the picture you see the original and all versions. **Tap one to go on from there**: the first words appear in the message box, you write what should change. A tap on the big picture enlarges it, **Save** puts it on your device.
 - One picture per answer. Say what to change for the next one.
 - It checks every changed photo and paints it once more when something went wrong; if that fails too, it says so: ask again, with other words. Look closely at hands.
 - Your photos stay on our machine. Only the name of a real thing goes out as a web search, through the VPN.
@@ -167,11 +168,11 @@ The AI answers up to 3 requests at once and holds one model at a time. When more
 
 ## Speed line
 
-Under each answer a small line shows how long it took, with a picture also which picture model and its time:
+Tap **ⓘ** under an answer to see how long it took, with a picture also which picture model and its time:
 
 `⏱ 112 s · 🎨 Qwen-Image-Edit 95 s · ⚡ 32 tok/s`
 
-`tok/s` is the writing speed (a token is about ¾ of a word). The line is for you only: the AI never sees it. More detail: the **ⓘ** button under the answer.
+`tok/s` is the writing speed (a token is about ¾ of a word). The line is for you only: the AI never sees it.
 
 ## Tips
 

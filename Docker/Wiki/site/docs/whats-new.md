@@ -2,6 +2,16 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 25 December 2026
+
+<!-- only: ai-users -->
+**AI chat: pictures are easier to work with.** The whole picture fits the screen, a card shows how long painting still takes, and all versions stand below: tap one to go on from there. Speed and model names are now behind **ⓘ**. [Pictures](ai/chat.md#pictures)
+<!-- tags: ai-chat -->
+
+**AI in VS Code: one model that chooses.** Set `coding-auto` and describe the task: it decides by itself whether a second model should write a plan first. [Coding tools](ai/coding.md#one-model-that-chooses-coding-auto)
+<!-- tags: ai-chat -->
+<!-- /only -->
+
 ## 24 December 2026
 
 <!-- only: ai-users -->
