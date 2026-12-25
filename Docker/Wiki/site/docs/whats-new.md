@@ -8,7 +8,7 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 **AI chat: pictures are easier to work with.** The whole picture fits the screen, a card shows how long painting still takes, and all versions stand below: tap one to go on from there. Speed and model names are now behind **ⓘ**. [Pictures](ai/chat.md#pictures)
 <!-- tags: ai-chat -->
 
-**AI chat: a guide, right in the menu.** Open the menu on the left and tap **Help**: first question, pictures, which entry to pick, and how to use the AI in VS Code. The entries now have short names: **Assistant** and **Uncensored**. [How to use the AI](ai/guide.md)
+**AI chat: a guide, right in the menu.** Open the menu on the left and tap **Help**: first question, pictures, which entry to pick, and how to use the AI in VS Code. The entries now have clear names: **Chat** (until now Assistant) and **Uncensored chat**. [How to use the AI](ai/guide.md)
 <!-- tags: ai-chat, guide -->
 
 **AI chat: the code only every 14 days.** The AI asks for the code from your authenticator app every 14 days per device, no longer every 7. [The code](ai/index.md)

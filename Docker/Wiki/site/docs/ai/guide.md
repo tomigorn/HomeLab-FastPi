@@ -38,12 +38,12 @@ More examples: [Pictures](chat.md#pictures).
 
 ## 3. Which entry do I pick?
 
-The name next to the send button. You can stay with **Assistant**.
+The name next to the send button. You can stay with **Chat**.
 
 | Entry | For | Good to know |
 |---|---|---|
-| **Assistant** | everything: questions, texts, web, files, pictures, law | already chosen in every new chat |
-| **Uncensored** | when the Assistant refuses something that is fine to ask | same knowledge, invents a bit more. **Deleted 7 days after the last message**, unless you press 📌 Keep |
+| **Chat** | everything: questions, texts, web, files, pictures, law | already chosen in every new chat |
+| **Uncensored chat** | when Chat refuses something that is fine to ask | same knowledge, invents a bit more. **Deleted 7 days after the last message**, unless you press 📌 Keep |
 
 For a hard question press the sliders button next to the send button → **Thinking** → **Think longer**.
 

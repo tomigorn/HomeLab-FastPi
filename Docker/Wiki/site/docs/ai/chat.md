@@ -22,7 +22,7 @@ groups: [ai-users]
 
 ## One assistant for everything
 
-You don't pick a model any more. **Assistant** answers questions, writes, searches the web, reads files and makes pictures. The only other entry is **Uncensored** ([see below](#uncensored-model)).
+You don't pick a model any more. **Chat** answers questions, writes, searches the web, reads files and makes pictures. The only other entry is **Uncensored chat** ([see below](#uncensored-model)).
 
 Older chats with Qwen4 Deep or Qwen4 Code keep working; new chats use the assistant.
 
@@ -98,7 +98,7 @@ Four short instructions help with common tasks, without you doing anything: **we
 **Qwen4 35B uncensored** is the uncensored version of the same model. Same speed and knowledge as the default.
 
 !!! warning "Deleted after 7 days, unless kept"
-    Always visible in every uncensored chat: the name **Uncensored** in the header with a red warning icon, and a small **red line** under the newest answer (not kept) or an **amber line** (kept, see below). None of it can be switched off.
+    Always visible in every uncensored chat: the name **Uncensored chat** in the header with a red warning icon, and a small **red line** under the newest answer (not kept) or an **amber line** (kept, see below). None of it can be switched off.
 
     Every chat that used the uncensored model (even one answer) is **deleted permanently 7 days after its last message**, with its files. No recovery, not even by the admin.
 

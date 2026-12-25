@@ -28,7 +28,7 @@ Our own AI, like ChatGPT, but it runs **on a machine at home**. No AI company se
 | Reading images, screenshots, PDFs and text files | Very long documents (over ~100 pages): split them |
 | Brainstorming, explaining a topic step by step | Facts it is unsure about: it can invent things confidently |
 
-An uncensored variant is in the model list, called **Uncensored** and deleted after 7 days unless you keep it: see [Using the chat](chat.md#uncensored-model).
+An uncensored variant is in the model list, called **Uncensored chat** and deleted after 7 days unless you keep it: see [Using the chat](chat.md#uncensored-model).
 
 ## First login
 
