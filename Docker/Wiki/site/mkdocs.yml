@@ -57,6 +57,7 @@ nav:
       - Listen to audiobooks: apps/audiobookshelf.md
   - AI chat:
       - AI chat: ai/index.md
+      - How to use the AI: ai/guide.md
       - Using the chat: ai/chat.md
       - Privacy: ai/privacy.md
       - Coding tools: ai/coding.md

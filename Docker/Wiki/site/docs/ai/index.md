@@ -28,10 +28,7 @@ Our own AI, like ChatGPT, but it runs **on a machine at home**. No AI company se
 | Reading images, screenshots, PDFs and text files | Very long documents (over ~100 pages): split them |
 | Brainstorming, explaining a topic step by step | Facts it is unsure about: it can invent things confidently |
 
-!!! warning "China topics"
-    The model is made in China. On Chinese politics (Taiwan, Tiananmen, Xinjiang, criticism of the government) it often refuses or gives the official Chinese line. For those topics, use another source.
-
-An uncensored variant is in the model list, marked **⚠️ UNCENSORED** and deleted after 7 days unless you keep it: see [Using the chat](chat.md#uncensored-model).
+An uncensored variant is in the model list, called **Uncensored** and deleted after 7 days unless you keep it: see [Using the chat](chat.md#uncensored-model).
 
 ## First login
 
@@ -47,13 +44,14 @@ An uncensored variant is in the model list, marked **⚠️ UNCENSORED** and del
     - Code refused? Wait for the next code in the app (they change every 30 s) and try once more. After **5 wrong tries** the login is blocked for a day: then message Tom.
     - No authenticator app yet, or a new phone? Message Tom; he resets it, and at your next login you scan a QR code with an authenticator app (e.g. Google Authenticator, Microsoft Authenticator, 2FAS). Type the code it shows, then the AI asks for one more code: wait for the next code in the app and type that one.
 
-!!! note "Coming soon: the AI sleeps"
-    The AI machine will switch itself off when nobody uses it, to save power. Opening the address then shows a waiting page; the first answer takes **about 4 minutes**. Leave the page open: the chat opens by itself.
+!!! note "The AI sleeps when nobody needs it"
+    To save power the machine switches itself off after 30 minutes without use. Opening the address then shows a waiting page; it takes **about 3 minutes**. Leave the page open: the chat opens by itself.
 
 ## Next
 
 | Page | What |
 |---|---|
+| **[How to use the AI](guide.md)** | start here: first question, pictures, which entry, VS Code |
 | [Using the chat](chat.md) | new chat, temporary chat, files and images, deleting |
 | [Privacy](privacy.md) | who can see what |
 | [Coding tools](coding.md) | VS Code, OpenCode, Aider |
