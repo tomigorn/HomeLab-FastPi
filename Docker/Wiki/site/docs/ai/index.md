@@ -41,8 +41,8 @@ An uncensored variant is in the model list, marked **⚠️ UNCENSORED** and del
 4. If the chat app shows **Continue with Holy Grail**, press it. Your chat account is created on the first login.
 5. Type your question at the bottom and press Enter.
 
-!!! info "The code, every 7 days"
-    The AI asks for the code from your authenticator app (or your passkey, if you have one) **even when you are already logged in to another Holy Grail page**, and again after **7 days** on the same device. That protects your chats if someone gets hold of your laptop or your password.
+!!! info "The code, every 14 days"
+    The AI asks for the code from your authenticator app (or your passkey, if you have one) **even when you are already logged in to another Holy Grail page**, and again after **14 days** on the same device. That protects your chats if someone gets hold of your laptop or your password.
 
     - Code refused? Wait for the next code in the app (they change every 30 s) and try once more. After **5 wrong tries** the login is blocked for a day: then message Tom.
     - No authenticator app yet, or a new phone? Message Tom; he resets it, and at your next login you scan a QR code with an authenticator app (e.g. Google Authenticator, Microsoft Authenticator, 2FAS). Type the code it shows, then the AI asks for one more code: wait for the next code in the app and type that one.

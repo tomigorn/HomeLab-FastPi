@@ -8,6 +8,9 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 **AI chat: pictures are easier to work with.** The whole picture fits the screen, a card shows how long painting still takes, and all versions stand below: tap one to go on from there. Speed and model names are now behind **ⓘ**. [Pictures](ai/chat.md#pictures)
 <!-- tags: ai-chat -->
 
+**AI chat: the code only every 14 days.** The AI asks for the code from your authenticator app every 14 days per device, no longer every 7. [The code](ai/index.md)
+<!-- tags: ai-chat, account -->
+
 **AI in VS Code: one model that chooses.** Set `coding-auto` and describe the task: it decides by itself whether a second model should write a plan first. [Coding tools](ai/coding.md#one-model-that-chooses-coding-auto)
 <!-- tags: ai-chat -->
 <!-- /only -->
