@@ -1,6 +1,6 @@
 # AI chat (apps ai + ai-login) gets its own login and a second-factor check, other apps keep theirs (spec docs/specs/ai-mfa-sessions.md).
-# Flow ai-authentication: same identification + password stages, second factor by stage ai-mfa-validation, login stage ai-authentication-login (7 days, no "stay signed in").
-# Flow ai-authorization: stage ai-mfa-validation again; it is skipped for 7 days after a code in that browser (signed cookie), so a login from another app costs one code on the first AI visit and again every 7 days (owner 2026-12-16; was 12 h).
+# Flow ai-authentication: same identification + password stages, second factor by stage ai-mfa-validation, login stage ai-authentication-login (14 days, no "stay signed in").
+# Flow ai-authorization: stage ai-mfa-validation again; it is skipped for 14 days after a code in that browser (signed cookie), so a login from another app costs one code on the first AI visit and again every 14 days (owner 2026-12-25; was 7 days, before 12 h).
 # Flow ai-authorization order 20: policy ai-reputation-restore gives back the point the code page takes (picking a method = "Empty response", -1) once a code was accepted, never above 0; bound to deny stage ai-reputation-restore and always false, so the stage never runs (README "Lockout note", 2026-12-16).
 # Enrolment for users without a device: authenticator app only (kept from the auth.holy-grail.ch time; AI logins are on sso.holy-grail.ch since 2026-12-14).
 #   cd Docker/Authentik && docker compose exec -T -e MODE=status server ak shell < scripts/ai-mfa.py
@@ -35,7 +35,7 @@ if args.get("mfa_devices") and request.http_request and request.user.username:
         update_score(request.http_request, request.user.username, 1)
 return False
 """
-TTL = "days=7"
+TTL = "days=14"
 WANT_MFA = {"device_classes": ["static", "totp", "webauthn"], "not_configured_action": "configure",
             "last_auth_threshold": TTL}
 WANT_LOGIN = {"session_duration": TTL, "remember_me_offset": "seconds=0"}

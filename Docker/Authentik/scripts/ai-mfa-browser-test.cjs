@@ -1,6 +1,6 @@
 // AI chat login as the canary in a real browser, through the direct path (spec docs/specs/ai-mfa-sessions.md). Never prints a secret, code or cookie value.
 //   node ai-mfa-browser-test.cjs enrol|login|fromother|wrong [out-dir]
-// enrol: canary has no authenticator, expects the authenticator-app setup, enrols from the shown secret.  login: canary's own TOTP.  fromother: signs in on the normal login first, then opens the AI (the 7-day re-check).  wrong: one wrong code, expects refusal.
+// enrol: canary has no authenticator, expects the authenticator-app setup, enrols from the shown secret.  login: canary's own TOTP.  fromother: signs in on the normal login first, then opens the AI (the 14-day re-check).  wrong: one wrong code, expects refusal.
 // Prints STAGE lines, CODES_ASKED, COOKIE flags, RESULT. Canary enable/disable and groups are the caller's job.
 const { chromium } = require("/home/pi/development/private/claude-config/tools/browser/node_modules/playwright");
 const { createHmac } = require("node:crypto");
