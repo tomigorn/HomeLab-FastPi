@@ -69,6 +69,7 @@ Here the AI works in your project: it reads files, changes them and runs command
 Good to know:
 
 - Force it: write `#hard` or `#normal` in your message.
+- Hard tasks are checked at the end, 5 to 20 minutes more. For any other task write `#check`.
 - Use Git, and read what it changed before you keep it.
 - Never put the key into a project, a screenshot or a chat.
 

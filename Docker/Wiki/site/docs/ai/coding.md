@@ -28,6 +28,8 @@ Set the model to `coding-auto` and just describe the task. The AI decides which 
 | Hard, but somebody else used the AI in the last 10 minutes | Qwen4 alone, it thinks longer | as usual |
 
 - Overrule it: write `#hard` or `#normal` in your message.
+- **Hard tasks are checked:** when the AI says it is done, it goes over the result once more with fresh eyes and fixes what it finds, 5 to 20 minutes more. For a normal task write `#check` in your message.
+- **Long tasks:** the AI drops old results from its memory to make room. Important rules belong in your task or in `AGENTS.md`, not somewhere in the middle.
 - While the plan is written, nobody else gets an answer. That is why it only happens when nobody else is around. Your own chat on the web page counts as somebody else.
 
 ## Two modes by hand
