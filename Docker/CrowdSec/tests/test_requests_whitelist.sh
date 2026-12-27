@@ -32,7 +32,7 @@ expect whitelisted "download-now 403 from the backend" \
 expect counted "seerr answered by a middleware (no session, ban, wake gate)" \
   "$ip - - [$ts] \"GET /api/v1/request/42 HTTP/2.0\" 403 9 \"-\" \"-\" 3 \"requests@file\" \"-\" 0ms"
 expect counted "other router" \
-  "$ip - - [$ts] \"GET /api/v1/request/42 HTTP/2.0\" 200 900 \"-\" \"-\" 4 \"jellyfin@file\" \"http://192.168.1.102:8096\" 12ms"
+  "$ip - - [$ts] \"GET /api/v1/request/42 HTTP/2.0\" 200 900 \"-\" \"-\" 4 \"audiobookshelf@file\" \"http://audiobookshelf:8080\" 12ms"
 expect whitelisted "tech stack prefetch reached the backend" \
   "$ip - - [$ts] \"GET /_next/data/abc/devops/grafana.json?quadrant=devops&id=grafana HTTP/1.1\" 200 31 \"-\" \"-\" 5 \"tech-radar@file\" \"http://tech-radar:80\" 621ms"
 expect counted "tech stack answered by a middleware" \
@@ -63,6 +63,26 @@ expect counted "router without sso: backend set" \
   "$ip - - [$ts] \"GET /pages/p HTTP/2.0\" 200 9 \"-\" \"-\" 17 \"sso-direct@file\" \"http://authentik:9000\" 1ms"
 expect counted "router without sso: 499" \
   "$ip - - [$ts] \"GET /pages/p HTTP/2.0\" 499 0 \"-\" \"-\" 18 \"sso-direct@file\" \"-\" 1ms"
+expect whitelisted "jellyfin: item answered 2xx by jellyfin (valid token)" \
+  "$ip - - [$ts] \"GET /Items/fedcba9876543210fedcba9876543210?UserId=0123456789abcdef0123456789abcdef&Fields=Chapters HTTP/2.0\" 200 900 \"-\" \"-\" 20 \"jellyfin@file\" \"http://192.168.1.102:8096\" 12ms"
+expect whitelisted "jellyfin stream router: 206 from jellyfin" \
+  "$ip - - [$ts] \"GET /Videos/fedcba9876543210fedcba9876543210/stream HTTP/2.0\" 206 900 \"-\" \"-\" 21 \"jellyfin-stream@file\" \"http://192.168.1.102:8096\" 12ms"
+expect counted "jellyfin: 401 from jellyfin (no token)" \
+  "$ip - - [$ts] \"GET /Items/fedcba9876543210fedcba9876543210 HTTP/2.0\" 401 0 \"-\" \"-\" 22 \"jellyfin@file\" \"http://192.168.1.102:8096\" 2ms"
+expect counted "jellyfin: 404 from jellyfin" \
+  "$ip - - [$ts] \"GET /wp-login.php HTTP/2.0\" 404 0 \"-\" \"-\" 23 \"jellyfin@file\" \"http://192.168.1.102:8096\" 2ms"
+expect counted "jellyfin: 403 from a middleware (ban, gate)" \
+  "$ip - - [$ts] \"GET /Items/fedcba9876543210fedcba9876543210 HTTP/2.0\" 403 0 \"-\" \"-\" 24 \"jellyfin@file\" \"-\" 0ms"
+expect counted "jellyfin: public info is 200 without login" \
+  "$ip - - [$ts] \"GET /System/Info/Public HTTP/2.0\" 200 300 \"-\" \"-\" 25 \"jellyfin@file\" \"http://192.168.1.102:8096\" 2ms"
+expect counted "jellyfin: images are 200 without login" \
+  "$ip - - [$ts] \"GET /Items/fedcba9876543210fedcba9876543210/Images/Primary?quality=90 HTTP/2.0\" 200 9000 \"-\" \"-\" 26 \"jellyfin@file\" \"http://192.168.1.102:8096\" 2ms"
+expect counted "jellyfin: web client is 200 without login" \
+  "$ip - - [$ts] \"GET /web/index.html HTTP/2.0\" 200 9000 \"-\" \"-\" 27 \"jellyfin@file\" \"http://192.168.1.102:8096\" 2ms"
+expect counted "jellyfin: public users list" \
+  "$ip - - [$ts] \"GET /Users/Public HTTP/2.0\" 200 2 \"-\" \"-\" 28 \"jellyfin@file\" \"http://192.168.1.102:8096\" 2ms"
+expect counted "music jellyfin is not covered" \
+  "$ip - - [$ts] \"GET /Items/fedcba9876543210fedcba9876543210 HTTP/2.0\" 200 900 \"-\" \"-\" 29 \"music-jellyfin@file\" \"http://192.168.1.102:8096\" 2ms"
 # burst: 150 lines from one IP must (not) reach http-crawl-non_statics; kind signed = alternating 200 with backend and 499 without, sso = 302 without backend, probe = 404 without backend
 burst() {
   local router=$1 path=$2 kind=$3 f=/tmp/burst-$$.log i
@@ -71,6 +91,8 @@ burst() {
     case $kind in
       signed) if ((i % 3)); then echo "2001:db8::336 - - [$ts] \"GET $path$i.json?q=$i HTTP/1.1\" 200 31 \"-\" \"-\" $i \"$router\" \"http://backend:80\" 3ms"; else echo "2001:db8::336 - - [$ts] \"GET $path$i.json?q=$i HTTP/1.1\" 499 0 \"-\" \"-\" $i \"$router\" \"-\" 3ms"; fi ;;
       sso) echo "2001:db8::337 - - [$ts] \"GET $path$i HTTP/2.0\" 302 0 \"-\" \"-\" $i \"$router\" \"-\" 1ms" ;;
+      jf) echo "2001:db8::339 - - [$ts] \"GET $path$i?UserId=0123456789abcdef0123456789abcdef HTTP/2.0\" 200 900 \"-\" \"-\" $i \"$router\" \"http://192.168.1.102:8096\" 30ms" ;;
+      jf401) echo "2001:db8::340 - - [$ts] \"GET $path$i HTTP/2.0\" 401 0 \"-\" \"-\" $i \"$router\" \"http://192.168.1.102:8096\" 2ms" ;;
       probe) echo "2001:db8::338 - - [$ts] \"GET $path$i HTTP/2.0\" 404 0 \"-\" \"-\" $i \"$router\" \"-\" 1ms" ;;
     esac >>"$f"
   done
@@ -87,6 +109,10 @@ n=$(burst other@file /pages/p sso)
 if [[ $n != 0 ]]; then echo "PASS 150 page requests elsewhere: still feed the scenario"; else echo "FAIL 150 page requests did not feed the scenario"; fail=1; fi
 n=$(burst wiki@file /probe/ probe)
 if [[ $n != 0 ]]; then echo "PASS 150 unauthenticated 404s: still counted (probing)"; else echo "FAIL 150 unauthenticated 404s not counted"; fail=1; fi
+n=$(burst jellyfin@file /Items/fedcba9876543210fedcba98765432 jf)
+if [[ $n == 0 ]]; then echo "PASS 150 signed-in jellyfin item fetches (app start): no scenario fed"; else echo "FAIL 150 signed-in jellyfin item fetches fed the scenario ($n)"; fail=1; fi
+n=$(burst jellyfin@file /Items/fedcba9876543210fedcba98765432 jf401)
+if [[ $n != 0 ]]; then echo "PASS 150 jellyfin 401s (no token): still counted"; else echo "FAIL 150 jellyfin 401s not counted"; fail=1; fi
 # the router list in the parser must equal the routers with authentik / authentik-basic in the Traefik dynamic files
 want=$(python3 -I "$HERE/sso_routers.py" "$HERE/../../Traefik/traefik/dynamic" 2>&1)
 have=$(python3 -I - "$HERE/../config/parsers/requests-signed-in.yaml" <<'PY'
