@@ -260,15 +260,16 @@ Throwaway containers on their own network (no host ports, removed afterwards): t
 
 Runs from the system `logrotate.timer`. The file is not created by logrotate (`nocreate`) because uid 65026 has no host user name; Traefik creates it itself.
 
-## Access log masking (AI routers)
+## Access log masking (API keys, AI routers)
 
-Privacy (review 2026-12-14 #9): lines of routers `ai@file` and `ai-*@file` lose their identifiers once CrowdSec has read them. The whole access log is kept 7 days (`logrotate/traefik`, `rotate 7`).
+Privacy (review 2026-12-14 #9): lines of routers `ai@file` and `ai-*@file` lose their identifiers once CrowdSec has read them. Since 2026-12-27 API keys in URLs are masked on every router (Jellyfin apps put the user's token in `ApiKey=` of stream and download URLs). The whole access log is kept 7 days (`logrotate/traefik`, `rotate 7`).
 
 | Masked | Becomes |
 |---|---|
-| UUIDs anywhere in the line (chat, file, folder, user) | `[id]` |
-| `q=` values (search text) | `[removed]` (`q=` alone when `[removed]` is longer than the value) |
-| `id=` of `/api/v1/models/model/profile/image` | `[model]` |
+| every router: values of `ApiKey=`, `api_key=`, `X-Emby-Token=`, `X-MediaBrowser-Token=` (any case, path and referer) | `[key]` |
+| AI routers: UUIDs anywhere in the line (chat, file, folder, user) | `[id]` |
+| AI routers: `q=` values (search text) | `[removed]` (`q=` alone when `[removed]` is longer than the value) |
+| AI routers: `id=` of `/api/v1/models/model/profile/image` | `[model]` |
 
 | Part | Value |
 |---|---|

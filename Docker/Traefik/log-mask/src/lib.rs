@@ -54,6 +54,39 @@ fn mask_query(line: &[u8], q_repl: &[u8], model_repl: &[u8]) -> Vec<u8> {
     out
 }
 
+const KEY_PARAMS: [&[u8]; 4] = [b"apikey", b"api_key", b"x-emby-token", b"x-mediabrowser-token"];
+
+fn is_key_param(name: &[u8]) -> bool {
+    KEY_PARAMS.iter().any(|k| name.eq_ignore_ascii_case(k))
+}
+
+fn mask_keys(line: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(line.len());
+    let mut i = 0;
+    while i < line.len() {
+        let b = line[i];
+        out.push(b);
+        i += 1;
+        if b != b'?' && b != b'&' {
+            continue;
+        }
+        let eq = match line[i..].iter().position(|&c| matches!(c, b'=' | b'&' | b' ' | b'"' | b'#')) {
+            Some(p) if line[i + p] == b'=' => i + p,
+            _ => continue,
+        };
+        if !is_key_param(&line[i..eq]) {
+            continue;
+        }
+        let end = line[eq + 1..].iter().position(|&c| matches!(c, b'&' | b' ' | b'"' | b'#')).map_or(line.len(), |p| eq + 1 + p);
+        out.extend_from_slice(&line[i..=eq]);
+        if end > eq + 1 {
+            out.extend_from_slice(b"[key]");
+        }
+        i = end;
+    }
+    out
+}
+
 fn mask_uuids(line: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(line.len());
     let mut i = 0;
@@ -70,16 +103,14 @@ fn mask_uuids(line: &[u8]) -> Vec<u8> {
 }
 
 fn core(line: &[u8], q_repl: &[u8], model_repl: &[u8]) -> Vec<u8> {
-    mask_uuids(&mask_query(line, q_repl, model_repl))
+    mask_keys(&mask_uuids(&mask_query(line, q_repl, model_repl)))
 }
 
 /// Masked line padded with spaces to the original length, or None when nothing changes.
 pub fn mask_line(line: &[u8]) -> Option<Vec<u8>> {
-    if !is_ai_router(line) {
-        return None;
-    }
-    let mut m = core(line, b"[removed]", b"[model]");
-    if m.len() > line.len() {
+    let ai = is_ai_router(line);
+    let mut m = if ai { core(line, b"[removed]", b"[model]") } else { mask_keys(line) };
+    if ai && m.len() > line.len() {
         m = core(line, b"", b"");
     }
     if m.len() > line.len() {
@@ -90,7 +121,7 @@ pub fn mask_line(line: &[u8]) -> Option<Vec<u8>> {
 }
 
 pub fn mask_unpadded(line: &[u8]) -> Vec<u8> {
-    if is_ai_router(line) { core(line, b"[removed]", b"[model]") } else { line.to_vec() }
+    if is_ai_router(line) { core(line, b"[removed]", b"[model]") } else { mask_keys(line) }
 }
 
 /// Masks complete lines in the first `limit` bytes in place; the file size never changes, so appends and tailing readers are unaffected.
@@ -266,6 +297,49 @@ mod tests {
         assert!(t.ends_with("3ms"));
         assert!(t.len() < AI.len());
         let other = AI.replace("ai-direct@file", "wiki@file");
+        assert_eq!(mask_line(other.as_bytes()), None);
         assert_eq!(mask_unpadded(other.as_bytes()), other.as_bytes());
+    }
+
+    const JF: &str = r#"192.0.2.8 - - [27/Dec/2026:06:56:41 +0000] "GET /Videos/11112222333344445555666677778888/stream?MediaSourceId=11112222333344445555666677778888&ApiKey=0000aaaa1111bbbb2222cccc3333dddd&Static=false HTTP/2.0" 403 0 "-" "-" 1 "jellyfin-converted-download-block@file" "-" 0ms"#; // leak-check: ok
+
+    #[test]
+    fn api_key_masked_on_any_router_length_kept() { // leak-check: ok
+        let out = mask_line(JF.as_bytes()).expect("changed");
+        assert_eq!(out.len(), JF.len());
+        let t = s(&out);
+        assert!(t.contains("&ApiKey=[key]&Static=false HTTP/2.0")); // leak-check: ok
+        assert!(!t.contains("0000aaaa1111")); // leak-check: ok
+        assert!(t.contains("/Videos/11112222333344445555666677778888/stream?MediaSourceId=11112222333344445555666677778888&"));
+    }
+
+    #[test]
+    fn token_param_spellings() {
+        for k in ["api_key", "apikey", "APIKEY", "X-Emby-Token", "X-MediaBrowser-Token"] { // leak-check: ok
+            let l = JF.replace("ApiKey=", &format!("{k}=")); // leak-check: ok
+            let t = s(&mask_line(l.as_bytes()).expect(k));
+            assert!(t.contains(&format!("{k}=[key]&")), "{k}");
+        }
+    }
+
+    #[test]
+    fn api_key_in_referer_masked() { // leak-check: ok
+        let l = JF.replace(r#""-" "-" 1"#, r#""https://jf.example/web/?api_key=deadbeefdeadbeefdeadbeefdeadbeef" "-" 1"#); // leak-check: ok
+        let t = s(&mask_line(l.as_bytes()).unwrap());
+        assert!(t.contains(r#""https://jf.example/web/?api_key=[key]""#)); // leak-check: ok
+    }
+
+    #[test]
+    fn api_key_masking_idempotent_and_filter_mode() { // leak-check: ok
+        let once = mask_line(JF.as_bytes()).unwrap();
+        assert_eq!(mask_line(&once), None);
+        let t = s(&mask_unpadded(JF.as_bytes()));
+        assert!(t.contains("ApiKey=[key]&") && t.ends_with("0ms")); // leak-check: ok
+    }
+
+    #[test]
+    fn non_ai_lines_keep_uuids_and_q() {
+        let l = JF.replace("&ApiKey=0000aaaa1111bbbb2222cccc3333dddd", "&q=hello&id=0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0"); // leak-check: ok
+        assert_eq!(mask_line(l.as_bytes()), None);
     }
 }

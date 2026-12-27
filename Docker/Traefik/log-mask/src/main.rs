@@ -2,7 +2,7 @@ use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const HELP: &str = "traefik-log-mask: masks ids and search text of the AI routers in Traefik's access log, in place (file size never changes)
+const HELP: &str = "traefik-log-mask: masks API keys (every router) and ids and search text of the AI routers in Traefik's access log, in place (file size never changes)
 
 Usage:
   traefik-log-mask run [--dir DIR] [--state FILE] [--min-age SECS]
@@ -11,7 +11,7 @@ Usage:
   traefik-log-mask filter      stdin -> stdout, every AI line masked (for .gz files: zcat | filter | gzip)
   traefik-log-mask -h|--help
 
-Masked (routers ai@file and ai-*@file only): UUIDs -> [id], q= values -> [removed], id= of /api/v1/models/model/profile/image -> [model]";
+Masked on every router: ApiKey= / api_key= / X-Emby-Token= / X-MediaBrowser-Token= values -> [key]. Routers ai@file and ai-*@file also: UUIDs -> [id], q= values -> [removed], id= of /api/v1/models/model/profile/image -> [model]"; // leak-check: ok
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

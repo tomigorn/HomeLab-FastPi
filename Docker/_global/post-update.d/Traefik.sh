@@ -56,4 +56,6 @@ if want traefik; then
   check traefik.logrotate '^same$' "$(cmp -s "$TR/logrotate/traefik" /etc/logrotate.d/traefik && echo same || echo differs)"
   # AI routers masked in the access log (CUSTOMIZATIONS "Traefik"): timer + last run ok, units as in the repo, no AI UUID left in rotated plain files older than 10 min
   check traefik.log-mask '^active success same 0$' "$(echo "$(systemctl is-active traefik-log-mask.timer) $(systemctl show -p Result --value traefik-log-mask.service) $(cmp -s "$TR/systemd/traefik-log-mask.service" /etc/systemd/system/traefik-log-mask.service && cmp -s "$TR/systemd/traefik-log-mask.timer" /etc/systemd/system/traefik-log-mask.timer && echo same || echo differs) $(find "$TR/traefik/logs" -name 'access.log-*' ! -name '*.gz' -mmin +10 -exec grep -hE '"ai(-[a-z0-9-]+)?@file"' {} + | grep -cE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')")"
+  # API keys in URLs masked on every router: none left in rotated plain files older than 10 min
+  check traefik.log-mask-keys '^0$' "$(find "$TR/traefik/logs" -name 'access.log-*' ! -name '*.gz' -mmin +10 -exec grep -hciE '[?&](api_?key|x-emby-token|x-mediabrowser-token)=[a-z0-9]' {} + | awk '{s+=$1} END {print s+0}')"
 fi

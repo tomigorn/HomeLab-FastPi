@@ -1,5 +1,5 @@
 [Unit]
-Description=Traefik access log: mask ids and search text of the AI routers in place, after CrowdSec has read them
+Description=Traefik access log: mask API keys (every router) and ids and search text of the AI routers in place, after CrowdSec has read them
 Documentation=file:///home/pi/Projects/Docker/Traefik/README.md
 
 [Service]
