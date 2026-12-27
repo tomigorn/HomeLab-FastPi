@@ -1,0 +1,10 @@
+[Unit]
+Description=Air-day check every 2 h 07:00-23:00 (only wakes beefy when one of today's episodes is still missing)
+Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
+
+[Timer]
+OnCalendar=*-*-* 07,09,11,13,15,17,19,21,23:00:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target

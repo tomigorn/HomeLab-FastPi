@@ -447,7 +447,7 @@ WoL here brings it back.
 
 | Unit | When | Does |
 |---|---|---|
-| `beefy-night-jobs-poll.timer` | every 5 min | Waker `/status` up: `ssh beefy-direct cat ~/.local/state/movie-downloads/waiting-files.json` (beefy counts every 15 min) → `/var/lib/beefy-night-jobs/waiting-files.json`. Asleep: nothing, cache kept (never wakes) |
+| `beefy-night-jobs-poll.timer` | every 5 min | Waker `/status` up: `ssh beefy-direct cat ~/.local/state/movie-downloads/waiting-files.json` (beefy counts every 15 min) → `/var/lib/beefy-night-jobs/waiting-files.json`, and beefy's air-day list `air-day.json` → `/var/lib/beefy-night-jobs/air-day.json` ("Air-day check" below). Asleep: nothing, cache kept (never wakes) |
 | `beefy-chapters-wake.timer` | 01:50 | for the chapters run 01:55-03:55: beefy down and `chapters` > 0 → `beefy-maintenance-wake`. An early run end lets beefy sleep; the 03:55 wake wakes it again |
 | `beefy-pgs-wake.timer` | 22:10, **disabled** | for the PGS run 22:15-01:45, same rule with `pgs-subtitles`. A 22:05 night-downloads wake already has beefy up: then nothing. Armed by the owner together with beefy's `pgs-subtitles.timer` |
 
@@ -459,10 +459,28 @@ WoL here brings it back.
 
 beefy is woken at 03:55 every night, so the count is at most ~22 h old at 01:50. A file imported after beefy's last count waits at most one more night.
 
+## Air-day check
+
+New episodes of requested series on their release day (owner 2026-12-27, spec `HomeLab-BeefyServer` `docs/specs/air-day-check.md`, beefy `Docker/Movie-Downloads/README.md` "Air-day check").
+
+| Unit | When | Does |
+|---|---|---|
+| `beefy-air-day.timer` | 07:00, 09:00 … 23:00 Europe/Zurich | `beefy-night-jobs air-day`: the cached list (copied by the poll) is for today and has `pending` > 0 or a `later` episode whose air time has passed → beefy asleep: `beefy-maintenance-wake`, wait until the Waker sees it up (5 min) → `ssh beefy-direct …/air-day.py search` (rc 255 = sshd not up yet: retried every 20 s, 4 tries; 30 min max); its last JSON line replaces the cache, so the next slot does not wake for what was found |
+
+| Cached list | Wake |
+|---|---|
+| today, `pending` > 0 | yes |
+| today, 0, nothing aired from `later` | no, "nothing to find today" |
+| yesterday's list (the night window did not refresh it) | one wake at the 07:00 slot to refresh it, later slots no |
+| none, unreadable | no (fail closed: the 04:17 night search stays the fallback) |
+
+At most 9 searches per episode and day (beefy counts them); a release seen but not allowed ends the day for that episode.
+
 ```bash
 cd ~/Projects/Docker/Beefy-Waker/night-jobs-wake
-sudo install -m 0644 beefy-night-jobs-poll.* beefy-chapters-wake.* beefy-pgs-wake.* /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now beefy-night-jobs-poll.timer beefy-chapters-wake.timer
+sudo install -m 0644 beefy-night-jobs-poll.* beefy-chapters-wake.* beefy-pgs-wake.* beefy-air-day.* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now beefy-night-jobs-poll.timer beefy-chapters-wake.timer beefy-air-day.timer
+./beefy-night-jobs air-day --dry-run                 # air-day decision now, never wakes or searches
 sudo systemctl enable --now beefy-pgs-wake.timer   # only when arming the PGS run
 ./beefy-night-jobs wake chapters --dry-run          # decision now, never wakes
 python3 test_beefy_night_jobs.py

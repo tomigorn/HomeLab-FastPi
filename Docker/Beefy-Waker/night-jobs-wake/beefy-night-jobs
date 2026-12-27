@@ -2,7 +2,8 @@
 """Wakes beefy for a night job only when that job has files waiting: chapters at 01:50, pgs-subtitles at 22:10 (HomeLab-BeefyServer docs/specs/chapters.md, pgs-subtitles.md).
 `poll` (every 5 min): while the Waker sees beefy up, copies its waiting-files.json (files waiting per job, counted every 15 min on beefy) over ssh beefy-direct (never wakes it); asleep = cache kept.
 `wake JOB [--dry-run]`: beefy down and the job's last count > 0 = the maintenance wake script sends the WoL. A fresh count of 0 = beefy stays off. No count, no number for the job or a count older than BNJ_MAX_AGE (26 h) = wake too (fail open: work is never dropped silently).
-Usage: beefy-night-jobs poll | wake chapters|pgs-subtitles [--dry-run]"""
+`air-day [--dry-run]` (beefy-air-day.timer, 07:00-23:00 every 2 h; HomeLab-BeefyServer docs/specs/air-day-check.md): beefy's air-day list (copied by poll) is for today and has pending episodes = wake beefy if it sleeps, then run its air-day search over ssh and keep its answer. No list or 0 = no wake (fail closed: the night search stays the fallback); a list from yesterday = one refresh wake at the 07:00 slot.
+Usage: beefy-night-jobs poll | wake chapters|pgs-subtitles [--dry-run] | air-day [--dry-run]"""
 import datetime
 import json
 import os
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from zoneinfo import ZoneInfo
 
 JOBS = ("chapters", "pgs-subtitles")
 WAKER_STATUS = os.environ.get("BNJ_WAKER_STATUS", "http://192.168.1.2:9001/status")
@@ -18,6 +20,10 @@ REMOTE = os.environ.get("BNJ_REMOTE", ".local/state/movie-downloads/waiting-file
 CACHE = pathlib.Path(os.environ.get("BNJ_CACHE", "/var/lib/beefy-night-jobs/waiting-files.json"))
 WAKE = os.environ.get("BNJ_WAKE", "/usr/local/sbin/beefy-maintenance-wake")
 MAX_AGE = int(os.environ.get("BNJ_MAX_AGE", str(26 * 3600)))
+AIR_REMOTE = os.environ.get("BNJ_AIR_REMOTE", ".local/state/movie-downloads/air-day.json")
+AIR_CACHE = pathlib.Path(os.environ.get("BNJ_AIR_CACHE", str(CACHE.parent / "air-day.json")))
+AIR_SEARCH = os.environ.get("BNJ_AIR_SEARCH", "Projects/Docker/Movie-Downloads/scripts/air-day.py search")
+AIR_WAIT = int(os.environ.get("BNJ_AIR_WAIT", "300"))
 
 
 class FetchError(Exception):
@@ -62,7 +68,32 @@ def decision(job, d, now):
     return True, f"{d[job]} {job} file(s) waiting (counted {d['updated']})"
 
 
-def poll(is_up, fetch, cache, **_):
+def air_valid(text):
+    try:
+        d = json.loads(text)
+    except ValueError:
+        return None
+    ok = isinstance(d, dict) and isinstance(d.get("day"), str) and isinstance(d.get("updated"), str) and count_ok(d.get("pending"))
+    return d if ok else None
+
+
+def last_json(text):
+    for line in reversed(str(text or "").splitlines()):
+        d = air_valid(line)
+        if d is not None:
+            return d
+    return None
+
+
+def store(cache, d):
+    cache = pathlib.Path(cache)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    tmp = cache.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d) + "\n")
+    tmp.replace(cache)
+
+
+def poll(is_up, fetch, cache, fetch_air=None, air_cache=None, **_):
     if not is_up():
         print("beefy asleep, cache kept")
         return 0
@@ -80,6 +111,17 @@ def poll(is_up, fetch, cache, **_):
     tmp.write_text(json.dumps(d) + "\n")
     tmp.replace(cache)
     print("beefy files waiting: " + ", ".join(f"{j} {d.get(j, '?')}" for j in JOBS) + f" (counted {d['updated']})")
+    if fetch_air and air_cache:
+        try:
+            a = air_valid(fetch_air())
+        except FetchError as e:
+            a = None
+            print(f"beefy air-day list not readable, cache kept: {e}", file=sys.stderr)
+        if a is None:
+            print("beefy air-day list invalid or missing, cache kept", file=sys.stderr)
+        else:
+            store(air_cache, a)
+            print(f"beefy air-day: {a['pending']} episode(s) to find on {a['day']}")
     return 0
 
 
@@ -100,6 +142,58 @@ def wake_if_waiting(job, is_up, wake, cache, now=time.time, dry_run=False, **_):
     return 0 if wake() == 0 else 1
 
 
+def zurich_today():
+    return datetime.datetime.now(ZoneInfo("Europe/Zurich")).date().isoformat()
+
+
+def zurich_hour():
+    return datetime.datetime.now(ZoneInfo("Europe/Zurich")).hour
+
+
+def aired(item, now):
+    try:
+        return datetime.datetime.fromisoformat(str(item.get("air", "")).replace("Z", "+00:00")).timestamp() <= now
+    except (ValueError, AttributeError):
+        return False
+
+
+def air_day(is_up, wake, wait_up, run_search, air_cache, today=zurich_today, dry_run=False, now=time.time, hour=zurich_hour, **_):
+    air_cache = pathlib.Path(air_cache)
+    d = air_valid(air_cache.read_text()) if air_cache.exists() else None
+    if d is None:
+        print("no air-day list from beefy: beefy stays off (fail closed)")
+        return 0
+    if d["day"] != today():
+        if hour() >= 9:
+            print(f"air-day list is for {d['day']}, not today: beefy stays off (fail closed, the first slot already tried)")
+            return 0
+        what = f"list is from {d['day']}: one wake to refresh it"
+    else:
+        later = [x for x in d.get("later") or [] if isinstance(x, dict)]
+        due = [x.get("episode", "?") for x in later if aired(x, now())]
+        if d["pending"] == 0 and not due:
+            rest = f", {len(later)} airing later today" if later else ""
+            print(f"nothing to find today (list {d['updated']}{rest}): beefy stays off")
+            return 0
+        what = ", ".join((d.get("episodes") or []) + due)
+    if dry_run:
+        print(f"would wake beefy if asleep and search: {what}")
+        return 0
+    if not is_up():
+        print(f"waking beefy for the air-day search: {what}")
+        if wake() != 0 or not wait_up():
+            print("beefy did not come up for the air-day search", file=sys.stderr)
+            return 1
+    rc, out = run_search()
+    print(out.rstrip())
+    new = last_json(out)
+    if rc or new is None:
+        print(f"air-day search failed (rc={rc}), cache kept", file=sys.stderr)
+        return 1
+    store(air_cache, new)
+    return 0
+
+
 def waker_up():
     try:
         with urllib.request.urlopen(WAKER_STATUS, timeout=5) as r:
@@ -108,18 +202,45 @@ def waker_up():
         return False
 
 
-def ssh_fetch():
-    r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "beefy-direct", f"cat {REMOTE}"],
-                       capture_output=True, text=True, timeout=60)
+def ssh_fetch(remote=REMOTE):
+    try:
+        r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "beefy-direct", f"cat {remote}"],
+                           capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        raise FetchError("ssh timed out") from None
     if r.returncode:
         raise FetchError(r.stderr.strip()[:200] or f"rc={r.returncode}")
     return r.stdout
 
 
+def wait_until_up(seconds=AIR_WAIT):
+    end = time.time() + seconds
+    while time.time() < end:
+        if waker_up():
+            return True
+        time.sleep(10)
+    return False
+
+
+def ssh_air_search(run=subprocess.run, sleep=time.sleep, tries=4):
+    """Right after a wake sshd may not answer yet: rc 255 is retried every 20 s."""
+    for i in range(tries):
+        try:
+            r = run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "beefy-direct", AIR_SEARCH], capture_output=True, text=True, timeout=1800)
+        except subprocess.TimeoutExpired:
+            return 124, "air-day search timed out after 30 min"
+        if r.returncode != 255 or i == tries - 1:
+            return r.returncode, r.stdout + (r.stderr if r.returncode else "")
+        sleep(20)
+
+
 def main(argv):
-    env = dict(is_up=waker_up, fetch=ssh_fetch, wake=lambda: subprocess.run([WAKE]).returncode, cache=CACHE)
+    env = dict(is_up=waker_up, fetch=ssh_fetch, wake=lambda: subprocess.run([WAKE]).returncode, cache=CACHE,
+               fetch_air=lambda: ssh_fetch(AIR_REMOTE), air_cache=AIR_CACHE, wait_up=wait_until_up, run_search=ssh_air_search)
     if argv[:1] == ["poll"]:
         return poll(**env)
+    if argv[:1] == ["air-day"]:
+        return air_day(dry_run="--dry-run" in argv, **env)
     if argv[:1] == ["wake"] and argv[1:2] and argv[1] in JOBS:
         return wake_if_waiting(argv[1], dry_run="--dry-run" in argv, **env)
     print(__doc__, file=sys.stderr)

@@ -1,0 +1,18 @@
+[Unit]
+Description=Air-day check: on the release day of a requested series' episode, wake beefy if needed and search it (HomeLab-BeefyServer docs/specs/air-day-check.md)
+Documentation=file:///home/pi/Projects/Docker/Beefy-Waker/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# pi, not root: the script is pi-writable; beefy-maintenance-wake needs no root (Waker HTTP, wakeonlan, ping); the search runs on beefy over ssh beefy-direct.
+User=pi
+Group=pi
+ExecStart=/home/pi/Projects/Docker/Beefy-Waker/night-jobs-wake/beefy-night-jobs air-day
+StateDirectory=beefy-night-jobs
+TimeoutStartSec=2400
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
