@@ -27,14 +27,15 @@
 | Authentik: customizations as blueprints, one at a time, re-applied and checked after every upgrade ([spec](specs/authentik-blueprints.md)) | 🔨 steps 1–7 live 2026-12-19 (6 files, `apply-blueprints.sh`, check `authentik.blueprints`); next: retire each script after one survived upgrade, then step 8 dashboard/brand (last) |
 | fastpi + beefy: drop InfluxDB, keep Prometheus only ([spec](specs/drop-influxdb.md)) | 📋 owner yes 2026-12-23, after the HA/Zigbee work; `usage` events to SQLite |
 | fastpi + beefy: weekly release check for hand-installed binaries (rest-server, restic), a digest line when a newer release exists | 📋 owner yes 2026-12-23 |
+| FB-34 (bug-hunt): firewall + SSH change, details in the private notes (report 2026-11-24) | 📋 owner 2026-12-27: do it attended, second SSH session open (still yes-first at the apply) |
+| SSO impossible travel: also alert on a blocked sign-in (right password from far away), same Telegram + email alert, matcher in `Authentik/scripts/sso-geo-policy.py` ([spec](specs/sso-direct.md)) | 📋 owner yes 2026-12-27 |
+| Audiobook metadata: series line checked visually within one publisher (design changes), own follow-up spec ([spec](specs/audiobook-metadata.md)) | 📋 owner yes 2026-12-27 |
+| Audiobook metadata: Wikipedia author image only when Commons says it depicts the person, small follow-up ([spec](specs/audiobook-metadata.md)) | 📋 owner yes 2026-12-27 |
 
 ## Open questions
 
-- FB-34 (bug-hunt): a firewall + SSH change, yes-first; details in the private notes (report 2026-11-24). ⭐ do it attended with a second SSH session open.
 - Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
 - Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`
-- Impossible travel: also alert when a sign-in is blocked (someone far away typed the right password)? Today only the user sees the block. Options: ⭐ yes, add a matcher for blocked sign-ins to the same Telegram + email alert (a few lines in `Authentik/scripts/sso-geo-policy.py`); or no, the person tells the admin. [spec](specs/sso-direct.md)
-- Audiobook metadata review leftovers: series line also checked visually within one publisher (design changes): ⭐ follow-up spec; Wikipedia image only when Commons says it depicts the person: ⭐ yes, small follow-up. (Open Library photos, credit line, upload permission, catch-up: resolved 2026-12-17, see the spec.) [spec](specs/audiobook-metadata.md)
 
 ## By hand
 
