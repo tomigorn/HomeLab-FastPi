@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for ../tags/: the tag rules (tags.conf), feature events from a roadmap's git history, and the MkDocs hook.
 Usage: python3 tests/test_tags.py"""
+import atexit
+import shutil
 import pathlib
 import subprocess
 import sys
@@ -52,6 +54,7 @@ class Rules(unittest.TestCase):
 
 def repo_with(history):
     d = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, d, True)
     run = lambda *a, **kw: subprocess.run(["git", "-C", d, "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *a], check=True, capture_output=True, **kw)
     run("init", "-q")
     pathlib.Path(d, "docs").mkdir()
@@ -110,6 +113,7 @@ class Hook(unittest.TestCase):
 
 def notes_with(pages):
     d = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, d, True)
     run = lambda *a, **kw: subprocess.run(["git", "-C", d, "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *a], check=True, capture_output=True, **kw)
     run("init", "-q")
     for date, path, text in pages:
