@@ -159,6 +159,16 @@ class Collect(unittest.TestCase):
         self.assertEqual(m[self.key(k, "weekdays.service")], 3 * 86400 + 3 * 86400 // 4 + 3600)
         self.assertEqual(m[self.key(k, "minutely.service")], 60 + 900)
 
+    def test_max_age_override_for_jobs_longer_than_their_period(self):
+        self.addCleanup(setattr, hb, "MAX_AGE_OVERRIDE", dict(hb.MAX_AGE_OVERRIDE))
+        hb.MAX_AGE_OVERRIDE["nightly.service"] = 60 * 3600
+        m, _, _, _ = self.build()
+        self.assertEqual(m[self.key("systemd_job_max_age_seconds", "nightly.service")], 60 * 3600)
+        self.assertEqual(m[self.key("systemd_job_max_age_seconds", "minutely.service")], 60 + 900)
+
+    def test_clamav_hostscan_allows_the_weekend_run(self):
+        self.assertGreaterEqual(hb.MAX_AGE_OVERRIDE["clamav-hostscan.service"], 56 * 3600)
+
     def test_boot_only_timer_has_no_max_age(self):
         m, _, _, _ = self.build()
         self.assertNotIn(self.key("systemd_job_max_age_seconds", "bootonly.service"), m)

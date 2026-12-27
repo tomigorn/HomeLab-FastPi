@@ -64,6 +64,10 @@ def gap_from_analyze(text):
     return max(gaps) if gaps else None
 
 
+# Jobs that run longer than their timer period: clamav-hostscan scans Sat 22:30 to Mon 06:00 (SCAN_SUNDAY=1), so the next success can be ~56 h after the last.
+MAX_AGE_OVERRIDE = {"clamav-hostscan.service": 60 * 3600}
+
+
 def max_age(period, randomized):
     return period + max(900, period / 4) + randomized
 
@@ -167,6 +171,8 @@ def build(host, scopes, run, state, now, now_mono, boot_time, meta=True, self_un
             series["first"].append(f"systemd_job_first_seen_timestamp_seconds{{{lbl}}} {rec['first_seen']:.0f}")
             if "last_success" in rec:
                 series["success"].append(f"systemd_job_last_success_timestamp_seconds{{{lbl}}} {rec['last_success']:.0f}")
+            if unit in MAX_AGE_OVERRIDE and unit in periods:
+                periods[unit] = MAX_AGE_OVERRIDE[unit]
             if unit in periods:
                 series["age"].append(f"systemd_job_max_age_seconds{{{lbl}}} {periods[unit]:.0f}")
         for line in run(base + ["list-units", "--failed", "--all", "--plain", "--no-legend", "--no-pager"]).splitlines():

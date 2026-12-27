@@ -82,7 +82,7 @@ Cause of the old 12 h run (2026-10-25/26): the whole root filesystem (1.45 M fil
 - Weekly cadence: a finished pass (`all.finished`) blocks a new one for 6 days; the next pass starts at the following 22:30 and builds a fresh list.
 - Alerts: `clamav.prom` `mode="all"` is rewritten after every session: `clamav_files_listed` = pass size, `clamav_files_scanned` = done so far, `clamav_infected_last_run` = hits of the whole pass (`all.pass-hits`, reset when a new pass starts), so `MalwareFound` stays up across nights. Exit 1 only for hits found in that session.
 - Pass in progress: `cat /var/lib/clamav-scan/all.done` of `wc -l < /var/lib/clamav-scan/all.list`. Restart a pass early: `rm /var/lib/clamav-scan/all.finished`; throw away progress: `rm /var/lib/clamav-scan/all.list`.
-- Settings: `SCAN_RESUME`, `CHUNK_FILES`, `PASS_DAYS` (6), `SCAN_WINDOW` (`22:00-06:00`, may wrap midnight; beefy `04:07-04:40`), `SCAN_SUNDAY` (1 = all of Sunday too; beefy 0); test hook `SCAN_NOW_FILE`.
+- Settings: `SCAN_RESUME`, `CHUNK_FILES`, `PASS_DAYS` (6), `SCAN_WINDOW` (`22:00-06:00`, may wrap midnight; beefy `04:07-04:40`), `SCAN_SUNDAY` (1 = all of Sunday too; beefy 0); test hook `SCAN_NOW_FILE`. With `SCAN_SUNDAY=1` one run lasts Sat 22:30 → Mon 06:00, so the job heartbeat allows 60 h for `clamav-hostscan.service` (grafana README `MAX_AGE_OVERRIDE`).
 
 ## Results
 
