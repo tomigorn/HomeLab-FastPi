@@ -6,7 +6,7 @@
 | News + CVE restored 2026-12-17 (owner: management showcase): Miniflux (news), Vulnerability-Lookup (cve), CVE-Techstack, as of November; feeder passes only at night (22:30, 01:00, 03:30, 05:45) | ⏸️ paused 2026-12-18 (owner: showcase done): containers down, timers off, route and SSO apps out, data kept; re-enable: Miniflux README "Paused" |
 | Update automation: OS packages, tower updater, rebuild list, version bumps, beefy engine ([spec](specs/update-automation.md)) | 🔨 bump tool and beefy engine updater built 2026-11-30, Docker engine 29.10.1 on fastpi and beefy 2026-12-01, digest lines + Docker Hub login + 7-day lockfile wait 2026-12-04; next: first real runs Sun 6 Dec (fastpi 00:47, beefy 04:27), ✋ beefy token (By hand) |
 | Tower weekly maintenance wake: backup-local, flash backup and updater run weekly, tower powers off after ([spec](specs/tower-weekly-maintenance.md)) | 🔨 built 2026-12-17 (timer Sat 03:20, alert 8 days); real wake verified 2026-12-17; next: first scheduled run Sat 19 Dec |
-| Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library |
+| Navidrome PoC on fastpi with Authentik SSO incl. phone apps ([spec](specs/navidrome-poc.md)) | 🔨 live; Feishin done 2026-11-24; phone = Finamp (next line); next: the real library, today only on an offline HDD (owner 2026-12-27); ✋ connect it (By hand) |
 | Audiobooks: complete metadata, author photos, matching series covers ([spec](specs/audiobook-metadata.md)) | 🔨 live 2026-12-17; photos (11) and catch-up (59) applied 2026-12-17; next: real check on the next series download |
 | Activity: titles for admins + headroom line (transcodes left, upload left) ([spec](specs/activity-titles-headroom.md)) | ✅ done 2026-12-15 (upload measured weekly, `Server/11-Speedtest/`) |
 | ai-server: Traefik route `ai.holy-grail.ch` for Open WebUI ([spec in HomeLab-AI-Server](https://github.com/tomigorn/HomeLab-AI-Server/blob/main/docs/specs/ai-stack.md)) | ✅ live 2026-12-14 (Traefik → ai-server over mutual TLS `:3443`/`:8443`, direct HTTPS without Cloudflare, see [ai-direct-https](specs/ai-direct-https.md)) |
@@ -15,6 +15,7 @@
 | Home-Assistant: live check for automations, fire + see the entity change + restore ([spec](specs/archive/ha-live-check-v2.md)) | ✅ live 2026-12-23 (no stored token: real canary SSO login per run, sessions deleted after) |
 | Home-Assistant: ai-server plug in totals, uptime, dashboard (wall power per AI activity) | ✅ 2026-12-14 |
 | Home-Assistant: doorbell ring detection | ⏸️ parked 2026-12-22 (may never be done): no promising Zigbee ring sensor on AliExpress, Galaxus or Amazon; the TS0210 vibration sensor at the bell was out of reliable range, now on the server cabinet |
+| Second always-on node (watchdog + backup DNS on the spare Pi 3B, or a new box) (notes page `second-always-on-node`) | ⏸️ not yet (owner 2026-12-27) |
 | AI-Server-Waker on :9003: 30 min idle off, web wake, HA plug-cycle fallback (`switch.ai_socket`) ([spec](specs/ai-server-waker.md)) | 🔨 waker 1.0.0 live, wake gate on the route since 2026-12-14 (`9003` allowed for Traefik), HA cycle + alerts ready; idle off armed 2026-12-17 (`DRY_RUN=0`, keep-awake removed); cold wake tested 2026-12-17: WoL, model loaded after 194 s / 199 s, no plug cycle, page then at Open WebUI's sign-in (one click to the chat) |
 | Navidrome: Finamp with Quick Connect on music.holy-grail.ch/jellyfin ([spec](specs/navidrome-finamp.md)) | 🔨 built and verified 2026-11-30 (0.65.0, route live); next: ✋ owner test on a phone (By hand) |
 | AI chat: second factor every 7 days per device, 7-day sessions, lockout on `ai-authentication` with the point given back after an accepted code ([spec](specs/ai-mfa-sessions.md)) | ✅ live 2026-12-14, 7 days and give-back 2026-12-16 |
@@ -34,11 +35,11 @@
 
 ## Open questions
 
-- Navidrome PoC: where does the real music library come from (computer, tower, beefy?) and how big is it (disk space, track count)? Decides when and how it gets copied to `/mnt/seagate-black/library/music`. Details: [specs/navidrome-poc.md](specs/navidrome-poc.md)
-- Second always-on node: watchdog + backup DNS on the spare Pi 3B, a new box that also takes LanguageTool and monitoring (~2 GiB RAM off fastpi), or no second box (bigger fastpi board)? If a new box: are the 2x 8 GB DDR4 SO-DIMMs (RAM sticks) still spare? Research: notes page `second-always-on-node`
+- none
 
 ## By hand
 
+- ✋ Navidrome real library: connect the offline HDD with the music (to fastpi or the computer) and tell me; then size, track count and the copy to `/mnt/seagate-black/library/music` follow. Why: the library is not online anywhere yet ([spec](specs/navidrome-poc.md)).
 - ✋ (only when News + CVE are re-enabled) Cloudflare: add the public hostnames `news.holy-grail.ch` and `cve.holy-grail.ch` again (Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames, same service as the other hostnames). Why: deleted 2026-11-22 with the decommission; News + CVE are back since 2026-12-17 and work on the LAN.
 - ✋ Cloudflare: delete the unused public hostnames `sso.holy-grail.ch` (and `ai.holy-grail.ch`) in Zero Trust → Networks → Tunnels → the fastpi tunnel → Public hostnames; keep the DNS records (they are the direct CNAMEs now). Why: both are DNS only since 2026-12-14, the tunnel routes get no traffic ([spec](specs/sso-direct.md))
 - ✋ Cloudflare: remove the public hostname `due-dates.holy-grail.ch` (Zero Trust → Tunnels → Public hostnames). Why: the page stays LAN/VPN only ([spec](specs/archive/due-dates-page.md)).
