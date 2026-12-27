@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what changed, where to click, and the page with the details.
 
+## 27 December 2026
+
+<!-- only: streaming-requesters -->
+**New episodes on their release day.** For a series you requested, a new episode is now looked for every 2 hours on the day it comes out (07:00–23:00) and downloads at once, even with **Can wait** ticked. Until now it waited for the night. [When will it download?](apps/requests.md#when-will-it-download)
+<!-- tags: video-requests -->
+<!-- /only -->
+
 ## 25 December 2026
 
 <!-- only: ai-users -->

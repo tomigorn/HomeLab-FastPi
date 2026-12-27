@@ -85,7 +85,8 @@ The search always runs at once. Only the download waits for the night: **22:00-0
 | Jellyfin **Popular**: 🌙 Download tonight / ⚡ Download now | tonight / at once |
 | Moonfin: **🌙 Tonight** / **⚡ Now** | tonight / at once |
 | **⚡ Download now** on a title you requested, later | at once (searches first if nothing was found yet) |
-| Later episodes and upgrades | always at night, also after ⚡ |
+| A new episode of a series you requested, on its release day | searched every 2 hours from 07:00 to 23:00, downloads at once when found, also with **Can wait** |
+| Older episodes and upgrades | always at night, also after ⚡ |
 | Nothing found yet (🧭) | searched again every night at 04:17, downloads at night when found |
 
 "Tonight" usually starts at 22:05, when the server is woken for waiting downloads; otherwise around 4 in the morning, when it wakes for its night jobs. A download still running at 06:00 pauses (unless it finishes within 15 minutes) and continues the next night.
