@@ -88,7 +88,7 @@ beefy: verbatim copy in the beefy repo (`Docker/_global/scripts/job_heartbeat.py
 |---|---|---|
 | `HostFilesystemSpaceLow` / `…Critical` | < 15% free for 30 min / < 5% for 5 min | warning / critical |
 | `HostTmpFull` | `/tmp` (RAM-backed tmpfs) over 80% used for 5 min | warning |
-| `HostFilesystemFillingUp` | < 40% free and the 6 h trend hits 0 within 24 h, for 1 h | warning |
+| `HostFilesystemFillingUp` | < 40% free and both the 6 h and the 2 h trend hit 0 within 24 h, for 1 h; a one-time jump (beefy's backup landing 65 GB on 2026-12-28) stops counting once the line is flat; the `/tmp/claude-<uid>` bind mount of the root disk is left out (same disk, was a second alert) | warning |
 | `HostFilesystemReadOnly` | a disk is mounted read-only for 2 min | critical |
 | `HostInodesLow` / `…Critical` | < 10% inodes free for 30 min / < 5% for 5 min | warning / critical |
 | `HostMemoryLow` / `…Critical` | MemAvailable < 10% for 10 min / < 5% for 5 min | warning / critical |

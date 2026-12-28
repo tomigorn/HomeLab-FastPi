@@ -45,8 +45,9 @@ groups:
 
       - alert: HostFilesystemFillingUp
         expr: >-
-          (100 * node_filesystem_avail_bytes{job="raspberry-pi",fstype=~"ext4|xfs|btrfs|vfat"} / node_filesystem_size_bytes < 40)
+          (100 * node_filesystem_avail_bytes{job="raspberry-pi",fstype=~"ext4|xfs|btrfs|vfat",mountpoint!~"/tmp/claude-[0-9]+"} / node_filesystem_size_bytes < 40)
           and predict_linear(node_filesystem_avail_bytes{job="raspberry-pi",fstype=~"ext4|xfs|btrfs|vfat"}[6h], 24 * 3600) < 0
+          and predict_linear(node_filesystem_avail_bytes{job="raspberry-pi",fstype=~"ext4|xfs|btrfs|vfat"}[2h], 24 * 3600) < 0
           and node_filesystem_readonly == 0
         for: 1h
         labels:
@@ -54,7 +55,7 @@ groups:
         annotations:
           summary: "fastpi: {{ $labels.mountpoint }} will be full within 24 h at the current rate"
           description: >-
-            {{ $value | printf "%.0f" }}% free and falling for 1 h (6 h trend). Find what writes: sudo du -xh --max-depth=2 {{ $labels.mountpoint }} | sort -h | tail.
+            {{ $value | printf "%.0f" }}% free and falling for 1 h (6 h and 2 h trend; a one-time jump such as a backup landing does not count once the line is flat again). Find what writes: sudo du -xh --max-depth=2 {{ $labels.mountpoint }} | sort -h | tail.
 
       - alert: HostFilesystemReadOnly
         expr: node_filesystem_readonly{job="raspberry-pi",fstype=~"ext4|xfs|btrfs"} == 1

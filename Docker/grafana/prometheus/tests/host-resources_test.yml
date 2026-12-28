@@ -68,7 +68,30 @@ tests:
           - exp_labels: {severity: warning, job: raspberry-pi, instance: "node-exporter:9100", device: /dev/sda1, fstype: ext4, mountpoint: /mnt/seagate-black}
             exp_annotations:
               summary: "fastpi: /mnt/seagate-black will be full within 24 h at the current rate"
-              description: "32% free and falling for 1 h (6 h trend). Find what writes: sudo du -xh --max-depth=2 /mnt/seagate-black | sort -h | tail."
+              description: "32% free and falling for 1 h (6 h and 2 h trend; a one-time jump such as a backup landing does not count once the line is flat again). Find what writes: sudo du -xh --max-depth=2 /mnt/seagate-black | sort -h | tail."
+
+  - name: a one-time jump (a backup landing) does not page once the line is flat again; a bind mount of the same disk is not a second alert
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_size_bytes{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/"}'
+        values: '469x480'
+      - series: 'node_filesystem_avail_bytes{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/"}'
+        values: '165x60 153 102x420'
+      - series: 'node_filesystem_readonly{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/"}'
+        values: '0x480'
+      - series: 'node_filesystem_size_bytes{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/tmp/claude-1000"}'
+        values: '469x480'
+      - series: 'node_filesystem_avail_bytes{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/tmp/claude-1000"}'
+        values: '165x60 153 102x420'
+      - series: 'node_filesystem_readonly{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/tmp/claude-1000"}'
+        values: '0x480'
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: HostFilesystemFillingUp
+        exp_alerts: []
+      - eval_time: 7h
+        alertname: HostFilesystemFillingUp
+        exp_alerts: []
 
   - name: read-only filesystem is critical; ramfs credential mounts are ignored
     interval: 1m
