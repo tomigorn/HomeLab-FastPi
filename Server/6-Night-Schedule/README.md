@@ -16,8 +16,9 @@ All recurring jobs run 22:00-06:00 (low tariff), nothing 02:00-03:00 (DST), time
 | `fastpi-restore-test` | new | every Tuesday 04:33, inside beefy's 03:58-04:45 window, never wakes beefy (`Server/5-Backup/README.md` "Weekly restore test") |
 | `fastpi-speedtest` | new | 04:55 nightly, measures at most every 6 days and only while beefy sleeps (`Server/11-Speedtest/README.md`) |
 | `fastpi-auto-reboot` | new | Sun 04:30: reboots fastpi only when required and nothing runs (batch, Claude active, backup, apt, build), boot check + Telegram after (`Server/12-Auto-Reboot/README.md`) |
-| `beefy-repo-maint` | new | 05:07 daily: retention of beefy's backup repo on fastpi (local, beefy not needed), prune Sunday, check Wednesday (`Server/5-Backup/README.md` "beefy → fastpi") |
-| `beefy-backup` (beefy) | new | 04:26 on beefy: backup to fastpi's append-only server, inside the window (`HomeLab-BeefyServer`, `Server/10-Backup.md`) |
+| `beefy-repo-maint` | new | 05:07 daily: retention of beefy's backup repo on tower over SFTP (beefy not needed), prune Sunday, check Wednesday (`Server/5-Backup/README.md` "beefy → tower") |
+| `tower-backup-wake` (user) | new 2026-12-28 | 03:55: wakes tower for the backups and holds it until 06:00 (`Server/5-Backup/README.md`, spec `docs/specs/backups-on-tower.md`) |
+| `beefy-backup` (beefy) | new | 04:26 on beefy: backup to tower's append-only server, inside the window (`HomeLab-BeefyServer`, `Server/10-Backup.md`) |
 | `beefy-chapters-wake` | new | 01:50, wakes beefy for its chapters run 01:55-03:55 only when chapters files wait (unknown or stale count: wakes); when the run ends early beefy may sleep and the 03:55 wake wakes it again (`Docker/Beefy-Waker/README.md` "Night jobs wake") |
 | `beefy-pgs-wake` | new | 22:10, **disabled** until the owner arms beefy's PGS run: wakes beefy for its PGS subtitles run 22:15-01:45 only when PGS files wait; after a 22:05 downloads wake it does nothing (`Docker/Beefy-Waker/README.md` "Night jobs wake") |
 | `beefy-night-downloads-wake` | new | 22:05, wakes beefy only when downloads wait for the night (`Docker/Beefy-Waker/README.md` "Night downloads wake") |
@@ -46,7 +47,8 @@ All fixed-time jobs on fastpi, in night order (`systemctl list-timers` is the tr
 | every 15 min | `claude-here-reap` (user) | stops claude-here sessions: auto 8 h idle, batch after `--done` or 10:00 (`Server/3-Claude-Remote-Control/README.md`) |
 | 04:02 / 04:05 (+≤3 min) / 04:10 | `security-dt` / `security-scan` / `security-image-scan` | `Server/4-Security-Monitoring` |
 | Sun 04:05 | `security-audit` | `Server/4-Security-Monitoring` |
-| 04:06 | `fastpi-backup` | restic to beefy (`Server/5-Backup`) |
+| 03:55 | `tower-backup-wake` (user) | wakes tower, backup window until 06:00 (`Server/5-Backup`) |
+| 04:06 | `fastpi-backup` | restic to tower (`Server/5-Backup`) |
 | 04:12 | `usage-collector` | `Docker/grafana` |
 | 04:20, 05:40, 05:50 | `security-av` | `Server/4-Security-Monitoring` |
 | Sun 04:30 | `fastpi-auto-reboot` | reboot only when required and idle (`Server/12-Auto-Reboot`) |
