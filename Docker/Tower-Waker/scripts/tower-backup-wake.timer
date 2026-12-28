@@ -1,0 +1,9 @@
+[Unit]
+Description=03:55: wake tower for the nightly backups (docs/specs/backups-on-tower.md)
+
+[Timer]
+OnCalendar=*-*-* 03:55:00 Europe/Zurich
+Persistent=false
+
+[Install]
+WantedBy=timers.target

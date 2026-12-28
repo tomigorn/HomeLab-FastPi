@@ -1,0 +1,8 @@
+[Unit]
+Description=Wake tower for the nightly backups (fastpi 04:06, beefy 04:26, retention 05:07) and hold it until 06:00
+Documentation=file:///home/pi/Projects/Server/5-Backup/README.md
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/Docker/Tower-Waker/scripts/tower-backup-wake.sh
+TimeoutStartSec=900
