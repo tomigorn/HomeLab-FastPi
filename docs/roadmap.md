@@ -32,7 +32,7 @@
 | SSO impossible travel: also alert on a blocked sign-in (right password from far away), same Telegram + email alert, matcher in `Authentik/scripts/sso-geo-policy.py` ([spec](specs/sso-direct.md)) | 📋 owner yes 2026-12-27 |
 | Audiobook metadata: series line checked visually within one publisher (design changes), own follow-up spec ([spec](specs/audiobook-metadata.md)) | 📋 owner yes 2026-12-27 |
 | Audiobook metadata: Wikipedia author image only when Commons says it depicts the person, small follow-up ([spec](specs/audiobook-metadata.md)) | 📋 owner yes 2026-12-27 |
-| Backups: a second copy of fastpi's backups (beefy's restic repo, `~/backups`) on tower's empty 6 TB HDD, e.g. weekly in tower's Saturday maintenance wake (3-2-1); tower HDD 3 % used on 2026-12-28 | 📋 owner yes 2026-12-28 (own session) |
+| Backups on tower's 6 TB HDD: fastpi and beefy back up there (append-only REST server, retention over SFTP, tower woken at 03:55), full read check monthly ([spec](specs/backups-on-tower.md)) | 🔨 built 2026-12-28 (both backups and retention ran against tower by hand); next: first unattended night 2026-12-29, then delete the old copies (fastpi `/var/lib/beefy-backup`, beefy `~/backups/fastpi-restic`) on 2027-01-11 with the owner's yes; offsite copy still open (tower roadmap) |
 
 ## Open questions
 
