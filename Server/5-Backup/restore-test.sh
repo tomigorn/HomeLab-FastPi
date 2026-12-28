@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Monthly restore test of both restic repos: fastpi's on beefy (check, restore, SQLite, live compare, Authentik) and beefy's on fastpi (check, restore sample, SQLite, DT5 dump, KEK). Success = a note in the 19:00 digest (notify.sh digest), skipped or failed = Telegram now. Runs as root from fastpi-restore-test.service; never touches live data.
+# Monthly restore test of both restic repos, both on tower's HDD (docs/specs/backups-on-tower.md), read over SFTP with the maintenance key: fastpi's (check, restore, SQLite, live compare, Authentik) and beefy's (check, restore sample, SQLite, DT5 dump, KEK). Success = a note in the 19:00 digest (notify.sh digest), skipped or failed = Telegram now. Runs as root from fastpi-restore-test.service; never touches live data.
 set -uo pipefail
 
 CONF=/root/.config/restic
 export RESTIC_PASSWORD_FILE=$CONF/fastpi.pass
-export RESTIC_REPOSITORY=sftp:buntu@beefy.homelab:/home/buntu/backups/fastpi-restic
+export RESTIC_REPOSITORY=sftp:root@192.168.1.101:/mnt/disk1/restic/fastpi
 export RESTIC_CACHE_DIR=/var/cache/restic
-SSHC="ssh -i $CONF/beefy_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 -o UserKnownHostsFile=$CONF/known_hosts -o StrictHostKeyChecking=yes buntu@beefy.homelab -s sftp"
+SSHC="ssh -i $CONF/tower_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o UserKnownHostsFile=$CONF/tower_known_hosts -o StrictHostKeyChecking=yes root@192.168.1.101 -s sftp"
 WORK_BASE=${WORK_BASE:-/var/tmp}
 PROM=${PROM:-/var/lib/node-exporter/textfile/backup-restore-test.prom}
 OOB=${OOB:-/home/pi/Projects/Docker/_global/scripts/oob-alert.sh}
 NOTIFY=${NOTIFY:-/home/pi/Projects/Docker/_global/scripts/notify.sh}
 LIVE_ROOT=${LIVE_ROOT:-}
-BEEFY_TCP=${BEEFY_TCP:-/dev/tcp/192.168.1.102/22}
+TOWER_TCP=${TOWER_TCP:-/dev/tcp/192.168.1.101/22}
 LOCK=${LOCK:-/run/fastpi-backup.lock}
 STAGE=/var/lib/fastpi-backup-staging
 INCLUDES=(
@@ -22,7 +22,7 @@ INCLUDES=(
     /home/pi/Projects/Server
     /etc/ssh /etc/systemd/system /etc/iptables
 )
-BREPO=${BREPO:-/var/lib/beefy-backup/beefy}
+BREPO=${BREPO:-sftp:root@192.168.1.101:/mnt/disk1/restic/beefy}
 BPASS=${BPASS:-/root/.config/restic/beefy-repo.pass}
 BSTAGE=/var/lib/beefy-backup-staging
 BINCLUDES=(
@@ -51,8 +51,8 @@ HOSTL=fastpi
 COUNTS="select 'users', count(*) from authentik_core_user union all select 'groups', count(*) from authentik_core_group union all select 'apps', count(*) from authentik_core_application"
 
 R() { restic -o sftp.command="$SSHC" "$@"; }
-# read-only and lock-free: root-owned lock files would be unreadable for rest-server (user beefy-backup) and fail a concurrent beefy backup
-RB() { restic -r "$BREPO" --password-file "$BPASS" --no-lock "$@"; }
+# read-only and lock-free: never blocks a concurrent beefy backup
+RB() { if [[ $BREPO == sftp:* ]]; then restic -r "$BREPO" -o sftp.command="$SSHC" --password-file "$BPASS" --no-lock "$@"; else restic -r "$BREPO" --password-file "$BPASS" --no-lock "$@"; fi; }
 log() { echo "restore-test: $*"; }
 esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' <<<"$*"; }
 
@@ -255,8 +255,8 @@ beefy_part() {
 }
 
 IMG=$(docker inspect -f '{{.Config.Image}}' authentik-postgresql 2>/dev/null)
-if ! timeout 5 bash -c "< $BEEFY_TCP" 2>/dev/null; then
-    FASTPI_RUN=0; note "fastpi repo skipped: beefy asleep"
+if ! timeout 5 bash -c "< $TOWER_TCP" 2>/dev/null; then
+    FASTPI_RUN=0; note "fastpi repo skipped: tower asleep"
 else
     exec 9>"$LOCK"
     if flock -w 300 9; then fastpi_part; else FASTPI_RUN=0; note "fastpi repo skipped: its backup still running"; fi

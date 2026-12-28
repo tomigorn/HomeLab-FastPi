@@ -14,6 +14,7 @@ case " $* " in
   *" forget "*) exit "${FAKE_FORGET_RC:-0}" ;;
   *" prune "*) exit "${FAKE_PRUNE_RC:-0}" ;;
   *" check "*) exit "${FAKE_CHECK_RC:-0}" ;;
+  *" stats "*) echo '{"total_size":5000}' ;;
   *" snapshots "*)
     [[ -n ${FAKE_EMPTY:-} ]] && { echo '[]'; exit 0; }
     [[ -n ${FAKE_SNAPS:-} ]] && { echo "$FAKE_SNAPS"; exit 0; }
@@ -49,8 +50,12 @@ grep -q -- "--retry-lock" "$T/log" && ok "waits for a running backup's lock" || 
 
 run DOW=7
 grep -q " prune" "$T/log" && ok "prune on Sunday" || bad "prune on Sunday"
-run DOW=3
+run DOW=3 DOM=15
 grep -q "check --read-data-subset=1/10" "$T/log" && ok "check 10 % on Wednesday" || bad "check 10 % on Wednesday"
+run DOW=3 DOM=4
+grep -q "check --read-data$" "$T/log" && ! grep -q "read-data-subset" "$T/log" && ok "first Wednesday of the month: every pack read" || bad "first Wednesday of the month: every pack read" "$(grep check "$T/log")"
+run REPO=sftp:root@192.168.1.101:/mnt/disk1/restic/beefy SSH_KEY=/k KNOWN_HOSTS=/kh
+grep -q -- "-o sftp.command=ssh -i /k .*UserKnownHostsFile=/kh .*root@192.168.1.101 -s sftp" "$T/log" && ok "tower repo over sftp with the maintenance key" || bad "tower repo over sftp with the maintenance key" "$(head -2 "$T/log")"
 
 run DOW=7 FAKE_PRUNE_RC=1; rc=$?
 [[ $rc != 0 && $(m beefy_backup_maint_last_status) == 0 ]] && ok "failed prune is status 0" || bad "failed prune is status 0" "rc=$rc"

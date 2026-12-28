@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Retention, prune and check of beefy's append-only restic repo on fastpi, plus its metrics (beefy-backup.prom). Runs from beefy-repo-maint.service as the REST server user beefy-backup (password as a systemd credential), so every file it writes stays readable for rest-server; beefy itself cannot delete anything.
+# Retention, prune and check of beefy's append-only restic repo on tower's HDD (REST server there, docs/specs/backups-on-tower.md), plus its metrics (beefy-backup.prom). Reaches the repo over SFTP with fastpi's maintenance key; runs from beefy-repo-maint.service as user beefy-backup (password and key as systemd credentials); beefy itself cannot delete anything.
 set -uo pipefail
-REPO=${REPO:-/var/lib/beefy-backup/beefy}
+REPO=${REPO:-sftp:root@192.168.1.101:/mnt/disk1/restic/beefy}
+CRED=${CREDENTIALS_DIRECTORY:-/run/credentials/beefy-repo-maint.service}
+SSH_KEY=${SSH_KEY:-$CRED/tower-key}
+KNOWN_HOSTS=${KNOWN_HOSTS:-$CRED/tower-known-hosts}
 PROM=${PROM:-/var/lib/node-exporter/textfile/beefy-backup.prom}
-export RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-${CREDENTIALS_DIRECTORY:-/run/credentials/beefy-repo-maint.service}/beefy-repo.pass}
+export RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-$CRED/beefy-repo.pass}
 export RESTIC_REPOSITORY=$REPO
 DOW=${DOW:-$(date +%u)}
-R() { restic --retry-lock 20m "$@"; }
+DOM=${DOM:-$(date +%-d)}
+SSHC="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o UserKnownHostsFile=$KNOWN_HOSTS -o StrictHostKeyChecking=yes root@192.168.1.101 -s sftp"
+R() { if [[ $REPO == sftp:* ]]; then restic --retry-lock 20m -o sftp.command="$SSHC" "$@"; else restic --retry-lock 20m "$@"; fi; }
 log() { echo "beefy-repo-maint: $*"; }
 if [ "${RUN_UID:-$(id -u)}" = 0 ]; then log "not as root (root-owned repo files break beefy's backups): sudo systemctl start beefy-repo-maint"; exit 2; fi
 
@@ -63,7 +68,9 @@ if [ "$SAFE" = 1 ]; then
     R forget --host beefy --keep-within 30d --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --group-by host,tags || { log "forget failed"; ERRORS=$((ERRORS+1)); }
     if [ "$DOW" = 7 ]; then R prune || { log "prune failed"; ERRORS=$((ERRORS+1)); }; fi
 fi
-if [ "$DOW" = 3 ]; then R check --read-data-subset=1/10 || { log "check failed"; ERRORS=$((ERRORS+1)); }; fi
+# Wednesday: 10 % of the packs read; the first Wednesday of the month every pack (owner 2026-12-28)
+if [ "$DOW" = 3 ] && [ "$DOM" -le 7 ]; then R check --read-data || { log "check failed"; ERRORS=$((ERRORS+1)); }
+elif [ "$DOW" = 3 ]; then R check --read-data-subset=1/10 || { log "check failed"; ERRORS=$((ERRORS+1)); }; fi
 
 SNAPS=$(R snapshots --host beefy --json 2>/dev/null) || { log "snapshots failed"; ERRORS=$((ERRORS+1)); SNAPS='[]'; }
 COUNT=$(jq 'length' <<<"$SNAPS" 2>/dev/null || echo 0)
@@ -74,7 +81,7 @@ if [ -n "$NEWEST" ]; then
 else
     log "no beefy snapshot with a valid time in the repo"; ERRORS=$((ERRORS+1))
 fi
-RBYTES=$(du -sb "$REPO" 2>/dev/null | awk '{print $1}'); RBYTES=${RBYTES:-0}
+RBYTES=$(R stats --mode raw-data --json 2>/dev/null | jq -r '.total_size // 0' 2>/dev/null); RBYTES=${RBYTES:-0}
 
 [ "$ERRORS" -eq 0 ] && STATUS=1
 log "finished status=$STATUS snapshots=$COUNT repo=$RBYTES"

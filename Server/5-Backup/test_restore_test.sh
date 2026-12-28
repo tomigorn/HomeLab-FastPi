@@ -83,7 +83,7 @@ setup() {
 run() {
     env PATH="$T/bin:$PATH" FAKE_BREPO="$T/brepo" FAKE_BSNAP="$T/bsnap" BREPO="$T/brepo" BPASS=/dev/null FAKE_LOG="$T/log" FAKE_MSG="$T/msg" FAKE_DIGEST="$T/digest" NOTIFY="$T/bin/notify" FAKE_SNAP="$T/snap" FAKE_READY="$T/ready" \
         WORK_BASE="$T/work" PROM="$T/prom" OOB="$T/bin/oob" LIVE_ROOT="$T/live" FDB_SPEC="app|/data/app.db|t:1" \
-        BEEFY_TCP="$T/up" LOCK="$T/lock" NOW="$(date -d 2026-10-29T04:33:00+01:00 +%s)" "$@" "$S" > "$T/out" 2>&1
+        TOWER_TCP="$T/up" LOCK="$T/lock" NOW="$(date -d 2026-10-29T04:33:00+01:00 +%s)" "$@" "$S" > "$T/out" 2>&1
 }
 status() { awk '/^backup_restore_test_last_status /{print $2}' "$T/prom"; }
 metric() { awk -v k="$1" '$1==k{print $2}' "$T/prom"; }
@@ -145,7 +145,7 @@ setup; run FAKE_RESTORED="users|0"
 [[ $(status) == 0 ]] && ok "empty restored user table is a failure" || bad "empty restored user table is a failure"
 
 setup; rm "$T/up"; run
-[[ $(status) == 2 && $(metric backup_restore_test_beefy_status) == 1 ]] && grep -q "fastpi repo skipped" "$T/msg" && grep -q "Beefy: snapshot" "$T/msg" && ok "beefy asleep: fastpi repo skipped, beefy repo still tested" || bad "beefy asleep: fastpi repo skipped, beefy repo still tested" "status=$(status) b=$(metric backup_restore_test_beefy_status) $(cat "$T/msg") $(cat "$T/out")"
+[[ $(status) == 2 && $(metric backup_restore_test_beefy_status) == 1 ]] && grep -q "fastpi repo skipped" "$T/msg" && grep -q "Beefy: snapshot" "$T/msg" && ok "tower asleep: fastpi repo skipped, beefy repo still tried" || bad "tower asleep: fastpi repo skipped, beefy repo still tried" "status=$(status) b=$(metric backup_restore_test_beefy_status) $(cat "$T/msg") $(cat "$T/out")"
 
 # per-database restore results
 setup; run
@@ -161,7 +161,7 @@ setup; rm "$T/snap/var/lib/fastpi-backup-staging/sqlite/data/app.db"; run
 [[ $(status) == 0 && $(dbok app sqlite) == 0 ]] && grep -q "app: dump missing" "$T/msg" && ok "listed DB missing from the snapshot fails" || bad "listed DB missing from the snapshot fails" "$(cat "$T/msg")"
 
 setup; run; first=$(dbts app sqlite); rm "$T/up"; run
-[[ $(dbok app sqlite) == 1 && $(dbts app sqlite) == "$first" ]] && ok "beefy asleep: fastpi DB results carried over, not reset" || bad "beefy asleep: fastpi DB results carried over, not reset" "$(grep db_restore "$T/prom")"
+[[ $(dbok app sqlite) == 1 && $(dbts app sqlite) == "$first" ]] && ok "tower asleep: fastpi DB results carried over, not reset" || bad "tower asleep: fastpi DB results carried over, not reset" "$(grep db_restore "$T/prom")"
 
 ! grep -E '^# (TYPE|HELP) db_restore_test' "$T/prom" >/dev/null && ok "db_restore_test_* written without TYPE/HELP (same family comes untyped from beefy)" || bad "db_restore_test_* written without TYPE/HELP"
 

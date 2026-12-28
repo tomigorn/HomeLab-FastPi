@@ -1,14 +1,16 @@
 [Unit]
-Description=Retention, prune and check of beefy's append-only backup repo on fastpi
+Description=Retention, prune and check of beefy's append-only backup repo on tower (over SFTP)
 Documentation=file:///home/pi/Projects/Server/5-Backup/README.md
 
 [Service]
 Type=oneshot
-# same user as rest-server: lock, index and pack files stay readable for it, no chown afterwards
+# unprivileged; the repo is on tower (docs/specs/backups-on-tower.md), password and SFTP key come as credentials
 User=beefy-backup
 Group=beefy-backup
 ExecStart=/usr/local/sbin/beefy-repo-maint
 LoadCredential=beefy-repo.pass:/root/.config/restic/beefy-repo.pass
+LoadCredential=tower-key:/root/.config/restic/tower_ed25519
+LoadCredential=tower-known-hosts:/root/.config/restic/tower_known_hosts
 TimeoutStartSec=3600
 Nice=10
 IOSchedulingClass=idle
@@ -18,8 +20,6 @@ StateDirectory=beefy-repo-maint
 # beefy-backup cannot write the textfile dir: root publishes the metric, also after a failed run
 ExecStopPost=+/bin/sh -c 'f=/var/lib/node-exporter/textfile/beefy-backup.prom; install -m 0644 -o root -g pi /var/lib/beefy-repo-maint/beefy-backup.prom "$f.tmp" && mv "$f.tmp" "$f"'
 UMask=0077
-ReadWritePaths=/var/lib/beefy-backup
-PrivateNetwork=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
@@ -40,7 +40,7 @@ RestrictRealtime=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
-RestrictAddressFamilies=AF_UNIX
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources

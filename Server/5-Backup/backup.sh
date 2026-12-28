@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Nightly encrypted restic backup of fastpi to beefy (SFTP, dedicated restricted key). Runs as root from fastpi-backup.service.
-# Beefy asleep: exit 0 with status 2 in the metric, never wakes it.
+# Nightly encrypted restic backup of fastpi to tower's HDD (REST server, append-only, TLS pinned, own login; docs/specs/backups-on-tower.md). Runs as root from fastpi-backup.service.
+# Retention, prune and check over SFTP with the maintenance key. Tower unreachable (asleep): exit 0 with status 2 in the metric; tower-backup-wake.timer wakes it at 03:55.
 set -uo pipefail
 
 CONF=/root/.config/restic
 STAGE=${STAGE:-/var/lib/fastpi-backup-staging}
 PROM=${PROM:-/var/lib/node-exporter/textfile/backup.prom}
 LOCK=${LOCK:-/run/fastpi-backup.lock}
-BEEFY_TCP=${BEEFY_TCP:-/dev/tcp/192.168.1.102/22}
+TOWER_TCP=${TOWER_TCP:-/dev/tcp/192.168.1.101/8009}
 export RESTIC_PASSWORD_FILE=$CONF/fastpi.pass
-export RESTIC_REPOSITORY=sftp:buntu@beefy.homelab:/home/buntu/backups/fastpi-restic
+export RESTIC_REPOSITORY=rest:https://192.168.1.101:8009/fastpi/
+export RESTIC_REST_USERNAME=fastpi
+export RESTIC_CACERT=$CONF/tower-rest.crt
 export RESTIC_CACHE_DIR=/var/cache/restic
-SSHC="ssh -i $CONF/beefy_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 -o UserKnownHostsFile=$CONF/known_hosts -o StrictHostKeyChecking=yes buntu@beefy.homelab -s sftp"
+MREPO=sftp:root@192.168.1.101:/mnt/disk1/restic/fastpi
+SSHC="ssh -i $CONF/tower_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o UserKnownHostsFile=$CONF/tower_known_hosts -o StrictHostKeyChecking=yes root@192.168.1.101 -s sftp"
+DOM=${DOM:-$(date +%-d)}
 ERRF=/run/fastpi-backup.err
 D=/home/pi/Projects/Docker
 V=/var/lib/docker/volumes
@@ -74,7 +78,8 @@ if [ "${1:-}" = --list ]; then
     exit 0
 fi
 
-R() { restic -o sftp.command="$SSHC" "$@"; }
+R() { RESTIC_REST_PASSWORD=$(cat "$CONF/tower-rest-fastpi.pass") restic "$@"; }
+M() { restic -r "$MREPO" -o sftp.command="$SSHC" --retry-lock 20m "$@"; }
 
 log() { echo "backup: $*"; }
 STATUS=0 BYTES=0 ADDED=0 ERRORS=0
@@ -89,7 +94,7 @@ backup_last_run_timestamp_seconds $now
 # TYPE backup_last_success_timestamp_seconds gauge
 backup_last_success_timestamp_seconds ${ok:-0}
 # TYPE backup_last_status gauge
-# 1 ok, 0 failed, 2 skipped (beefy asleep), 3 skipped (a backup already running)
+# 1 ok, 0 failed, 2 skipped (tower asleep), 3 skipped (a backup already running)
 backup_last_status $STATUS
 # TYPE backup_last_bytes_processed gauge
 backup_last_bytes_processed $BYTES
@@ -107,8 +112,8 @@ cleanup() { rm -rf "$STAGE"; write_metric; }
 trap cleanup EXIT
 trap 'log "terminated"; exit 1' TERM INT
 
-if ! timeout 5 bash -c "< $BEEFY_TCP" 2>/dev/null; then
-    log "beefy unreachable (asleep), skipped"
+if ! timeout 5 bash -c "< $TOWER_TCP" 2>/dev/null; then
+    log "tower unreachable (asleep), skipped"
     STATUS=2
     exit 0
 fi
@@ -145,10 +150,12 @@ fi
 [ $RC -eq 3 ] && { log "some files unreadable: $(head -3 "$ERRF")"; ERRORS=$((ERRORS+1)); }
 log "snapshot done: processed=$BYTES added=$ADDED"
 
-R forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --group-by host,tags || { log "forget failed"; ERRORS=$((ERRORS+1)); }
+M forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --group-by host,tags || { log "forget failed"; ERRORS=$((ERRORS+1)); }
 DOW=$(date +%u)
-if [ "$DOW" = 7 ]; then R prune || { log "prune failed"; ERRORS=$((ERRORS+1)); }; fi
-if [ "$DOW" = 3 ]; then R check --read-data-subset=1/10 || { log "check failed"; ERRORS=$((ERRORS+1)); }; fi
+if [ "$DOW" = 7 ]; then M prune || { log "prune failed"; ERRORS=$((ERRORS+1)); }; fi
+# Wednesday: 10 % of the packs read; the first Wednesday of the month every pack (owner 2026-12-28)
+if [ "$DOW" = 3 ] && [ "$DOM" -le 7 ]; then M check --read-data || { log "check failed"; ERRORS=$((ERRORS+1)); }
+elif [ "$DOW" = 3 ]; then M check --read-data-subset=1/10 || { log "check failed"; ERRORS=$((ERRORS+1)); }; fi
 
 [ "$ERRORS" -eq 0 ] && STATUS=1 || STATUS=0
 log "finished status=$STATUS errors=$ERRORS"

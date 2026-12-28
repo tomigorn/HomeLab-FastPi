@@ -1,30 +1,42 @@
-# 5 - Backups: fastpi → beefy, beefy → fastpi
+# 5 - Backups: fastpi and beefy → tower
 
-restic, encrypted, deduplicated, both ways. fastpi → beefy below; beefy → fastpi (append-only) in "beefy → fastpi".
+restic, encrypted, deduplicated: every nightly snapshot is a complete restore point that only stores what changed ("forever incremental", no full/incremental chain). Since 2026-12-28 both repos live on tower's 6 TB HDD ([spec](../../docs/specs/backups-on-tower.md)); tower's own off-machine copies (flash, Nextcloud DB) stay on fastpi.
 
 | When | Job | Host |
 |---|---|---|
-| 04:06 | `fastpi-backup` → beefy | fastpi |
-| 04:26 | `beefy-backup` → fastpi (`HomeLab-BeefyServer` `Server/10-Backup.md`) | beefy |
-| 05:07 | `beefy-repo-maint`: retention of beefy's repo | fastpi |
+| 03:55 | `tower-backup-wake` (user timer): wakes tower, window until 06:00 (`Docker/Tower-Waker/scripts/tower-backup-wake.sh`) | fastpi |
+| 04:06 | `fastpi-backup` → tower | fastpi |
+| 04:26 | `beefy-backup` → tower (`HomeLab-BeefyServer` `Server/10-Backup.md`) | beefy |
+| 05:07 | `beefy-repo-maint`: retention of beefy's repo (over SFTP) | fastpi |
 | Tue 04:33 | `fastpi-restore-test`: both repos, every fastpi DB | fastpi |
 | Wed 04:02 | `beefy-restore-test`: every beefy DB (beefy `Server/10-Backup.md`) | beefy |
 
-## fastpi → beefy
-
- `backup.sh` runs as root via `fastpi-backup.timer` at 04:06 (beefy's maintenance window, never woken for this; asleep = skipped, status 2). Limit 18 min.
+## Server on tower (append-only)
 
 | What | Detail |
 |---|---|
-| Repo | `sftp:buntu@beefy.homelab:/home/buntu/backups/fastpi-restic` (beefy NVMe, dir 700) |
-| Key | `/root/.config/restic/beefy_ed25519`, on beefy `from="192.168.1.2",restrict,command="internal-sftp -d …"` (sftp only, not a chroot) |
+| Server | tower stack `backup-rest` (`HomeLab-Unraid-Tower` `boot/config/scripts/stacks/backup-rest/up.sh`): `restic/rest-server:0.15.0` (digest pinned), `--append-only --private-repos`, TLS, `192.168.1.101:8009`; DOCKER-USER: only fastpi and beefy (`firewall.sh`, also from `/boot/config/go`). Clients can add snapshots, never delete them (a login sees only its own repo) |
+| Repos | `/mnt/disk1/restic/fastpi`, `/mnt/disk1/restic/beefy` (array HDD, no parity) |
+| Logins / TLS | tower `/boot/config/backup-rest/{htpasswd,tls.crt,tls.key}` (bcrypt `fastpi`, `beefy`; P-256 cert, 10 years, pinned as `/root/.config/restic/tower-rest.crt` on fastpi and beefy); passwords `tower-rest-fastpi.pass` (fastpi), `tower-rest.pass` (beefy) |
+| Maintenance | forget / prune / check from fastpi over SFTP: key `/root/.config/restic/tower_ed25519`, on tower `restrict,from="192.168.1.2",command="internal-sftp -d /mnt/disk1/restic"`; host key pinned in `tower_known_hosts`. fastpi holds root on tower anyway, so append-only protects against beefy, not fastpi |
+| Awake | tower's idle-shutdown counts the window file `/var/local/backup-window-until` and connections on 8009 as busy |
+| Setup | `./setup-tower-repos.sh` as pi with tower and beefy awake (cert, logins, maintenance key; idempotent, prints no secret), then on tower `bash /boot/config/scripts/stacks/backup-rest/up.sh` |
+| Checks | Wednesday `check --read-data-subset=1/10`; the first Wednesday of the month `check --read-data` (every pack, owner 2026-12-28) |
+| Old copies | until 2027-01-11: fastpi `/var/lib/beefy-backup/beefy` (with `beefy-backup-rest.service` stopped) and beefy `~/backups/fastpi-restic`; then deleted after the owner's yes |
+
+## fastpi → tower
+
+ `backup.sh` runs as root via `fastpi-backup.timer` at 04:06 (tower woken at 03:55; unreachable = skipped, status 2). Limit 18 min.
+
+| What | Detail |
+|---|---|
+| Repo | `rest:https://192.168.1.101:8009/fastpi/` (login `fastpi`); retention over `sftp:root@192.168.1.101:/mnt/disk1/restic/fastpi` |
 | Password | `/root/.config/restic/fastpi.pass` (root 600). **Keep a copy off fastpi (password manager); without it the backup is unreadable** |
-| Hosts file | `/root/.config/restic/known_hosts` pins beefy's host key |
-| Retention | 7 daily, 4 weekly, 6 monthly; prune Sunday; `check --read-data-subset=1/10` Wednesday |
-| Metrics | `backup.prom` (textfile): last success, status (1 ok, 0 failed, 2 skipped: beefy asleep, 3 skipped: a backup already running; a second run never touches the running one's stage), bytes, errors. Alert `BackupStale` > 36 h |
+| Retention | 7 daily, 4 weekly, 6 monthly; prune Sunday; checks as above |
+| Metrics | `backup.prom` (textfile): last success, status (1 ok, 0 failed, 2 skipped: tower asleep, 3 skipped: a backup already running; a second run never touches the running one's stage), bytes, errors. Alert `BackupStale` > 36 h |
 | Restore test | `restore-test.sh` via `fastpi-restore-test.timer`, every Tuesday 04:33 (see below) |
 | Install | `./install.sh` (restic 0.19.1 and rest-server 0.15.0 pinned by sha256, scripts to `/usr/local/sbin/`, units, timers) |
-| Binary updates | restic and rest-server are hand-installed from GitHub releases (pins + sha256 in `install.sh`); no automatic check yet. Upgrade: bump `V`/`RV` + sum, run `./install.sh`, restart `beefy-backup-rest` when no beefy backup runs (`systemctl is-active beefy-backup` on beefy, `ss -tn sport = :8009`). rest-server 0.15.0 since 2026-12-23, previous binary kept as `/usr/local/bin/rest-server.0.14.0` |
+| Binary updates | restic is hand-installed from GitHub releases (pin + sha256 in `install.sh`); tower's rest-server image is pinned in its `up.sh` |
 | Tests | `./test_backup.sh` (what is backed up, `backup.sh --list`; lock and stage of a second run), `./test_restore_test.sh`, `./test_beefy_repo_maint.sh` |
 
 ### Contents (`./backup.sh --list`)
@@ -66,8 +78,8 @@ Restore-tested = the weekly test restores the latest backup into a scratch dir o
 ### Restore
 ```bash
 sudo -i
-export RESTIC_PASSWORD_FILE=/root/.config/restic/fastpi.pass RESTIC_REPOSITORY=sftp:buntu@beefy.homelab:/home/buntu/backups/fastpi-restic
-export SSHC='ssh -i /root/.config/restic/beefy_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.config/restic/known_hosts buntu@beefy.homelab -s sftp'
+export RESTIC_PASSWORD_FILE=/root/.config/restic/fastpi.pass RESTIC_REPOSITORY=sftp:root@192.168.1.101:/mnt/disk1/restic/fastpi  # leak-check: ok
+export SSHC='ssh -i /root/.config/restic/tower_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.config/restic/tower_known_hosts root@192.168.1.101 -s sftp'
 restic -o sftp.command="$SSHC" snapshots
 restic -o sftp.command="$SSHC" restore latest --target /restore --include /home/pi/Projects --include /var/lib/fastpi-backup-staging
 ```
@@ -75,33 +87,29 @@ restic -o sftp.command="$SSHC" restore latest --target /restore --include /home/
 - SQLite DB: stop the container, copy `/restore/var/lib/fastpi-backup-staging/sqlite/<original path>` over the original, delete its `-wal`/`-shm`
 - A single file: `restic … restore latest --target /restore --include <path>`
 
-Fresh fastpi (key and password lost with it): use the password from the password manager, create a new key, add it to beefy's `authorized_keys` (same restricted line) and run the commands above.
+Fresh fastpi (key and password lost with it): use the password from the password manager, create a new key, add it to tower's `authorized_keys` (`HomeLab-Unraid-Tower` `boot/config/ssh/root/authorized_keys`, same restricted line) and run the commands above.
 
-## beefy → fastpi (append-only)
+## beefy → tower (append-only)
 
-beefy pushes at 04:26 to `rest-server` on fastpi; it can add snapshots, never delete or overwrite them (tested: `forget` → 403). A compromised beefy cannot wipe its history.
+beefy pushes at 04:26 to the REST server on tower (login `beefy`, own repo only); it can add snapshots, never delete or overwrite them. A compromised beefy cannot wipe its history.
 
 | What | Detail |
 |---|---|
-| Server | `beefy-backup-rest.service`: `/usr/local/bin/rest-server --append-only --private-repos`, TLS, `192.168.1.2:8009`, user `beefy-backup`, systemd sandbox, `IPAddressAllow=192.168.1.102` (only beefy; fastpi itself and every other LAN/VPN host are dropped). No firewall change, no Docker |
-| Repo | `/var/lib/beefy-backup/beefy` (NVMe, 700, owner `beefy-backup`) |
-| Login / TLS | `/etc/beefy-backup-rest/{htpasswd,tls.crt,tls.key}` (bcrypt user `beefy`; self-signed P-256 cert, 10 years, pinned on beefy) |
+| Repo | `rest:https://192.168.1.101:8009/beefy/`; on tower `/mnt/disk1/restic/beefy` |
 | Keys | two restic keys: fastpi `/root/.config/restic/beefy-repo.pass` (**keep a copy in the password manager**), beefy its own |
-| Setup | `./setup-beefy-repo.sh` as pi, once (idempotent; creates user, cert, login, repo, keys, copies beefy's credentials over ssh; prints no secret), then `./install.sh` |
-| Retention | `beefy-repo-maint.sh` (05:07, user `beefy-backup` like rest-server, so its locks/packs stay readable for it; password via `LoadCredential=`, rest-server cannot see `/run/credentials`; refuses to run as root; sandbox as the REST unit, no network; metric written to `/var/lib/beefy-repo-maint/`, published by a root `ExecStopPost`): everything from the last 30 days, then 7 daily, 4 weekly, 6 monthly; prune Sunday; check 10 % Wednesday |
-| Future-dated snapshots | beefy picks snapshot times itself (`restic backup --time`). Any snapshot (any host) more than 1 h ahead, or with an unreadable time: forget and prune are refused, `beefy_backup_future_snapshots` > 0, alert `BeefyBackupSnapshotInFuture` (Telegram + email, any time). Such snapshots never count as the newest. Fix: check them (`restic snapshots`), `restic forget <id>` as root |
-| Metrics | `beefy-backup.prom`, read from the repo itself: newest snapshot time/bytes, count, future-dated count, repo bytes, maint status; every value checked numeric. Alerts `BeefyBackupStale` (> 36 h), `BeefyBackupRepoMaintFailed`, `BeefyBackupSnapshotInFuture`; beefy pages failures itself (Telegram) |
-| Contents | beefy `Server/10-Backup.md` (`beefy-backup.sh --list`) |
-
-Size 2026-10-29: first snapshot 2.7 GiB processed (DT5 dump 2.0 GiB), repo 0.94 GiB, 22 s.
+| Retention | `beefy-repo-maint.sh` (05:07, user `beefy-backup`, password, SFTP key and tower's host key via `LoadCredential=`; network only for SFTP; metric written to `/var/lib/beefy-repo-maint/`, published by a root `ExecStopPost`): `forget --keep-within 30d --keep-daily 7 --keep-weekly 4 --keep-monthly 6`, prune Sunday, checks as above |
+| Future-dated snapshots | beefy picks snapshot times itself (`restic backup --time`). Any snapshot (any host) more than 1 h ahead, or with an unreadable time: forget and prune are refused, `beefy_backup_future_snapshots` > 0, alert `BeefyBackupSnapshotInFuture` (Telegram + email, any time). Such snapshots never count as the newest |
+| Metrics | `beefy-backup.prom`, read from the repo itself: newest snapshot time/bytes, count, future-dated count, repo bytes (`restic stats --mode raw-data`), maint status; every value checked numeric. Alerts `BeefyBackupStale` (> 36 h), `BeefyBackupRepoMaintFailed`, `BeefyBackupSnapshotInFuture`; beefy pages failures itself (Telegram) |
+| Contents | beefy `Server/10-Backup.md` (`beefy-backup.sh --list`); the track-cleanup undo copies are left out (2026-12-28) |
 
 ```bash
 sudo -i
-export RESTIC_REPOSITORY=/var/lib/beefy-backup/beefy RESTIC_PASSWORD_FILE=/root/.config/restic/beefy-repo.pass
-restic snapshots
-restic restore latest --target /restore --include /var/lib/beefy-backup-staging --include /srv/appdata/seerr
+export RESTIC_REPOSITORY=sftp:root@192.168.1.101:/mnt/disk1/restic/beefy RESTIC_PASSWORD_FILE=/root/.config/restic/beefy-repo.pass  # leak-check: ok
+SSHC="ssh -i /root/.config/restic/tower_ed25519 -o UserKnownHostsFile=/root/.config/restic/tower_known_hosts root@192.168.1.101 -s sftp"
+restic -o sftp.command="$SSHC" snapshots
+restic -o sftp.command="$SSHC" restore latest --target /restore --include /var/lib/beefy-backup-staging --include /srv/appdata/seerr
 ```
-Then copy to beefy and follow beefy `Server/10-Backup.md` "Restore". fastpi lost: beefy's data is still live on beefy; set up again with `setup-beefy-repo.sh`.
+Then copy to beefy and follow beefy `Server/10-Backup.md` "Restore". tower lost: beefy's and fastpi's data are still live; set up again with `setup-tower-repos.sh`.
 
 ## Weekly restore test
 `restore-test.sh` (root, never touches live data), every Tuesday 04:33 inside beefy's window. fastpi's repo: beefy asleep or the backup still running after 5 min = that part skipped (status 2). beefy's repo is local and always tested, read-only with `--no-lock` (root-owned lock files would be unreadable for rest-server and fail a concurrent beefy backup).

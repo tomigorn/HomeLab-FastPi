@@ -29,5 +29,6 @@ sudo install -m 0644 "$HERE/fastpi-backup.service" "$HERE/fastpi-backup.timer" "
     "$HERE/beefy-backup-rest.service" "$HERE/beefy-repo-maint.service" "$HERE/beefy-repo-maint.timer" /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now fastpi-backup.timer fastpi-restore-test.timer beefy-repo-maint.timer
-if sudo test -s /etc/beefy-backup-rest/htpasswd; then sudo systemctl enable beefy-backup-rest.service; sudo systemctl restart beefy-backup-rest.service; fi
+# beefy backs up to tower since 2026-12-28 (docs/specs/backups-on-tower.md): fastpi's own REST server stays off; its data is the 2-week safety copy
+sudo systemctl disable --now beefy-backup-rest.service 2>/dev/null || true
 systemctl list-timers fastpi-backup.timer fastpi-restore-test.timer beefy-repo-maint.timer --no-pager
