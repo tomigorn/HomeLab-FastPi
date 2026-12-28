@@ -251,8 +251,9 @@ name = "Array disk1 (HDD, SMR)"
 make = "WD"
 model = "Red WD60EFAX"
 size = "6 TB"
-smart = "PASSED, 0 reallocated, 0 pending, 1,840 h on"
-smart_read = 2026-12-04
+smart = "PASSED, 0 reallocated, 0 pending, 1,854 h on"
+smart_read = 2026-12-28
+notes = "Backups: tower's own copies (backup/) and since 2026-12-28 the restic repos of fastpi and beefy (restic/, append-only REST server); 3 % used"
 
 [[item]]
 id = "tower-ssd-ironwolf"
