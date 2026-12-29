@@ -14,6 +14,7 @@ from rebuild_local import (  # noqa: E402
     bump_pins,
     commit_message,
     due,
+    dockerfiles,
     fingerprint,
     from_refs,
     guard_reason,
@@ -448,6 +449,14 @@ def test_failure_lines_name_the_failed_tests_and_keep_the_tail():
     assert "ERROR: test_retry (__main__.Upstream.test_retry)" in lines and "FAIL: test_order (__main__.Queue.test_order)" in lines
     assert lines[-1] == "FAILED (errors=1, failures=1)" and len(lines) <= 2 + 15
     assert failure_lines("") == []
+
+def test_git_url_build_context_has_no_local_dockerfile():
+    cfg = {"services": {"a": {"build": {"context": "https://github.com/x/y.git#0123abc", "dockerfile": "Dockerfile"}},
+                        "b": {"build": {"context": "app", "dockerfile": "Dockerfile"}}}}
+    row = {"context": ""}
+    assert dockerfiles(row, cfg, ["a"]) == []
+    assert dockerfiles(row, cfg, ["a", "b"]) == [Path("app/Dockerfile")]
+
 
 if __name__ == "__main__":
     fails = 0
