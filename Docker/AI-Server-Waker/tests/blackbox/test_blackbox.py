@@ -470,7 +470,8 @@ class PlugCycle(Base):
         s, _, b = request("GET", "/gate", NAV)
         self.assertIn("Restarting the power", b)
         self.assertNotIn(HOOK, self.sut.log())
-        self.assertTrue(wait_for(lambda: "AiServerWakeFailed" in self.alert_names(), 6))
+        # gives up WAKE_GIVEUP=8 s after the wake, the plug cycle is at ~2 s: 6 s left left no margin and failed under load (rebuild 2026-12-29)
+        self.assertTrue(wait_for(lambda: "AiServerWakeFailed" in self.alert_names(), 12))
         self.assertEqual(len(self.hooks()), 1)
         a = self.alerts()[0]
         self.assertEqual(a["labels"]["reason"], "no_boot")
