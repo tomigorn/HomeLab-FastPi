@@ -34,17 +34,28 @@ class Client:
         return r.status, dict((k.lower(), v) for k, v in r.getheaders()), data
 
 
-def start(cmd, port, data):
-    env = dict(os.environ, PORT=str(port), DATA_DIR=data)
-    p = subprocess.Popen(shlex.split(cmd), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=os.path.join(HERE, '..', '..'))
-    for _ in range(100):
-        try:
-            socket.create_connection(('127.0.0.1', port), 0.2).close()
-            return p
-        except OSError:
-            time.sleep(0.1)
-    p.kill()
-    raise SystemExit('server did not start: ' + cmd)
+def start(cmd, data, first_port=None, tries=5):
+    """-> (process, port). free_port() closes its socket before the server binds: another process can take the port in between.
+    A server that exits (port taken) gets a new port; it counts as up only while it still runs, never because someone else answers on the port."""
+    for i in range(tries):
+        port = first_port if (i == 0 and first_port) else free_port()
+        env = dict(os.environ, PORT=str(port), DATA_DIR=data)
+        p = subprocess.Popen(shlex.split(cmd), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=os.path.join(HERE, '..', '..'))
+        for _ in range(100):
+            if p.poll() is not None:
+                break
+            try:
+                socket.create_connection(('127.0.0.1', port), 0.2).close()
+                time.sleep(0.2)
+                if p.poll() is None:
+                    return p, port
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            p.kill()
+            raise SystemExit('server did not start: ' + cmd)
+    raise SystemExit('server did not start on a free port after %d tries: %s' % (tries, cmd))
 
 
 def free_port():
@@ -307,9 +318,22 @@ def suite(url, data, broken_url=None):
         shutil.rmtree(td)
 
 
+def port_race(cmd, data):
+    """A port taken between free_port() and the server binding it (2026-12-29, same race as the importer's harness): the start must move to a new port, never report someone else's listener as the server."""
+    thief = socket.socket(); thief.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); thief.bind(('127.0.0.1', 0)); thief.listen(5)
+    taken = thief.getsockname()[1]
+    try:
+        p, port = start(cmd, data, first_port=taken)
+        try:
+            check('port taken before the start: the server runs on another port', port != taken and p.poll() is None, (taken, port))
+        finally:
+            p.send_signal(signal.SIGTERM); p.wait()
+    finally:
+        thief.close()
+
+
 def sigterm_when_full(cmd, data):
-    port = free_port()
-    p = start(cmd, port, data)
+    p, port = start(cmd, data)
     held = [socket.create_connection(('127.0.0.1', port), 5) for _ in range(160)]
     time.sleep(0.5)
     t0 = time.time()
@@ -334,11 +358,11 @@ def main():
     try:
         if a.server_cmd:
             d = tempfile.mkdtemp(prefix='inbox-data-'); tmp.append(d)
-            port, bport = free_port(), free_port()
-            procs.append(start(a.server_cmd, port, d))
-            procs.append(start(a.server_cmd, bport, '/nonexistent-dir/x'))
+            p, port = start(a.server_cmd, d); procs.append(p)
+            p, bport = start(a.server_cmd, '/nonexistent-dir/x'); procs.append(p)
             suite('http://127.0.0.1:%d' % port, d, 'http://127.0.0.1:%d' % bport)
             sigterm_when_full(a.server_cmd, d)
+            port_race(a.server_cmd, d)
         elif a.url and a.data:
             suite(a.url, a.data)
         else:
