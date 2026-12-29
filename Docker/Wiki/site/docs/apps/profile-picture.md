@@ -8,7 +8,7 @@ Pick a picture from a gallery of characters and artwork, for example Disney & Pi
 2. Click a picture to choose it. A green box confirms it.
 3. Click **Go to my apps →** (in the box or in the bar at the top): it takes you to `https://sso.holy-grail.ch`, your list of apps.
 
-Right after creating your account you land here automatically: pick a picture, then go to your apps.
+Right after creating your account you land here automatically. A box at the top says your account is ready: choosing a picture is the last step, then you can use everything. Don't want to choose now? **Skip for now** takes you to your apps.
 
 Pick **once**: it becomes your picture in all these apps.
 

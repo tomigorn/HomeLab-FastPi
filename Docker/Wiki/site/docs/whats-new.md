@@ -4,7 +4,7 @@ Newest first. Each entry: what changed, where to click, and the page with the de
 
 ## 29 December 2026
 
-**Profile picture: a clear way to your apps.** After choosing a picture a green box confirms it, with a **Go to my apps →** button to your app list; the button also sits in the bar at the top. New accounts are told it is the last step. [Profile picture](apps/profile-picture.md)
+**Profile picture: a clear way to your apps.** After choosing a picture a green box confirms it, with a **Go to my apps →** button to your app list; the button also sits in the bar at the top. New accounts see a big box: your account is ready, the picture is the last step. [Profile picture](apps/profile-picture.md)
 <!-- tags: account -->
 
 ## 27 December 2026
