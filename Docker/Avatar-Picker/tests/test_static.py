@@ -168,8 +168,9 @@ class StaticPageTest(unittest.TestCase):
         self.assertEqual(len(links), 1)
         self.assertEqual(links[0].get("href"), "https://sso.holy-grail.ch/")
         self.assertIn("off", links[0].get("class", ""), "grey until an avatar is chosen")
-        self.assertRegex(self.html, r'id="ui-home"[^>]*aria-label="Go to my apps"[^>]*><span class="long">Go to my apps</span><span class="short">My apps</span>')
-        self.assertRegex(self.html, r'@media \(max-width:520px\)\{a\.pill\.home \.long\{display:none\}', "short label on phones: the bar keeps two rows")
+        self.assertRegex(self.html, r'id="ui-home"[^>]*aria-label="Go to my apps"[^>]*><span class="long">Go to my apps&nbsp;&rarr;</span><span class="short">My apps&nbsp;&rarr;</span>')
+        self.assertRegex(self.html, r'@media \(max-width:520px\)\{a\.pill\.home \.long,#ui-surprise \.long,', "short labels on phones")
+        self.assertRegex(self.html, r'id="ui-surprise"[^>]*aria-label="Surprise me', "icon-only on phones keeps its name for screen readers")
 
     def test_button_turns_active_once_an_avatar_is_chosen(self):
         self.assertRegex(self.js, r'\$\("ui-home"\)\.classList\.toggle\("off", !mine\)')
@@ -187,9 +188,27 @@ class StaticPageTest(unittest.TestCase):
         self.assertIn("</div></div>", between, "the bar is closed before the box: it scrolls away and does not stay stuck on a phone")
         self.assertRegex(self.html, r'<div class="wrap"><div id="ui-done"')
 
-    def test_next_step_said_while_there_is_no_avatar_yet(self):
-        self.assertIn("Your account is ready", self.js)
-        self.assertIn("last step: choose your avatar", self.js)
+    def test_welcome_box_for_a_new_account(self):
+        # owner 2026-12-29: right after sign-up it must be really clear that this is the last step and the account can be used now
+        box = self.find("section", id="ui-welcome")
+        self.assertEqual(len(box), 1)
+        self.assertIn("hidden", box[0])
+        self.assertRegex(self.html, r'id="ui-welcome"[^>]*>\s*<h2>[^<]*Your account is ready</h2>')
+        self.assertIn("Last step", self.html)
+        self.assertEqual(len(self.find("a", id="ui-skip", href="https://sso.holy-grail.ch/")), 1)
+        self.assertRegex(self.js, r'\$\("ui-welcome"\)\.hidden = !!mine')
+
+    def test_welcome_box_sits_in_the_content_column(self):
+        self.assertRegex(self.html, r'<div class="wrap"><section id="ui-welcome"')
+
+    def test_big_button_never_breaks_inside_the_hostname(self):
+        self.assertRegex(self.html, r'#ui-done-go\{white-space:nowrap\}')
+        self.assertRegex(self.html, r'#ui-done-go \.host\{display:none\}|#ui-done-go \.host[,{]', "phones: the hostname is left out")
+
+    def test_first_pick_says_the_account_is_ready_to_use(self):
+        self.assertIn("You're all set", self.js)
+        self.assertIn("ready to use", self.js)
+        self.assertRegex(self.js, r'const first = !state\.avatars\.some\(a => a\.status === "mine"\)')
 
 if __name__ == "__main__":
     unittest.main()

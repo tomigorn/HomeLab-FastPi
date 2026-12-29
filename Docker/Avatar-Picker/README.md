@@ -5,7 +5,7 @@ at `https://avatars.holy-grail.ch` (Holy Grail login). The choice lands in the u
 Authentik attribute `avatar` as `https://sso.holy-grail.ch/avatar-img/img/<id>.png` and
 reaches Jellyfin, Seerr and Home Assistant right away, Nextcloud through the OIDC `picture` claim at login (see below).
 
-The way home (owner 2026-12-29): **Go to my apps →** in the bar links `https://sso.holy-grail.ch/` (grey without an avatar, accent red with one); after a pick a green box below the bar stays with the same button. Without an avatar the intro says "Your account is ready – last step: choose your avatar" (new accounts land here after sign-up, Authentik README `enrollment-redirect-avatars.yaml`). Tests: `tests/test_static.py`.
+The way home (owner 2026-12-29): **Go to my apps →** in the bar links `https://sso.holy-grail.ch/` (grey without an avatar, accent red with one); after a pick a green box below the bar stays with the same button. Without an avatar (a new account lands here right after sign-up, Authentik README `enrollment-redirect-avatars.yaml`) a welcome box at the top says "🎉 Your account is ready – Last step: choose your avatar … After that you can use everything", with "Skip for now – go to my apps"; the first pick confirms "You're all set! … your account is ready to use" (owner 2026-12-29). Phones: "My apps →" and an icon-only 🎲 keep the sticky bar at two rows. Tests: `tests/test_static.py`.
 
 ## Who can see what
 

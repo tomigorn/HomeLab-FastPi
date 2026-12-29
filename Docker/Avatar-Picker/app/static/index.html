@@ -120,9 +120,16 @@
   #ui-done{display:flex;gap:.9rem 1.2rem;align-items:center;flex-wrap:wrap;margin:.9rem 0 0;padding:.85rem 1rem;
     border:1px solid #22c55e;border-radius:12px;background:#11271a;color:var(--text)}
   #ui-done[hidden]{display:none}
-  /* phones: "My apps →" fits next to Surprise me, the sticky bar keeps two rows */
+  /* new account (no avatar yet): unmissable last step (owner 2026-12-29) */
+  #ui-welcome{margin:.4rem auto 1rem;padding:1.1rem 1.25rem;border:2px solid var(--accent);border-radius:14px;background:#241214}
+  #ui-welcome[hidden]{display:none}
+  #ui-welcome h2{margin:0 0 .4rem;font-size:1.45rem}
+  #ui-welcome p{margin:.3rem 0;font-size:1.05rem}
+  #ui-welcome .skip a{color:var(--muted)}
   a.pill.home .short{display:none}
-  @media (max-width:520px){a.pill.home .long{display:none} a.pill.home .short{display:inline}}
+  /* phones: icon-only Surprise me and "My apps" keep the sticky bar at two rows */
+  @media (max-width:520px){a.pill.home .long,#ui-surprise .long,#ui-done-go .host{display:none} a.pill.home .short{display:inline}}
+  #ui-done-go{white-space:nowrap}
   #ui-done b{color:#9be2ad}
   #ui-done .go{display:inline-block;padding:.6rem 1.1rem;border-radius:.7rem;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
   #ui-top{position:fixed;right:16px;bottom:1.25rem;z-index:25;opacity:0;visibility:hidden;transform:translateY(8px);
@@ -142,6 +149,11 @@
     <p class="sub" id="who">Loading&hellip;</p>
     <p class="sub">Need help? See <a href="https://wiki.holy-grail.ch/apps/profile-picture/" target="_blank" rel="noopener noreferrer">Profile picture</a> in the wiki.</p>
   </header>
+  <div class="wrap"><section id="ui-welcome" hidden>
+    <h2>&#x1F389; Your account is ready</h2>
+    <p><b>Last step:</b> choose your avatar below. It shows in Jellyfin, Nextcloud and the login. After that you can use everything.</p>
+    <p class="skip"><a id="ui-skip" href="https://sso.holy-grail.ch/">Skip for now &ndash; go to my apps &rarr;</a></p>
+  </section></div>
   <div class="bar" id="ui-bar"><div class="wrap">
     <div class="search">
       <label for="ui-q">Search avatars by name</label>
@@ -150,11 +162,11 @@
     </div>
     <span class="pill cur none" id="ui-cur">No avatar yet</span>
     <span class="spacer"></span>
-    <button type="button" class="pill" id="ui-surprise" title="Show me a random free avatar">&#x1F3B2; Surprise me</button>
-    <a class="pill home off" id="ui-home" href="https://sso.holy-grail.ch/" title="Your apps on sso.holy-grail.ch" aria-label="Go to my apps"><span class="long">Go to my apps</span><span class="short">My apps</span>&nbsp;&rarr;</a>
+    <button type="button" class="pill" id="ui-surprise" title="Show me a random free avatar" aria-label="Surprise me: show a random free avatar">&#x1F3B2;<span class="long"> Surprise me</span></button>
+    <a class="pill home off" id="ui-home" href="https://sso.holy-grail.ch/" title="Your apps on sso.holy-grail.ch" aria-label="Go to my apps"><span class="long">Go to my apps&nbsp;&rarr;</span><span class="short">My apps&nbsp;&rarr;</span></a>
   </div></div>
-  <div class="wrap"><div id="ui-done" hidden><span>&#x2705; <b id="ui-done-name"></b> is your avatar. It shows in Jellyfin, Nextcloud and the login after your next sign-in there.</span>
-    <a class="go" id="ui-done-go" href="https://sso.holy-grail.ch/">Go to my apps &rarr; sso.holy-grail.ch</a></div></div>
+  <div class="wrap"><div id="ui-done" hidden><span>&#x2705; <span id="ui-done-lead"></span><b id="ui-done-name"></b> is your avatar<span id="ui-done-ready"></span>. It shows in Jellyfin, Nextcloud and the login after your next sign-in there.</span>
+    <a class="go" id="ui-done-go" href="https://sso.holy-grail.ch/">Go to my apps &rarr;<span class="host"> sso.holy-grail.ch</span></a></div></div>
   <div class="layout wrap">
     <nav class="cats" id="ui-nav" aria-label="Categories"><p class="hd" aria-hidden="true">Categories</p><ul id="ui-navlist"></ul></nav>
     <main>
@@ -196,8 +208,9 @@ async function load() {
   if (!r.ok) { setMsg("Can't load right now - try again in a minute."); return; }
   const s = await r.json();
   state = s;
-  $("who").textContent = (s.avatars.some(a => a.status === "mine") ? "" : "Your account is ready \u2013 last step: choose your avatar, then go to your apps. ")
-    + "Signed in as " + s.user + ". Each avatar can only belong to one person.";
+  const mine = s.avatars.some(a => a.status === "mine");
+  $("ui-welcome").hidden = !!mine;
+  $("who").textContent = "Signed in as " + s.user + ". Each avatar can only belong to one person.";
   $("ver").textContent = "v" + s.version;
   render(s);
 }
@@ -433,11 +446,17 @@ ro.observe($("ui-bar")); ro.observe($("ui-nav"));
 desktop.addEventListener("change", remeasure);
 
 async function pick(id, name) {
+  const first = !state.avatars.some(a => a.status === "mine");
   setMsg("Saving " + name + "…");
   const r = await fetch("api/pick", {method: "POST", headers: {"Content-Type": "application/json"},
                                      body: JSON.stringify({id})});
   const j = await r.json().catch(() => ({}));
-  if (r.ok) { setMsg(""); $("ui-done-name").textContent = name; $("ui-done").hidden = false; }
+  if (r.ok) {
+    setMsg(""); $("ui-done-name").textContent = name;
+    $("ui-done-lead").textContent = first ? "You're all set! " : "";
+    $("ui-done-ready").textContent = first ? " and your account is ready to use" : "";
+    $("ui-done").hidden = false;
+  }
   else setMsg(j.error || "Couldn't save - try again.");
   load();
 }
