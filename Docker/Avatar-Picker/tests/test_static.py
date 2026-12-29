@@ -162,5 +162,34 @@ class StaticPageTest(unittest.TestCase):
         self.assertEqual(links[0].get("target"), "_blank")
         self.assertIn("noopener", links[0].get("rel", ""))
 
+    # owner 2026-12-28: after the pick a clear way home to sso.holy-grail.ch, above all right after sign-up (mockup option A)
+    def test_go_to_my_apps_button_in_the_bar(self):
+        links = self.find("a", id="ui-home")
+        self.assertEqual(len(links), 1)
+        self.assertEqual(links[0].get("href"), "https://sso.holy-grail.ch/")
+        self.assertIn("off", links[0].get("class", ""), "grey until an avatar is chosen")
+        self.assertRegex(self.html, r'id="ui-home"[^>]*aria-label="Go to my apps"[^>]*><span class="long">Go to my apps</span><span class="short">My apps</span>')
+        self.assertRegex(self.html, r'@media \(max-width:520px\)\{a\.pill\.home \.long\{display:none\}', "short label on phones: the bar keeps two rows")
+
+    def test_button_turns_active_once_an_avatar_is_chosen(self):
+        self.assertRegex(self.js, r'\$\("ui-home"\)\.classList\.toggle\("off", !mine\)')
+
+    def test_done_box_with_the_big_button_stays_after_a_pick(self):
+        box = self.find("div", id="ui-done")
+        self.assertEqual(len(box), 1)
+        self.assertIn("hidden", box[0])
+        self.assertEqual(len(self.find("a", id="ui-done-go", href="https://sso.holy-grail.ch/")), 1)
+        self.assertRegex(self.js, r'\$\("ui-done"\)\.hidden = false')
+        self.assertNotRegex(self.js, r'setMsg\(r\.ok \? name \+ " is yours\."', "the pick result no longer only fades away")
+
+    def test_done_box_is_below_the_sticky_bar_inside_the_column(self):
+        between = self.html[self.html.index('id="ui-bar"'):self.html.index('id="ui-done"')]
+        self.assertIn("</div></div>", between, "the bar is closed before the box: it scrolls away and does not stay stuck on a phone")
+        self.assertRegex(self.html, r'<div class="wrap"><div id="ui-done"')
+
+    def test_next_step_said_while_there_is_no_avatar_yet(self):
+        self.assertIn("Your account is ready", self.js)
+        self.assertIn("last step: choose your avatar", self.js)
+
 if __name__ == "__main__":
     unittest.main()
