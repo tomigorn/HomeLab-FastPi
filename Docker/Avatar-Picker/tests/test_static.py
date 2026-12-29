@@ -166,7 +166,6 @@ class StaticPageTest(unittest.TestCase):
     def test_go_to_my_apps_button_in_the_bar(self):
         links = self.find("a", id="ui-home")
         self.assertEqual(len(links), 1)
-        self.assertEqual(links[0].get("href"), "https://sso.holy-grail.ch/")
         self.assertIn("off", links[0].get("class", ""), "grey until an avatar is chosen")
         self.assertRegex(self.html, r'id="ui-home"[^>]*aria-label="Go to my apps"[^>]*><span class="long">Go to my apps&nbsp;&rarr;</span><span class="short">My apps&nbsp;&rarr;</span>')
         self.assertRegex(self.html, r'@media \(max-width:520px\)\{a\.pill\.home \.long,#ui-surprise \.long,', "short labels on phones")
@@ -174,6 +173,14 @@ class StaticPageTest(unittest.TestCase):
 
     def test_button_turns_active_once_an_avatar_is_chosen(self):
         self.assertRegex(self.js, r'\$\("ui-home"\)\.classList\.toggle\("off", !mine\)')
+
+    def test_button_cannot_be_used_without_an_avatar(self):
+        # mandatory avatar: without one the bar button has no target and says why
+        home = self.find("a", id="ui-home")[0]
+        self.assertNotIn("href", home, "no href until an avatar is chosen")
+        self.assertEqual(home.get("aria-disabled"), "true")
+        self.assertRegex(self.js, r'mine \? h\.setAttribute\("href", APPS\) : h\.removeAttribute\("href"\)')
+        self.assertRegex(self.js, r'const APPS = "https://sso\.holy-grail\.ch/"')
 
     def test_done_box_with_the_big_button_stays_after_a_pick(self):
         box = self.find("div", id="ui-done")
@@ -193,9 +200,11 @@ class StaticPageTest(unittest.TestCase):
         box = self.find("section", id="ui-welcome")
         self.assertEqual(len(box), 1)
         self.assertIn("hidden", box[0])
-        self.assertRegex(self.html, r'id="ui-welcome"[^>]*>\s*<h2>[^<]*Your account is ready</h2>')
+        # owner 2026-12-29: "almost ready", and the avatar is mandatory: no skip
+        self.assertRegex(self.html, r'id="ui-welcome"[^>]*>\s*<h2>[^<]*Your account is almost ready</h2>')
         self.assertIn("Last step", self.html)
-        self.assertEqual(len(self.find("a", id="ui-skip", href="https://sso.holy-grail.ch/")), 1)
+        self.assertEqual(self.find("a", id="ui-skip"), [])
+        self.assertNotIn("Skip for now", self.html)
         self.assertRegex(self.js, r'\$\("ui-welcome"\)\.hidden = !!mine')
 
     def test_welcome_box_sits_in_the_content_column(self):

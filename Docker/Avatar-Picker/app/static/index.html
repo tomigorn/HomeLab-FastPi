@@ -125,7 +125,6 @@
   #ui-welcome[hidden]{display:none}
   #ui-welcome h2{margin:0 0 .4rem;font-size:1.45rem}
   #ui-welcome p{margin:.3rem 0;font-size:1.05rem}
-  #ui-welcome .skip a{color:var(--muted)}
   a.pill.home .short{display:none}
   /* phones: icon-only Surprise me and "My apps" keep the sticky bar at two rows */
   @media (max-width:520px){a.pill.home .long,#ui-surprise .long,#ui-done-go .host{display:none} a.pill.home .short{display:inline}}
@@ -150,9 +149,8 @@
     <p class="sub">Need help? See <a href="https://wiki.holy-grail.ch/apps/profile-picture/" target="_blank" rel="noopener noreferrer">Profile picture</a> in the wiki.</p>
   </header>
   <div class="wrap"><section id="ui-welcome" hidden>
-    <h2>&#x1F389; Your account is ready</h2>
+    <h2>&#x1F389; Your account is almost ready</h2>
     <p><b>Last step:</b> choose your avatar below. It shows in Jellyfin, Nextcloud and the login. After that you can use everything.</p>
-    <p class="skip"><a id="ui-skip" href="https://sso.holy-grail.ch/">Skip for now &ndash; go to my apps &rarr;</a></p>
   </section></div>
   <div class="bar" id="ui-bar"><div class="wrap">
     <div class="search">
@@ -163,7 +161,7 @@
     <span class="pill cur none" id="ui-cur">No avatar yet</span>
     <span class="spacer"></span>
     <button type="button" class="pill" id="ui-surprise" title="Show me a random free avatar" aria-label="Surprise me: show a random free avatar">&#x1F3B2;<span class="long"> Surprise me</span></button>
-    <a class="pill home off" id="ui-home" href="https://sso.holy-grail.ch/" title="Your apps on sso.holy-grail.ch" aria-label="Go to my apps"><span class="long">Go to my apps&nbsp;&rarr;</span><span class="short">My apps&nbsp;&rarr;</span></a>
+    <a class="pill home off" id="ui-home" aria-disabled="true" title="Choose an avatar first" aria-label="Go to my apps"><span class="long">Go to my apps&nbsp;&rarr;</span><span class="short">My apps&nbsp;&rarr;</span></a>
   </div></div>
   <div class="wrap"><div id="ui-done" hidden><span>&#x2705; <span id="ui-done-lead"></span><b id="ui-done-name"></b> is your avatar<span id="ui-done-ready"></span>. It shows in Jellyfin, Nextcloud and the login after your next sign-in there.</span>
     <a class="go" id="ui-done-go" href="https://sso.holy-grail.ch/">Go to my apps &rarr;<span class="host"> sso.holy-grail.ch</span></a></div></div>
@@ -183,6 +181,7 @@
   <button type="button" class="pill" id="ui-top" aria-label="Back to top">&#x2191; Back to top</button>
 <script>
 const $ = id => document.getElementById(id);
+const APPS = "https://sso.holy-grail.ch/";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const desktop = matchMedia("(min-width: 1000px)");
 const behavior = () => reduced.matches ? "auto" : "smooth";
@@ -306,6 +305,9 @@ function renderCurrent(s) {
   el.id = "ui-cur";
   old.replaceWith(el);
   $("ui-home").classList.toggle("off", !mine);
+  const h = $("ui-home"); mine ? h.setAttribute("href", APPS) : h.removeAttribute("href");
+  h.setAttribute("aria-disabled", String(!mine));
+  h.title = mine ? "Your apps on sso.holy-grail.ch" : "Choose an avatar first";
 }
 
 /* ---- search ---- */
