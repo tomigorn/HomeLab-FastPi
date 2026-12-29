@@ -9,7 +9,11 @@ services:
 # It never updates anything: it lists running containers and tells you
 # which images have a newer version available. Config lives in cup.json.
   cup:
-    image: ghcr.io/sergi0g/cup:${CUP_IMAGE_TAG:-v3.6.0}
+    # Own build of upstream Cup v3.6.0 + reviewed fix PR #184 (a registry 429 no longer ends the process; upstream issue #179), upstream's own Dockerfile at the pinned commit.
+    # Switch back to ghcr.io/sergi0g/cup:<release> once a release contains #184: Docker/CUSTOMIZATIONS.md "Cup".
+    image: cup:3.6.0-pr184
+    build:
+      context: https://github.com/sergi0g/cup.git#b1c7cd73088587ac39161eb98fa94765d7e2a574
     container_name: Cup
     user: "65024:65024"
     # cup.json "servers": fastpi and beefy (reachable through the DOCKER-USER guard, port 8000
@@ -74,7 +78,11 @@ services:
 # Same image in agent mode: reads fastpi's images through the bridged socket and
 # serves them to the server above as server "fastpi" (like beefy and tower).
   cup-agent-fastpi:
-    image: ghcr.io/sergi0g/cup:${CUP_IMAGE_TAG:-v3.6.0}
+    # Own build of upstream Cup v3.6.0 + reviewed fix PR #184 (a registry 429 no longer ends the process; upstream issue #179), upstream's own Dockerfile at the pinned commit.
+    # Switch back to ghcr.io/sergi0g/cup:<release> once a release contains #184: Docker/CUSTOMIZATIONS.md "Cup".
+    image: cup:3.6.0-pr184
+    build:
+      context: https://github.com/sergi0g/cup.git#b1c7cd73088587ac39161eb98fa94765d7e2a574
     container_name: cup-agent-fastpi
     user: "65025:65025"   # the bridged proxy socket is 0666, so no root needed to read it
     command: -c /config/cup.json serve

@@ -423,11 +423,11 @@ def _rows_of(project):
     return [r for r in _conf_rows() if r["project"] == project]
 
 
-def test_cup_auto_updates_with_a_functional_check():
+def test_cup_is_an_own_build_listed_as_notify():
     if not (DOCKER / "Cup").exists():
         return
     (row,) = _rows_of("Cup")
-    assert row["tier"] == "auto" and row["services"] == [] and "127.0.0.1:8000/api/v3/json" in row["check"]
+    assert row["tier"] == "notify" and row["services"] == []
 
 
 GRAFANA_EXPORTERS = {"node-exporter", "blackbox-exporter", "blackbox-exporter-wan", "json-exporter"}

@@ -36,6 +36,16 @@ CVEs: the weekly Trivy image scan scans fastpi's local images directly and, for 
 
 After editing a config: `docker restart cup-agent-fastpi Cup` (fastpi) or `docker restart cup-agent` (beefy).
 
+## Own image (registry 429 fix)
+
+Cup v3.6.0 exits on a registry 429 (`error!` ends the process; upstream issue sergi0g/cup#179), so Docker Hub rate limits sent `Cup` into a restart loop. Both services run `cup:3.6.0-pr184`: upstream v3.6.0 + the reviewed fix PR #184 (commit `b1c7cd73088587ac39161eb98fa94765d7e2a574`, unmerged; only error handling, no new endpoints). Built with upstream's own Dockerfile from that pinned commit (git `build.context` in `docker-compose.yaml`); the weekly `rebuild-local.conf` entry (Fri) rebuilds the same commit on a fresh base, tests it and recreates.
+
+| What | Command |
+|---|---|
+| Rebuild + recreate now | `Docker/_global/scripts/update-project.sh Docker/Cup build` (heavy Rust build; `flock ~/.cache/claude-work/rust-build.lock` first) |
+| Test (fake registries answering 429, `check` and `serve` must survive) | `bash tests/blackbox/run.sh [IMAGE]`; against `ghcr.io/sergi0g/cup:v3.6.0` it fails (red) |
+| Back to the official image | when a Cup release contains #184 (roadmap line): steps in `../CUSTOMIZATIONS.md` "Cup" |
+
 ## Check
 
 ```bash

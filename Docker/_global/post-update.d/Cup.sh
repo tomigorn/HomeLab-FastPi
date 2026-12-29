@@ -16,3 +16,8 @@ if want cup cup-agent-fastpi; then
   up=$(docker inspect -f '{{.State.StartedAt}}' Cup cup-agent-fastpi 2>/dev/null | while read -r t; do echo $(( $(date +%s) - $(date -d "$t" +%s) )); done | sort -n | head -1)
   check cup.no-crash-loop '^stable, up [0-9]{2,} s' "$([[ $a == "$b" && $b != *restarting* && $b != *exited* ]] && echo "stable, up ${up:-0} s: $b" || echo "restarting: $a -> $b")"
 fi
+# Own image: upstream v3.6.0 + reviewed PR #184 (a registry 429 no longer ends the process), Docker/CUSTOMIZATIONS.md "Cup".
+if want cup cup-agent-fastpi; then
+  check cup.own-image '^cup:3\.6\.0-pr184 cup:3\.6\.0-pr184$' "$(docker inspect -f '{{.Config.Image}}' Cup cup-agent-fastpi 2>&1 | xargs)"
+  check cup.survives-429 '^OK$' "$(bash "$CUPD/tests/blackbox/run.sh" 2>&1 | grep -x -e OK -e 'FAILED.*' | head -1)"
+fi
