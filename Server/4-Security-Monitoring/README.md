@@ -343,7 +343,7 @@ Nightly nmap scan of the LAN, every open port not in the reviewed baseline alert
 `fastpi, ~/Projects/Server/4-Security-Monitoring:`
 
     ./network_scan.py new                         # open ports not in the baseline
-    ./network_scan.py accept <device> <port>      # expected: take it into the baseline (the alert clears)
+    ./network_scan.py accept <device> <port>...   # expected: take it into the baseline (the alert clears); several ports of one device in one call
     ./network_scan.py accept --all                # everything of the last scan (first install only)
     sudo systemctl start network-scan             # scan now
 

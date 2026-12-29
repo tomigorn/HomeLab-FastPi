@@ -9,6 +9,7 @@
 The baseline and scan results hold MACs and device names, so they live in /var/lib/network-scan (private), never in the repo.
 """
 import json
+import re
 import os
 import subprocess
 import sys
@@ -146,16 +147,36 @@ def cmd_new():
         print(f"{k} {p}    # {ip}")
 
 
+PORT_ARG = re.compile(r"(tcp|udp)/\d+")
+
+
+def accept_selection(args):
+    """None for --all, else [(device, port)]: each device is followed by one or more ports (`<device> <port>... [<device> <port>...]`); anything else is a ValueError."""
+    if args == ["--all"]:
+        return None
+    sel, dev, need = [], None, False
+    for a in args:
+        if PORT_ARG.fullmatch(a):
+            if dev is None:
+                raise ValueError(f"port {a} before any device")
+            sel.append((dev, a)); need = False
+        else:
+            if need:
+                raise ValueError(f"device {dev} has no port")
+            dev, need = a, True
+    if not sel or need:
+        raise ValueError("every device needs at least one port")
+    return sel
+
+
 def cmd_accept(args):
     last = _load(LAST, None)
     if not last:
         sys.exit("no scan yet: network_scan.py scan")
-    if args == ["--all"]:
-        sel = None
-    elif args and len(args) % 2 == 0:
-        sel = list(zip(args[0::2], args[1::2]))
-    else:
-        sys.exit("usage: network_scan.py accept --all | <device> <port> [...]")
+    try:
+        sel = accept_selection(args)
+    except ValueError as e:
+        sys.exit(f"{e}\nusage: network_scan.py accept --all | <device> <port>... [<device> <port>...]")
     base = accept(_load(BASELINE, {"ports": {}}), last["devices"], sel)
     _write(BASELINE, json.dumps(base, indent=1, sort_keys=True))
     new = diff(last["devices"], base)

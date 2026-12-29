@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from network_scan import accept, diff, parse_nmap_xml, render_metrics  # noqa: E402
+from network_scan import accept, accept_selection, diff, parse_nmap_xml, render_metrics  # noqa: E402
 
 DISCOVERY = """<?xml version="1.0"?>
 <nmaprun>
@@ -95,8 +95,22 @@ def test_accept():
     check("accept all: then nothing new", diff(scan(), everything), [])
 
 
+
+def test_accept_selection():
+    # 2026-12-29: "accept <mac> tcp/22 tcp/80 ..." paired the ports with each other and silently took only tcp/22
+    mac = "60:be:b4:17:0d:e0"
+    check("one device, several ports", accept_selection([mac, "tcp/22", "tcp/80", "udp/53"]), [(mac, "tcp/22"), (mac, "tcp/80"), (mac, "udp/53")])
+    check("pairs still work", accept_selection([mac, "tcp/22", "ip:192.168.1.2", "tcp/443"]), [(mac, "tcp/22"), ("ip:192.168.1.2", "tcp/443")])
+    check("--all", accept_selection(["--all"]), None)
+    for bad in ([], [mac], ["tcp/22", "tcp/80"], [mac, "tcp/22", "tcp/80", "ip:192.168.1.2"], [mac, "22"]):
+        try:
+            accept_selection(bad)
+            check(f"refused: {bad}", "accepted", "refused")
+        except ValueError:
+            check(f"refused: {bad}", "refused", "refused")
+
 if __name__ == "__main__":
-    for t in (test_parse, test_diff, test_personal_devices, test_metrics, test_accept):
+    for t in (test_parse, test_diff, test_personal_devices, test_metrics, test_accept, test_accept_selection):
         try:
             t()
         except Exception as e:  # a missing function counts as a failure, not a crash
