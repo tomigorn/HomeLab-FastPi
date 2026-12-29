@@ -510,27 +510,42 @@ def waker_gate(url, host):
     return gate
 
 
-@contextlib.contextmanager
-def tunnel(host, remote_port):
-    """ssh -L to beefy's 127.0.0.1:<port>: rides the allowed ssh path, no firewall change."""
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    proc = subprocess.Popen(["ssh", "-N", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ExitOnForwardFailure=yes",
-                             "-L", f"127.0.0.1:{port}:127.0.0.1:{remote_port}", host],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-    try:
+def _open_tunnel(host, remote_port, tries=5):
+    """The local port is picked, closed, then handed to ssh: another process can take it in between. ssh then refuses it (ExitOnForwardFailure): a new port.
+    Ready only while ssh still runs, so a connection to someone else who took the port never counts."""
+    for _ in range(tries):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        proc = subprocess.Popen(["ssh", "-N", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ExitOnForwardFailure=yes",
+                                 "-L", f"127.0.0.1:{port}:127.0.0.1:{remote_port}", host],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         deadline = time.monotonic() + 20
         while True:
             if proc.poll() is not None:
-                raise SyncError(f"ssh tunnel: {proc.stderr.read().decode(errors='replace').strip()[:200]}")
+                err = proc.stderr.read().decode(errors="replace").strip()
+                if re.search(r"Address (already )?in use", err):
+                    break
+                raise SyncError(f"ssh tunnel: {err[:200]}")
             try:
                 socket.create_connection(("127.0.0.1", port), timeout=1).close()
-                break
+                time.sleep(0.3)
+                if proc.poll() is None:
+                    return proc, port
+                continue
             except OSError:
                 if time.monotonic() > deadline:
+                    proc.terminate()
                     raise SyncError("ssh tunnel: timeout")
                 time.sleep(0.3)
+    raise SyncError(f"ssh tunnel: no free local port after {tries} tries")
+
+
+@contextlib.contextmanager
+def tunnel(host, remote_port):
+    """ssh -L to beefy's 127.0.0.1:<port>: rides the allowed ssh path, no firewall change."""
+    proc, port = _open_tunnel(host, remote_port)
+    try:
         yield f"http://127.0.0.1:{port}"
     finally:
         proc.terminate()

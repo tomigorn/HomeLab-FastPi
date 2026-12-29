@@ -1,4 +1,4 @@
-import base64, contextlib, hashlib, importlib.util, json, pathlib, re, shutil, socket, sys, tempfile, threading, unittest
+import base64, contextlib, hashlib, os, unittest.mock, importlib.util, json, pathlib, re, shutil, socket, sys, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -553,6 +553,46 @@ class SeerrRunner(unittest.TestCase):
         with self.assertRaises(sync.SyncError):
             sync.seerr_runner("h", b"", lambda c, s: (0, "not json", ""))("me", BASE + "/img/fox.png")
 
+
+
+class Tunnel(unittest.TestCase):
+    """The tunnel's local port is picked, closed, then handed to ssh: another process can take it in between (same race as the importer's black-box harness, 2026-12-29)."""
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        fake = self.tmp / "ssh"
+        fake.write_text("""#!/usr/bin/env python3
+import os, pathlib, re, socket, sys, time
+n = pathlib.Path(os.environ["FAKE_DIR"]) / "calls"
+calls = int(n.read_text()) + 1 if n.exists() else 1
+n.write_text(str(calls))
+port = int(re.search(r"127.0.0.1:(\\d+):", " ".join(sys.argv)).group(1))
+if calls <= int(os.environ.get("FAKE_BUSY", "0")):
+    sys.stderr.write(f"bind [127.0.0.1]:{port}: Address already in use\\nCould not request local forwarding.\\n"); sys.exit(255)
+s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1", port)); s.listen(5)
+time.sleep(30)
+""")
+        fake.chmod(0o755)
+        self.env = mock_env = {"PATH": f"{self.tmp}:{os.environ['PATH']}", "FAKE_DIR": str(self.tmp)}
+        self.patch = unittest.mock.patch.dict(os.environ, mock_env)
+        self.patch.start(); self.addCleanup(self.patch.stop)
+
+    def calls(self):
+        return int((self.tmp / "calls").read_text())
+
+    def test_port_taken_by_another_process_is_retried_on_a_new_port(self):
+        os.environ["FAKE_BUSY"] = "1"
+        with sync.tunnel("beefy-direct", 8096) as url:
+            self.assertRegex(url, r"^http://127\.0\.0\.1:\d+$")
+            socket.create_connection(("127.0.0.1", int(url.rsplit(":", 1)[1])), timeout=2).close()
+        self.assertEqual(self.calls(), 2)
+
+    def test_ssh_failing_for_another_reason_is_an_error(self):
+        os.environ["FAKE_BUSY"] = "9"
+        with self.assertRaises(sync.SyncError):
+            with sync.tunnel("beefy-direct", 8096):
+                pass
 
 if __name__ == "__main__":
     unittest.main()

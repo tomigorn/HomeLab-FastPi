@@ -32,7 +32,7 @@ The pick is stored in Authentik (`attributes.avatar`, the source of truth). Each
 | App | Supported | How |
 |---|---|---|
 | Authentik | yes (source) | the picker writes `attributes.avatar`; tenant avatars `attributes.avatar,initials` |
-| Jellyfin (beefy) | yes | `ssh -L` (beefy-direct) to `127.0.0.1:8096`, user by name (case-insensitive), `POST /UserImage` with the PNG. Key `secrets/jellyfin_api_key` (Jellyfin API key `avatar-sync`). Also `picture` claim at login |
+| Jellyfin (beefy) | yes | `ssh -L` (beefy-direct) to `127.0.0.1:8096` (local port taken meanwhile: a new one, up to 5 tries; up only while ssh runs), user by name (case-insensitive), `POST /UserImage` with the PNG. Key `secrets/jellyfin_api_key` (Jellyfin API key `avatar-sync`). Also `picture` claim at login |
 | Seerr (beefy) | yes | API cannot set an avatar: `scripts/seerr-avatar.py` over ssh on stdin, runs as Seerr's uid 65109. User = `linked_accounts` (provider `holy-grail`). Jellyfin-linked: new `avatarVersion` + empty cache (follows Jellyfin, runs after it). OIDC user: new URL if the old one is a picker URL |
 | Home Assistant | yes | websocket `person/update` `picture` = picker URL. Person = id `slug(username)` (`jane-admin` → `jane_admin`) or name equal to the username. Token `secrets/ha_token` (600, long-lived token of `jane-admin`); no file = target inactive, active on the next run once it exists |
 | Nextcloud (tower) | prepared, inactive | `ssh tower-direct` → `docker exec -u www-data nextcloud php` → `IAvatarManager` with the PNG on stdin; only while tower's waker says up. Active once `secrets/nextcloud_users.json` (`{"<username>": "<Nextcloud uid = Authentik user uuid>"}`) exists. Until then: `picture` claim at login |
