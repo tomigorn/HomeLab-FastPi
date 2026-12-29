@@ -71,6 +71,13 @@ def parse_conf(text: str) -> list[dict]:
     return rows
 
 
+def failure_lines(text: str, tail: int = 15) -> list[str]:
+    """The failed tests' names (unittest 'ERROR:' / 'FAIL:' lines) plus the last lines of the output, for the journal."""
+    lines = [x.rstrip() for x in (text or "").strip().splitlines()]
+    names = [x for x in lines if x.startswith(("ERROR: ", "FAIL: "))]
+    return names + [x for x in lines[-tail:] if x not in names]
+
+
 def run_test_step(row: dict, cwd: Path, env: dict) -> subprocess.CompletedProcess:
     return sh(["bash", "-c", row["test"]], cwd=cwd, env=env, timeout=row["test_timeout"])
 
@@ -502,6 +509,8 @@ def _rebuild(row: dict, entry: dict, dry: bool, undo: dict) -> tuple[str, str]:
         r = run_test_step(row, d, env)
         log(f"  test: rc={r.returncode}")
         if r.returncode != 0:
+            for line in failure_lines(r.stdout + r.stderr):
+                log(f"  | {line[:300]}")
             retag(old)
             revert_pins()
             return "test_failed", ((r.stdout + r.stderr).strip().splitlines() or ["test failed"])[-1][-200:]

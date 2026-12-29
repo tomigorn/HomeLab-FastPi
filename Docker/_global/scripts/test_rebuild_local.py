@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from rebuild_local import (  # noqa: E402
+    failure_lines,
     DOCKER,
     alert_message,
     build_with_retry,
@@ -437,6 +438,16 @@ def test_update_project_exit_2_moves_the_tag_back():
     assert text == "FROM alpine:3.20@sha256:aaa\n", text
     assert tags and tags[-1] == ["sha256:old", "img:1"], tags
 
+
+
+def test_failure_lines_name_the_failed_tests_and_keep_the_tail():
+    # 2026-12-28: Audiobook-Requests failed once with only "FAILED (errors=1)" in the journal, the rerun passed: the next failure must say which test
+    out = "\n".join(["ok 1", "ERROR: test_retry (__main__.Upstream.test_retry)", "Traceback (most recent call last):", "  File \"x.py\", line 3", "TimeoutError: timed out",
+                      "FAIL: test_order (__main__.Queue.test_order)", "AssertionError: 1 != 2"] + [f"noise {i}" for i in range(40)] + ["Ran 103 tests in 165s", "FAILED (errors=1, failures=1)"])
+    lines = failure_lines(out)
+    assert "ERROR: test_retry (__main__.Upstream.test_retry)" in lines and "FAIL: test_order (__main__.Queue.test_order)" in lines
+    assert lines[-1] == "FAILED (errors=1, failures=1)" and len(lines) <= 2 + 15
+    assert failure_lines("") == []
 
 if __name__ == "__main__":
     fails = 0
