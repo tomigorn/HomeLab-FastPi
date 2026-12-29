@@ -5,6 +5,7 @@ Peers: the importer trusts callers by address. Everything runs on loopback, so t
 import atexit
 import http.client
 import json
+import re
 import os
 import shlex
 import shutil
@@ -71,12 +72,18 @@ class Service:
         self.log = open(self.tmp / "importer.log", "wb")
         self.proc = None
 
-    def start(self, timeout=20):
+    def start(self, timeout=20, tries=5):
+        """free_port() closes its socket before the importer binds the port: another process can take it in between (2026-12-28, a night with many jobs). Then: a new port, start again."""
         cmd = shlex.split(os.environ.get("IMPORTER_CMD", DEFAULT_CMD))
         t0 = time.monotonic()
+        seen = len(self.log_text())
         self.proc = subprocess.Popen(cmd, env=self.env, cwd=self.tmp, stdout=self.log, stderr=subprocess.STDOUT)
         while time.monotonic() - t0 < timeout:
             if self.proc.poll() is not None:
+                if tries > 1 and re.search(r"Address (already )?in use", self.log_text()[seen:]):
+                    self.port = free_port()
+                    self.env["PORT"] = str(self.port)
+                    return self.start(timeout, tries - 1)
                 raise RuntimeError(f"importer exited {self.proc.returncode}: {self.log_text()[-2000:]}")
             try:
                 if self.request("GET", "/health", peer="other")[0] == 200:
