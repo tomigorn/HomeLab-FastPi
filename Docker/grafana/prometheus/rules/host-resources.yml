@@ -58,7 +58,7 @@ groups:
             {{ $value | printf "%.0f" }}% free and falling for 1 h (6 h and 2 h trend; a one-time jump such as a backup landing does not count once the line is flat again). Find what writes: sudo du -xh --max-depth=2 {{ $labels.mountpoint }} | sort -h | tail.
 
       - alert: HostFilesystemReadOnly
-        expr: node_filesystem_readonly{job="raspberry-pi",fstype=~"ext4|xfs|btrfs"} == 1
+        expr: node_filesystem_readonly{job="raspberry-pi",fstype=~"ext4|xfs|btrfs",mountpoint!~"/var/lib/docker/.+"} == 1   # docker build mounts (buildkit-mount*) are read-only binds of the same disk
         for: 2m
         labels:
           severity: critical

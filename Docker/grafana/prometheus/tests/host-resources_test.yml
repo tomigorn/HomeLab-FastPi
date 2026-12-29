@@ -93,9 +93,11 @@ tests:
         alertname: HostFilesystemFillingUp
         exp_alerts: []
 
-  - name: read-only filesystem is critical; ramfs credential mounts are ignored
+  - name: read-only filesystem is critical; ramfs credential mounts and docker build mounts are ignored
     interval: 1m
     input_series:
+      - series: 'node_filesystem_readonly{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/var/lib/docker/tmp/buildkit-mount345854795"}'
+        values: '1x15'
       - series: 'node_filesystem_readonly{job="raspberry-pi",instance="node-exporter:9100",device="/dev/nvme0n1p2",fstype="ext4",mountpoint="/"}'
         values: '0x5 1x10'
       - series: 'node_filesystem_readonly{job="raspberry-pi",instance="node-exporter:9100",device="ramfs",fstype="ramfs",mountpoint="/run/credentials/systemd-sysctl.service"}'
