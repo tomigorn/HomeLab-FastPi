@@ -612,27 +612,16 @@
     {
       "type": "stat",
       "title": "Limit reached in ~ (estimate)",
-      "description": "Days until each disk reaches its limit (not 100 %) if it keeps filling like in the last 30 days: where predict_linear's line of free space reaches the limit's reserve (1 h steps). SSD also: days until the nightly mover starts (70 %). An estimate: one big download, the mover or a delete changes it. Limits (never filled to 100 %): SSD 80 % = mergerfs keeps 1479G free per SSD, new downloads then go to the HDD (the nightly mover starts at 70 % and moves down to 60 %); HDD 90 % = 2800G kept free, Radarr/Sonarr stop importing; audiobook disk 80 % (red on the audiobook bar; nothing stops writes, the fastpi disk alert fires at 85 %).",
+      "description": "Days until each disk reaches its limit (not 100 %) if it keeps filling like in the last 30 days: where predict_linear's line of free space reaches the limit's reserve (1 h steps). The SSD has no forecast of its own: the nightly mover holds it at ~70 % (sawtooth), so the beefy pool (SSD + HDD together, the mover only shifts bytes between them) carries the forecast, with both reserves (SSD 80 % + HDD 90 %). A mover that does not keep up shows as the warning BeefyMoverNotKeepingUp (SSD above 75 % after the night window, 2 nights in a row). An estimate: one big download, the mover or a delete changes it. Limits (never filled to 100 %): SSD 80 % = mergerfs keeps 1479G free per SSD, new downloads then go to the HDD (the nightly mover starts at 70 % and moves down to 60 %); HDD 90 % = 2800G kept free, Radarr/Sonarr stop importing; audiobook disk 80 % (red on the audiobook bar; nothing stops writes, the fastpi disk alert fires at 85 %).",
       "targets": [
         {
           "refId": "A",
-          "expr": "homelab:storage_days_until_limit{disk=\"beefy-ssd\"} or (0 * homelab:storage_growth_bytes_per_day{disk=\"beefy-ssd\"} - 1)",
+          "expr": "homelab:storage_days_until_limit{disk=\"beefy-pool\"} or (0 * homelab:storage_growth_bytes_per_day{disk=\"beefy-pool\"} - 1)",
           "datasource": {
             "type": "prometheus",
             "uid": "dfc6abdxzsem8a"
           },
-          "legendFormat": "beefy SSD → 80 %",
-          "instant": true,
-          "range": false
-        },
-        {
-          "refId": "B",
-          "expr": "homelab:storage_days_until_mover{disk=\"beefy-ssd\"} or (0 * homelab:storage_growth_bytes_per_day{disk=\"beefy-ssd\"} - 1)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "dfc6abdxzsem8a"
-          },
-          "legendFormat": "SSD mover starts (70 %)",
+          "legendFormat": "beefy SSD + HDD → limits",
           "instant": true,
           "range": false
         },
@@ -759,12 +748,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "homelab:storage_growth_bytes_per_day{disk=\"beefy-ssd\"} * 30",
+          "expr": "homelab:storage_growth_bytes_per_day{disk=\"beefy-pool\"} * 30",
           "datasource": {
             "type": "prometheus",
             "uid": "dfc6abdxzsem8a"
           },
-          "legendFormat": "beefy SSD",
+          "legendFormat": "beefy pool (SSD + HDD)",
           "instant": true,
           "range": false
         },

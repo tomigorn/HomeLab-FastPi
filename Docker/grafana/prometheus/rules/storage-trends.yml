@@ -1,9 +1,11 @@
 # Storage trends for the Grafana dashboard "Storage" (uid storage) and the daily digest: used, size, each disk's limit, the 30-day trend and the days until the limit.
-# Disks: beefy-ssd and beefy-hdd (beefy_storage.prom, kept while beefy sleeps), fastpi-audiobooks (/mnt/seagate-black: audiobooks + podcasts), total = the three (absent while one is missing).
+# Disks: beefy-ssd and beefy-hdd (+ the forecast-only pool beefy-pool) (beefy_storage.prom, kept while beefy sleeps), fastpi-audiobooks (/mnt/seagate-black: audiobooks + podcasts), total = the three (absent while one is missing).
 # used = size - free and size = used + avail, as df counts it: the ext4 root reserve is neither used nor free.
 # Limits (a disk is never filled to 100 %): beefy SSD 80 % (mergerfs minfreespace 1479G per SSD: new downloads go to the HDD), beefy HDD 90 % (minfreespace 2800G; Radarr/Sonarr refuse imports at 5758 GiB pool free = all three reserves), fastpi audiobook disk 80 % (no app stops there: red on the audiobook bar, HostFilesystemSpaceLow at 85 %). The mover starts at 70 % on the SSD (beefy /etc/beefy-mover.conf START_USED_PCT). Keep in sync with beefy's fstab and beefy-mover.conf.
 # total: size = the sum of the usable space (each disk's size x its limit), so its limit is 100 % of that.
-# Trend: a 30-day fit on 1 h steps (subquery, so the 400-day raw history counts from day one). growth = -deriv(avail) per day; days until the limit = where predict_linear's line of free space reaches the limit's reserve, only while filling, 0 once reached. An estimate: one big download, the mover or a delete moves it.
+# Trend: a 30-day fit on 1 h steps (subquery, so the 400-day raw history counts from day one). growth = -deriv(avail) per day; days until the limit = where predict_linear's line of free space reaches the limit's reserve, only while filling, 0 once reached. An estimate: one big download or a delete moves it.
+# The beefy SSD has NO fit of its own (owner 2026-12-31): the mover holds it at ~70 % every night (sawtooth), so a fit over it is noise. Its forecast is the pool beefy-pool = SSD + HDD together (the mover only shifts bytes between them; reserves SSD 80 % + HDD 90 %), only in the fit/growth/days records, not in used/size/limit. The HDD keeps its own fit (it rises with every move: read it with the pool).
+# BeefyMoverNotKeepingUp (warning): the SSD fill at 05:00 UTC (after the longest mover window) above 75 % on 2 nights in a row. Replaces homelab:storage_days_until_mover (days until the SSD reaches the mover's 70 % start: meaningless when the mover holds it there).
 # Tests: prometheus/tests/storage-trends_test.yml
 groups:
   - name: storage-trends
@@ -38,21 +40,36 @@ groups:
         expr: homelab:storage_used_bytes / homelab:storage_size_bytes
       - record: homelab:storage_fit_avail_bytes
         expr: |-
-          predict_linear((sum by (disk) (label_replace(beefy_storage_avail_bytes{branch=~"ssd|hdd"}, "disk", "beefy-$1", "branch", "(.+)"))
+          predict_linear((sum by (disk) (label_replace(beefy_storage_avail_bytes{branch="hdd"}, "disk", "beefy-$1", "branch", "(.+)"))
             or sum by (disk) (label_replace(node_filesystem_avail_bytes{job="raspberry-pi",mountpoint="/mnt/seagate-black"}, "disk", "fastpi-audiobooks", "", "")))[30d:1h], 0)
+          or label_replace(predict_linear(sum(beefy_storage_avail_bytes{branch=~"ssd|hdd"})[30d:1h], 0) and on() (count(homelab:storage_disk_used_bytes{disk=~"beefy-.*"}) == 2), "disk", "beefy-pool", "", "")
           or label_replace(predict_linear((sum(beefy_storage_avail_bytes{branch=~"ssd|hdd"}) + sum(node_filesystem_avail_bytes{job="raspberry-pi",mountpoint="/mnt/seagate-black"}))[30d:1h], 0) and on() (count(homelab:storage_disk_used_bytes) == 3), "disk", "total", "", "")
       - record: homelab:storage_growth_bytes_per_day
         expr: |-
           -86400 * (
-            deriv((sum by (disk) (label_replace(beefy_storage_avail_bytes{branch=~"ssd|hdd"}, "disk", "beefy-$1", "branch", "(.+)"))
+            deriv((sum by (disk) (label_replace(beefy_storage_avail_bytes{branch="hdd"}, "disk", "beefy-$1", "branch", "(.+)"))
               or sum by (disk) (label_replace(node_filesystem_avail_bytes{job="raspberry-pi",mountpoint="/mnt/seagate-black"}, "disk", "fastpi-audiobooks", "", "")))[30d:1h])
+            or label_replace(deriv(sum(beefy_storage_avail_bytes{branch=~"ssd|hdd"})[30d:1h]) and on() (count(homelab:storage_disk_used_bytes{disk=~"beefy-.*"}) == 2), "disk", "beefy-pool", "", "")
             or label_replace(deriv((sum(beefy_storage_avail_bytes{branch=~"ssd|hdd"}) + sum(node_filesystem_avail_bytes{job="raspberry-pi",mountpoint="/mnt/seagate-black"}))[30d:1h]) and on() (count(homelab:storage_disk_used_bytes) == 3), "disk", "total", "", "")
           )
       - record: homelab:storage_days_until_limit
         expr: |-
-          clamp_min((homelab:storage_fit_avail_bytes - (homelab:storage_disk_reserve_bytes or label_replace(sum(homelab:storage_disk_reserve_bytes) and on() (count(homelab:storage_disk_used_bytes) == 3), "disk", "total", "", "")))
+          clamp_min((homelab:storage_fit_avail_bytes - (homelab:storage_disk_reserve_bytes
+            or label_replace(sum(homelab:storage_disk_reserve_bytes{disk=~"beefy-.*"}) and on() (count(homelab:storage_disk_used_bytes{disk=~"beefy-.*"}) == 2), "disk", "beefy-pool", "", "")
+            or label_replace(sum(homelab:storage_disk_reserve_bytes) and on() (count(homelab:storage_disk_used_bytes) == 3), "disk", "total", "", "")))
             / (homelab:storage_growth_bytes_per_day > 0), 0)
-      - record: homelab:storage_days_until_mover
+  - name: storage-alerts
+    rules:
+      # The nightly value = the SSD fill at 05:00 UTC (06:00/07:00 local, after the longest mover window: DEADLINE 04:40, DEADLINE_FULL 05:50), taken with hour() inside a 1 h subquery (hour() is the step time there). Two such values in the last 48 h, both above 75 %: the mover did not bring it down two nights in a row. Between nights the last two values stay, so no gate is needed.
+      - alert: BeefyMoverNotKeepingUp
         expr: |-
-          clamp_min((homelab:storage_fit_avail_bytes{disk="beefy-ssd"} - 0.30 * (homelab:storage_disk_used_bytes + homelab:storage_disk_avail_bytes))
-            / (homelab:storage_growth_bytes_per_day > 0), 0)
+          min_over_time(((1 - beefy_storage_avail_bytes{branch="ssd"} / beefy_storage_size_bytes{branch="ssd"}) and on() (hour() == 5))[2d:1h]) > 0.75
+            and on() (count_over_time(((1 - beefy_storage_avail_bytes{branch="ssd"} / beefy_storage_size_bytes{branch="ssd"}) and on() (hour() == 5))[2d:1h]) == 2)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "beefy mover does not keep the SSD below 75 %"
+          description: >-
+            The SSD was still at least {{ $value | humanizePercentage }} used after the mover's night window on 2 nights in a row (mover 04:00-04:40, start 70 %, target 60 %, /etc/beefy-mover.conf). At 80 % new downloads go to the HDD.
+            Check: journalctl -u beefy-mover on beefy (did it run, what stopped it: deadline, MAX_MOVE_GIB, no movable titles), then the inflow (downloads per day) and what sits on the SSD.

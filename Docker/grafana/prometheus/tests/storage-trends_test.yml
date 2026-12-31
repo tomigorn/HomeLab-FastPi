@@ -4,7 +4,7 @@ rule_files:
 evaluation_interval: 1h
 fuzzy_compare: true
 tests:
-  - name: per-disk and total used, limits, trend, days until the limit and until the mover
+  - name: per-disk and total used, limits, trend; days until the limit from the beefy pool (SSD + HDD), none for the SSD alone
     interval: 1h
     input_series:
       - series: 'beefy_storage_size_bytes{branch="ssd"}'
@@ -76,28 +76,26 @@ tests:
       - expr: homelab:storage_growth_bytes_per_day
         eval_time: 720h
         exp_samples:
-          - labels: 'homelab:storage_growth_bytes_per_day{disk="beefy-ssd"}'
-            value: 24
           - labels: 'homelab:storage_growth_bytes_per_day{disk="beefy-hdd"}'
             value: 0
           - labels: 'homelab:storage_growth_bytes_per_day{disk="fastpi-audiobooks"}'
             value: 0
+          - labels: 'homelab:storage_growth_bytes_per_day{disk="beefy-pool"}'
+            value: 24
           - labels: 'homelab:storage_growth_bytes_per_day{disk="total"}'
             value: 24
       - expr: homelab:storage_days_until_limit
         eval_time: 720h
         exp_samples:
-          - labels: 'homelab:storage_days_until_limit{disk="beefy-ssd"}'
-            value: 10
+          - labels: 'homelab:storage_days_until_limit{disk="beefy-pool"}'
+            value: 65.33333333333333
           - labels: 'homelab:storage_days_until_limit{disk="total"}'
             value: 82
-      - expr: homelab:storage_days_until_mover
+      - expr: homelab:storage_fit_avail_bytes{disk="beefy-ssd"}
         eval_time: 720h
-        exp_samples:
-          - labels: 'homelab:storage_days_until_mover{disk="beefy-ssd"}'
-            value: 5
+        exp_samples: []
 
-  - name: past the limit counts as 0 days; a missing beefy copy leaves fastpi's disk and drops the total
+  - name: a lone SSD gives no forecast; a missing beefy copy leaves fastpi's disk and drops the total
     interval: 1h
     input_series:
       - series: 'beefy_storage_size_bytes{branch="ssd"}'
@@ -113,14 +111,7 @@ tests:
     promql_expr_test:
       - expr: homelab:storage_days_until_limit
         eval_time: 720h
-        exp_samples:
-          - labels: 'homelab:storage_days_until_limit{disk="beefy-ssd"}'
-            value: 0
-      - expr: homelab:storage_days_until_mover
-        eval_time: 720h
-        exp_samples:
-          - labels: 'homelab:storage_days_until_mover{disk="beefy-ssd"}'
-            value: 0
+        exp_samples: []
       - expr: homelab:storage_used_bytes
         eval_time: 720h
         exp_samples:
@@ -128,3 +119,72 @@ tests:
             value: 820
           - labels: 'homelab:storage_used_bytes{disk="fastpi-audiobooks"}'
             value: 400
+
+  - name: pool past its limits counts as 0 days
+    interval: 1h
+    input_series:
+      - series: 'beefy_storage_size_bytes{branch="ssd"}'
+        values: '1000x800'
+      - series: 'beefy_storage_avail_bytes{branch="ssd"}'
+        values: '900-1x800'
+      - series: 'beefy_storage_size_bytes{branch="hdd"}'
+        values: '2000x800'
+      - series: 'beefy_storage_avail_bytes{branch="hdd"}'
+        values: '200x800'
+    promql_expr_test:
+      - expr: homelab:storage_days_until_limit
+        eval_time: 720h
+        exp_samples:
+          - labels: 'homelab:storage_days_until_limit{disk="beefy-pool"}'
+            value: 0
+
+  - name: sawtooth SSD (fills to 78 %, the mover drops it to 67 % every night) gives no SSD forecast and no mover alert
+    interval: 1h
+    input_series:
+      - series: 'beefy_storage_size_bytes{branch="ssd"}'
+        values: '1000x800'
+      - series: 'beefy_storage_avail_bytes{branch="ssd"}'
+        values: '236 228 220 400 392 384 377 369 361 353 345 337 330 322 314 306 298 290 283 275 267 259 251 243 236 228 220 400 392 384 377 369 361 353 345 337 330 322 314 306 298 290 283 275 267 259 251 243 236 228 220 400 392 384 377 369 361 353 345 337 330 322 314 306 298 290 283 275 267 259 251 243 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234'
+      - series: 'beefy_storage_size_bytes{branch="hdd"}'
+        values: '5000x800'
+      - series: 'beefy_storage_avail_bytes{branch="hdd"}'
+        values: '3000x800'
+    promql_expr_test:
+      - expr: homelab:storage_days_until_limit{disk="beefy-ssd"}
+        eval_time: 704h
+        exp_samples: []
+      - expr: homelab:storage_growth_bytes_per_day{disk="beefy-ssd"}
+        eval_time: 704h
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 704h
+        alertname: BeefyMoverNotKeepingUp
+        exp_alerts: []
+
+  - name: SSD still above 75 % after two mover windows in a row fires, one such night does not
+    interval: 1h
+    input_series:
+      - series: 'beefy_storage_size_bytes{branch="ssd"}'
+        values: '1000x800'
+      - series: 'beefy_storage_avail_bytes{branch="ssd"}'
+        values: '236 228 220 400 392 384 377 369 361 353 345 337 330 322 314 306 298 290 283 275 267 259 251 243 236 228 220 400 392 384 377 369 361 353 345 337 330 322 314 306 298 290 283 275 267 259 251 243 236 228 220 400 392 384 377 369 361 353 345 337 330 322 314 306 298 290 283 275 267 259 251 243 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234 176 173 170 240 237 234 231 228 225 222 219 216 213 210 207 203 200 197 194 191 188 185 182 179 176 173 170 240 237 234 231 228 225 222 219 216 213 210 207 203 200 197 194 191 188 185 182 179 230 225 220 330 325 320 316 311 306 301 297 292 287 282 277 273 268 263 258 253 249 244 239 234'
+      - series: 'beefy_storage_size_bytes{branch="hdd"}'
+        values: '5000x800'
+      - series: 'beefy_storage_avail_bytes{branch="hdd"}'
+        values: '3000x800'
+    alert_rule_test:
+      - eval_time: 656h
+        alertname: BeefyMoverNotKeepingUp
+        exp_alerts: []
+      - eval_time: 675h
+        alertname: BeefyMoverNotKeepingUp
+        exp_alerts: []
+      - eval_time: 680h
+        alertname: BeefyMoverNotKeepingUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              branch: ssd
+            exp_annotations:
+              summary: "beefy mover does not keep the SSD below 75 %"
+              description: "The SSD was still at least 76.6% used after the mover's night window on 2 nights in a row (mover 04:00-04:40, start 70 %, target 60 %, /etc/beefy-mover.conf). At 80 % new downloads go to the HDD. Check: journalctl -u beefy-mover on beefy (did it run, what stopped it: deadline, MAX_MOVE_GIB, no movable titles), then the inflow (downloads per day) and what sits on the SSD."
