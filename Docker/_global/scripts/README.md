@@ -134,7 +134,7 @@ Now `due-dates mam …`: [`../../Due-Dates/README.md`](../../Due-Dates/README.md
 
 | Kind | Compared | Repo side (existing mapping, nothing new) |
 |---|---|---|
-| `compose` | each running container vs `docker compose config` of the project it was started from: image, env **keys**, mount targets, labels, plus the container's `config-hash` vs `config --hash` (repo compose edited, container not recreated) | the compose files named in the container's own labels |
+| `compose` | each running container vs `docker compose config` of the project it was started from: image, env **keys**, mount targets, labels, plus the container's `config-hash` vs `config --hash` (repo compose edited, container not recreated); services on `network_mode: service:X` are skipped (compose stores X's container id in their hash) | the compose files named in the container's own labels |
 | `unit` | regular files and drop-ins in `/etc/systemd/system` and `~/.config/systemd/user` (snapd and generated units skipped) | the file with the same name in the repo, or the `install` lines of the repo's install scripts |
 | `script` | `/usr/local/sbin`, `/usr/local/bin`, `/usr/local/libexec/fastpi`, `/usr/local/lib/*` (binaries skipped) | `install` lines (`$HERE/x /usr/local/sbin/y`), the `SCRIPTS=( )` list of `install-root-scripts.sh`, else the same name (`_` = `-`, no `.sh`/`.py`) |
 | `etc` | `/etc` drop-ins (sysctl.d, modprobe.d, tmpfiles.d, sshd_config.d, apt.conf.d, docker, `*.conf.d` of systemd) not owned by a package; sysctl files vs `/proc/sys`; keys of `*.conf.d` vs `systemd-analyze cat-config` (a later file wins) | same name in the repo, else the path must appear in a repo doc or script |
@@ -144,6 +144,7 @@ Now `due-dates mam …`: [`../../Due-Dates/README.md`](../../Due-Dates/README.md
 |---|---|
 | Output | fastpi: `/var/lib/node-exporter/textfile/repo_drift.prom` (`drift_items{host,kind}`, `drift_collect_errors{host,kind}`, `drift_last_run_timestamp_seconds{host}`) and `~/.local/state/repo-drift/drift.json` (the item list, read by `arch_page.py`: section "Drift (repo vs live)"). beefy: the same under `~/.local/state/repo-drift/`, copied by `beefy-idle-pull` to `repo_drift_beefy.prom` (kept while beefy sleeps) |
 | No HELP/TYPE | both hosts pass `--no-help`: fastpi's and beefy's files carry the same families and node-exporter fails the whole scrape when only one has HELP/TYPE |
+| Accepted list | `Docker/_global/repo-drift-accepted.toml`: `[[accepted]]` with `kind`, `path`, `reason`, optional `host`; silences exactly that item. An entry that matches no item is reported as `stale accepted entry`. Same file in the fastpi and the beefy repo. For stock OS files and files another repo installs; anything of ours gets a repo source instead |
 | Never in the output | env values (keys only), file contents |
 | A kind that cannot be collected | `drift_collect_errors=1`, its items stay the previous night's |
 | When | fastpi `repo-drift.timer` 04:28 Europe/Zurich; beefy 04:19 (inside its window, `Server/9-Night-Schedule.md`) |
