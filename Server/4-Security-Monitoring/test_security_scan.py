@@ -2572,6 +2572,14 @@ def test_export_dt_vex_writes_the_feed_snapshot_of_all_findings():
         {"id": "CVE-2", "aliases": [], "component": "x", "version": "1", "fixed": "", "suppressed": True}]}]
 
 
+def test_cup_url_default_is_the_published_loopback_port():
+    # Cup publishes 8000 only on 127.0.0.1 since 2026-12-23 (Docker/Cup/docker-compose.yaml); the old gateway 172.24.0.1 is refused
+    import re
+    compose = (Path(__file__).parents[2] / "Docker/Cup/docker-compose.yaml").read_text()
+    published = re.search(r'- "([0-9.]+):8000:8000"', compose).group(1)
+    assert security_scan.CUP_URL == f"http://{published}:8000", security_scan.CUP_URL
+
+
 if __name__ == "__main__":
     import traceback
     fns = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

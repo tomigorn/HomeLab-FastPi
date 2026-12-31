@@ -2014,7 +2014,7 @@ def collect_unraid() -> list:
     return unraid_samples(parse_unraid_check(r.stdout))
 
 
-CUP_URL = os.environ.get("SECSCAN_CUP_URL", "http://172.24.0.1:8000")
+CUP_URL = os.environ.get("SECSCAN_CUP_URL", "http://127.0.0.1:8000")
 # Waker status endpoints answer without waking anything; Cup's own refresh runs Sundays 04:00, when beefy and tower are usually off.
 WAKER_STATUS = {"beefy": "http://192.168.1.2:9001/status", "tower": "http://192.168.1.2:9002/status"}
 
