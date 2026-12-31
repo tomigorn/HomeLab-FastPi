@@ -1,6 +1,6 @@
 # Static musl binary on scratch; cargo test gates every build.
 # Targets: bin (the binary for /usr/local/bin/due-dates on the host), default = the page image.
-FROM rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS build
+FROM rust:1-alpine@sha256:8d4d01b8a90fa378730b35ca7a07c6dae02c95a3b4ca5e4905807206f26ae997 AS build
 RUN apk add --no-cache musl-dev
 ARG CARGO_BUILD_JOBS=2
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} CARGO_TERM_COLOR=never
