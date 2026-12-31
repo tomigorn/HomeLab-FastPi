@@ -20,6 +20,7 @@
 | `customization_check_exporter.py` | runs `post-update-check.sh all` and counts `port_updater` reattaches every 2 h, publishes to Prometheus, see below |
 | `ctest.sh` | throwaway test container that cannot change anything, see below |
 | `policy_check.py` | container rules as a check over every compose project, exceptions in `../policy-exceptions.toml`, see below |
+| `repo_reconcile.py` | installs repo changes by itself (timer + path unit), see "repo-reconcile" below. Test: `python3 test_repo_reconcile.py` |
 | `repo_drift.py` | nightly repo-vs-live compare (compose, units, scripts, /etc, uncommitted files), metric `drift_items{host,kind}`, see below. Test: `python3 test_repo_drift.py` |
 | `arch_page.py` | generates the notes page `homelab-architecture.md` (all containers of fastpi, beefy, tower), see below |
 
@@ -150,6 +151,21 @@ Now `due-dates mam …`: [`../../Due-Dates/README.md`](../../Due-Dates/README.md
 | Install | `mkdir -p ~/.local/state/repo-drift && sudo install -m 0644 ../systemd/repo-drift.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now repo-drift.timer` |
 | By hand | `systemctl start repo-drift.service`, or `python3 scripts/repo_drift.py --host fastpi --prom /dev/null --json /dev/null` (prints every item) |
 | Test | `python3 scripts/test_repo_drift.py`, unit sandbox: `scripts/test_unit_sandbox.sh` |
+
+### repo-reconcile
+`repo_reconcile.py` (same file on fastpi and beefy: keep identical) makes the installed copies follow the repo, so a forgotten install step cannot become drift. Never deletes anything: "no repo source" stays `repo_drift.py`'s report.
+
+| | |
+|---|---|
+| Files | each unit, script or `/etc` file that `repo_drift.py` finds "differs from repo" is fixed by the installer that names it (basename, or `name.{service,timer}` lists; closest to the source wins): `bash <installer>`, then `post-update-check.sh <Project>` (project = `Docker/<Project>/` of the installer, when it has a check). An installer with `--check` that exits 0 and prints a number > 0 (`install-root-scripts.sh`) counts as drift; other `--check` meanings are ignored |
+| Rollback | the differing installed copies are saved first. Installer exit ≠ 0, copy still differing, or a check id failing that did not fail before: copies restored (`daemon-reload` for units), ONE message, kept in `~/.local/state/repo-reconcile/state.json` with the repo content hash: the same failure is not re-run or re-sent until the repo changes again |
+| Compose | container differs from the repo compose (image, env keys, mounts, labels, config-hash): `update-project.sh <dir> recreate` (checks and rolls back itself). Not recreated, reported once with the exact command: edge projects (Traefik, Authentik, CrowdSec, AdGuard, cloudflared, WireguardVPN), download stacks with jobs (`mouse`: SABnzbd queue + qBittorrent active; `Movie-Downloads` on beefy: the same; a queue that cannot be read counts as busy), an image-ref change on a stateful project (tier `notify`/`edge` in `auto-update.conf`), an installer that restarts services (`docker compose up/restart`, `systemctl restart traefik…`) |
+| Message | `notify.sh action` (fastpi) or `oob-alert.sh` (beefy), once per failure/report |
+| Skips | `auto-update.service` or any `update-project.sh` running; a second run (flock) |
+| Triggers | `repo-reconcile.timer` (5 min after boot, then 15 min after each run; on beefy it only runs while awake and never wakes it) and `repo-reconcile.path` on `.git/refs/heads/main` + `ORIG_HEAD` (a commit or pull reconciles within about a minute; the service waits 20 s so a burst of commits runs once) |
+| Install | `Docker/_global/install-repo-reconcile.sh` (units differ per host: user and paths); reconcile re-installs its own units when they change |
+| By hand | `python3 scripts/repo_reconcile.py --dry-run` (prints what it would run, changes and sends nothing), `systemctl start repo-reconcile.service`, `journalctl -u repo-reconcile -n 30` |
+| Test | `python3 scripts/test_repo_reconcile.py` |
 
 ## arch-page
 One generated notes page with the real homelab, so nobody re-reads compose files and `docker inspect`. Lives here (not in `Docker/Notes/`) because it describes the whole host and its unit sits next to the other host timers in `../systemd/`.

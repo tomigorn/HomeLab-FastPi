@@ -1,0 +1,27 @@
+[Unit]
+Description=Repo reconcile: installed units, scripts and compose projects follow the repo, checked, rolled back on failure
+Documentation=file:///home/pi/Projects/Docker/_global/scripts/README.md
+After=docker.service
+
+[Service]
+Type=oneshot
+User=pi
+Group=pi
+SupplementaryGroups=docker
+Environment=HOME=/home/pi
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+# Debounce: a burst of commits starts it once; a trigger during this wait joins the same run.
+ExecStartPre=/bin/sleep 20
+ExecStart=/usr/bin/python3 -I /home/pi/Projects/Docker/_global/scripts/repo_reconcile.py --host fastpi
+# A recreate with its checks and a rollback takes a few minutes; an installer may build.
+TimeoutStartSec=45min
+Nice=10
+IOSchedulingClass=idle
+# Runs installers (sudo install, systemctl) and drives docker, which is root-equivalent anyway: no NoNewPrivileges, no ProtectHome.
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+RestrictRealtime=true
+LockPersonality=true
