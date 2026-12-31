@@ -20,6 +20,7 @@ Everything that runs on fastpi: Docker stacks under `Docker/`, server docs under
 - Traefik config lives in `Docker/Traefik/traefik/dynamic/` and hot-reloads; Traefik fails closed, so check `docker logs traefik` after every change. `local-networks@file` is the single definition of "home + VPN"; `authentik@file` is the login gate.
 - Every container gets a fixed IP (`ipv4_address`) on every network it joins, never a dynamic one: a dynamic app took Traefik's pinned IP at boot (outage 2026-11-24).
 - After changes: `Docker/_global/scripts/smoke-test.sh` must stay green.
+- Moving or closing an address or port: find every caller by the host and by the port separately (code builds URLs from parts, e.g. `CUP_URL` + path), and give each caller a test tied to the compose `ports:` line; a missed caller broke the security scan for 8 days (2026-12-23).
 - A config reload signal goes through `docker exec <c> kill -<SIG> 1`, never `docker kill -s`: that flags the container as manually stopped and Docker does not start it at boot.
 - A Tech Stack entry (`Docker/Tech-Radar/radar/`) follows `Docker/Tech-Radar/README.md` "Writing entries": hard facts at a glance, AI models compared with Claude incl. cost, numbers from the AI-Server benchmarks.
 - A change friends see (Jellyfin, Requests, audiobooks, login, …) gets the friends' wiki too: What's new entry + detail page, rules in `Docker/Wiki/README.md` "Rules", then `Docker/Wiki/build.sh`.
