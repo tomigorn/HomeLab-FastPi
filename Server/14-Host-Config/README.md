@@ -2,7 +2,7 @@
 
 | File | Installed to | What |
 |---|---|---|
-| `10-hardening.conf` | `/etc/ssh/sshd_config.d/10-hardening.conf` | `PermitRootLogin no` |
+| `sshd-10-hardening.conf` | `/etc/ssh/sshd_config.d/10-hardening.conf` | `PermitRootLogin no` |
 | `80-forwarding.conf` | `/etc/sysctl.d/80-forwarding.conf` | `ip_forward` and `src_valid_mark` for Docker and the WireGuard VPN (Trixie no longer reads `/etc/sysctl.conf`) |
 
 ```bash

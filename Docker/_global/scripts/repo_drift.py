@@ -200,7 +200,7 @@ class RepoIndex:
         return list(dict.fromkeys(c))
 
     def mentions(self, path, runner=sh):
-        return runner(["git", "-C", str(self.repo), "grep", "-qF", "--", str(path)]).returncode == 0
+        return runner(["git", "-C", str(self.repo), "grep", "-qF", "-e", str(path), "--", ".", ":(exclude)" + str(ACCEPTED.relative_to(REPO))]).returncode == 0
 
 
 def dpkg_owned(paths, runner=sh):

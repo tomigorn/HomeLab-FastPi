@@ -56,6 +56,20 @@ class Hashes(unittest.TestCase):
         self.assertEqual(rd.parse_hashes("web abc123\ndb def456\n\n"), {"web": "abc123", "db": "def456"})
 
 
+class Mentions(unittest.TestCase):
+    def test_accepted_file_does_not_count_as_documentation(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            (repo / "Docker/_global").mkdir(parents=True)
+            (repo / "Docker/_global/repo-drift-accepted.toml").write_text('path = "/etc/x/only-accepted.conf"\n')
+            (repo / "doc.md").write_text("see /etc/x/documented.conf\n")
+            for c in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "x"]):
+                subprocess.run(["git", "-C", d, *c], check=True)
+            idx = rd.RepoIndex(repo)
+            self.assertTrue(idx.mentions("/etc/x/documented.conf"))
+            self.assertFalse(idx.mentions("/etc/x/only-accepted.conf"))
+
+
 class HashDrift(unittest.TestCase):
     def test_equal_or_unknown_is_clean(self):
         self.assertFalse(rd.hash_drifted({}, "a", "a"))
