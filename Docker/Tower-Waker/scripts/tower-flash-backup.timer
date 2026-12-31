@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly attempt at the daily tower flash backup (no-op once done, skips if tower is asleep)
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

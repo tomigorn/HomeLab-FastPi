@@ -1,0 +1,6 @@
+[Unit]
+Description=Copy tower's Unraid flash config to fastpi (only when tower is already awake)
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/Docker/Tower-Waker/scripts/tower-flash-backup.sh

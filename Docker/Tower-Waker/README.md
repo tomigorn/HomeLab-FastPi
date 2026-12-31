@@ -147,7 +147,7 @@ Unraid).
 tower's whole identity lives on its USB flash (`/boot/config`: licence key,
 array/pool config, shares, users, secrets, plugins). A systemd **user timer on
 fastpi** (`tower-flash-backup.timer`, hourly, units in
-`~/.config/systemd/user/`) runs the script, which copies `/boot/config` to
+`scripts/`, installed to `~/.config/systemd/user/`) runs the script, which copies `/boot/config` to
 `~/backups/tower-flash/<date>/` once a day — **only when tower is already
 awake** (a direct `ssh true` to the IP with `~/.ssh/tower`, never a WoL; the waker's
 `/status` is not used, its probe is Nextcloud), with 30 hard-linked daily
@@ -157,6 +157,7 @@ textfile dir; alert `TowerFlashBackupStale` fires only when tower has been up fo
 Test (offline, fake ssh/rsync): `bash tests/test-flash-backup.sh`. The tree is
 mode 700 and outside git (it contains `shadow`, SSH keys, WireGuard keys).
 Logs: `journalctl --user -u tower-flash-backup.service`.
+Install: `cp scripts/tower-flash-backup.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now tower-flash-backup.timer`
 Restore: new stick via the USB creator, copy a snapshot onto its `/config`,
 boot, Tools → Registration → Replace Key if the GUID changed.
 
