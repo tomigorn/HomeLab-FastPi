@@ -33,7 +33,7 @@ The earlier-planned "cmdline.txt cleanup" is **DROPPED — false premise.** `cgr
 - [x] **Phase E — Final verification** — DONE. 0 unhealthy, 0 restarting, watchdog armed, 2.7 GiB available, journal 992M. Commit: PENDING user (changes on disk, uncommitted).
 
 ## FINAL STATE 2026-06-07
-- Watchdog armed (14s, ticking). journald capped 1G + rate-limit. Both live, persist via drop-ins.
+- Watchdog armed (14s, ticking; since 2026-12-31 as `Server/14-Host-Config/50-watchdog.conf`, the old `10-` name lost to the rpi package's `40-` file). journald capped 1G + rate-limit. Both live, persist via drop-ins.
 - 44/46 containers have mem_limit (generous backstop). 0 unhealthy / 0 restarting.
 - ZERO reboots used. cmdline.txt untouched (was already correct — firmware-token false premise).
 - OPEN: (1) loyalty-cards-app @ /home/deploy/deployments/LoyaltyCards — needs user decision (pipeline-managed; limit belongs in source repo). (2) commit compose edits (user must approve). (3) optional: a real reboot sometime to confirm clean boot + watchdog persistence (not required).
