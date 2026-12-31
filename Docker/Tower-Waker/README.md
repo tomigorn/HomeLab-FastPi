@@ -212,7 +212,7 @@ No monitoring uses it: `smart_exporter.py` takes wear only from NVMe `percentage
   (no User-Agent, `/.env`, `/.git/HEAD`, `wp-login`…), and every new scanner IP woke
   tower. `Traefik/.../nextcloud.yml` now has two higher-priority routers that answer
   403 before the `tower-wake` middleware: one for requests without a User-Agent, one
-  for well-known scanner paths. Any other public host behind a wake gate needs the
+  for well-known scanner paths (`/remote.php/` exempt: user files may be zips). Any other public host behind a wake gate needs the
   same (or Authentik in front, as Jellyfin has).
 - Licence: Unraid refuses to start the array without a valid key on the flash
   (`/boot/config/*.key`); emhttpd logs `cmdStart: no registration key`. Since

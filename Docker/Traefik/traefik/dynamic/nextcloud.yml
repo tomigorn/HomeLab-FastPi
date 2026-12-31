@@ -60,6 +60,7 @@ http:
     #   - well-known scanner paths. Nextcloud's own surface (/, /login,
     #     /index.php, /remote.php, /ocs, /apps, /core, /s/<share>, /.well-known/
     #     caldav|carddav|webfinger|nodeinfo, /status.php, ...) is not matched.
+    #     /remote.php/ is exempt: user files there may end in .zip, .gz, ...
     nextcloud-no-user-agent:
       rule: "Host(`cloud.holy-grail.ch`) && !HeaderRegexp(`User-Agent`, `.`)"
       priority: 95
@@ -70,7 +71,7 @@ http:
       tls:
         certResolver: cloudflare
     nextcloud-scanner-paths:
-      rule: "Host(`cloud.holy-grail.ch`) && PathRegexp(`(?i)^/(\\.env|\\.git|\\.aws|\\.ssh|\\.svn|\\.DS_Store|wp-|wordpress|xmlrpc\\.php|phpmyadmin|phpinfo|vendor/|cgi-bin|actuator|server-status|config\\.(json|yml|yaml|php)|backup|.*\\.(zip|sql|bak|tar|tgz|gz|rar|7z)$)`)"
+      rule: "Host(`cloud.holy-grail.ch`) && PathRegexp(`(?i)^/(\\.env|\\.git|\\.aws|\\.ssh|\\.svn|\\.DS_Store|wp-|wordpress|xmlrpc\\.php|phpmyadmin|phpinfo|vendor/|cgi-bin|actuator|server-status|config\\.(json|yml|yaml|php)|backup|.*\\.(zip|sql|bak|tar|tgz|gz|rar|7z)$)`) && !PathPrefix(`/remote.php/`)"
       priority: 94
       entryPoints: ["websecure"]
       service: nextcloud
