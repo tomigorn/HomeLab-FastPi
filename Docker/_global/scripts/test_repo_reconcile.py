@@ -142,6 +142,49 @@ class Files(Base):
         self.assertEqual(rr.load_state(self.ctx.state_path)["failed"], {})
 
 
+class Discover(Base):
+    def test_one_failing_source_does_not_stop_the_other(self):
+        c = rr.Ctx("t", repo=self.d, state_path=self.d / "s.json")
+        c.log = lambda m: self.out.append(m)
+        orig = (rr.collect_file_items, rr.collect_compose_items)
+        rr.collect_compose_items = lambda repo: (_ for _ in ()).throw(OSError("docker ps returned no containers"))
+        rr.collect_file_items = lambda repo: [self.files_item()]
+        try:
+            items = c.discover()
+        finally:
+            rr.collect_file_items, rr.collect_compose_items = orig
+        self.assertEqual([i.key for i in items], ["files:install.sh"])
+        self.assertEqual(c.collect_failed, {"compose"})
+
+    def test_state_of_an_uncollected_kind_is_kept(self):
+        rr.save_state(self.ctx.state_path, {"failed": {}, "reported": {"compose:mouse": "s"}})
+        self.ctx.collect_failed = {"compose"}
+        rr.reconcile(self.ctx)
+        self.assertEqual(rr.load_state(self.ctx.state_path)["reported"], {"compose:mouse": "s"})
+
+
+class Dirty(Base):
+    def test_uncommitted_repo_edits_wait_for_the_commit(self):
+        self.ctx.dirty = lambda item: True
+        self.items = [self.files_item(), self.compose_item("Web")]
+        rr.reconcile(self.ctx)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.live.read_text(), "old\n")
+        self.assertEqual(self.messages(), [])
+
+    def test_dirty_asks_git_about_the_watched_paths(self):
+        import subprocess
+        subprocess.run(["git", "init", "-q", str(self.d)], check=True)
+        (self.d / "f").write_text("a")
+        subprocess.run(["git", "-C", str(self.d), "add", "f"], check=True)
+        subprocess.run(["git", "-C", str(self.d), "-c", "user.name=t", "-c", "user.email=t@e.x", "-c", "commit.gpgsign=false", "commit", "-qm", "x"], check=True)
+        c = rr.Ctx("t", repo=self.d)
+        it = rr.Item("files", "k", "s", "t", watch=[self.d / "f"])
+        self.assertFalse(c.dirty(it))
+        (self.d / "f").write_text("b")
+        self.assertTrue(c.dirty(it))
+
+
 class Compose(Base):
     def test_plain_project_is_recreated_through_update_project(self):
         self.items = [self.compose_item("Web")]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repo-vs-live reconcile: installed copies follow the repo (every 15 min and after a commit/pull, repo-reconcile.timer/.path).
 A unit, script or /etc file that differs from its repo source is fixed by the installer that names it (install-root-scripts.sh --check, install*.sh), then the project's post-update check runs; a failure restores the previous installed copies and sends ONE message (remembered in the state file).
-A compose project whose container differs from the repo compose is recreated through update-project.sh <dir> recreate, except edge projects and download stacks with jobs in the queue: those are reported once with the exact command. Never deletes anything ("no repo source" is repo_drift.py's report).
+A compose project whose container differs from the repo compose is recreated through update-project.sh <dir> recreate, except edge projects and download stacks with jobs in the queue: those are reported once with the exact command. Waits while the repo files it would install have uncommitted edits. Never deletes anything ("no repo source" is repo_drift.py's report).
 Same file on fastpi and beefy: keep identical. Doc: README.md "Repo drift".
 A --check counts as drift only when it exits 0 and prints a number > 0 on its last line (other --check meanings are ignored).
 Usage: repo_reconcile.py [--dry-run] [--state FILE]    Tests: python3 test_repo_reconcile.py"""
@@ -63,6 +63,7 @@ class Item:
         self.command = kw.get("command", "")
         self.project = kw.get("project")
         self.has_check = kw.get("has_check", False)
+        self.watch = kw.get("watch", [])
 
 
 def project_of(path, repo=REPO):
@@ -134,7 +135,7 @@ def collect_file_items(repo=REPO):
         if is_risky(texts[inst]):
             items.append(Item("report", f"risky:{rel}", sig, f"{rel} restarts services (yes-first), not run by itself", command=f"bash {inst}", paths=[p for p, _ in pairs]))
             continue
-        items.append(Item("files", f"files:{rel}", sig, rel, installer=inst, paths=[p for p, _ in pairs], pairs=pairs, project=project_of(inst, repo)))
+        items.append(Item("files", f"files:{rel}", sig, rel, installer=inst, paths=[p for p, _ in pairs], pairs=pairs, project=project_of(inst, repo), watch=[inst, *srcs]))
     for p, cands in orphans:
         sig = sha(*[c.read_bytes() for c in cands if c.is_file()])
         items.append(Item("report", f"noinstaller:{p}", sig, f"{p} differs from the repo and no installer names it", command="add it to its install.sh, then run that"))
@@ -178,7 +179,7 @@ def collect_compose_items(repo=REPO, collect=rd.collect_compose):
         tree = rd.sh(["git", "-C", str(repo), "rev-parse", f"HEAD:{rel}"]).stdout.strip()
         sig = sha(tree, *sorted(details))
         cmd = f"{HERE}/update-project.sh {d} recreate"
-        items.append(Item("compose", f"compose:{name}", sig, name, dir=d, details=sorted(set(details)), command=cmd, project=name))
+        items.append(Item("compose", f"compose:{name}", sig, name, dir=d, details=sorted(set(details)), command=cmd, project=name, watch=[d]))
         items[-1].stateful_image = any(x.startswith("image:") for x in details) and bool(tier.get(name, set()) & STATEFUL_TIERS)
     return items
 
@@ -232,6 +233,7 @@ class Ctx:
         self.host, self.repo, self.dry_run = host, repo, dry_run
         self.state_path = Path(state_path or Path.home() / ".local/state/repo-reconcile/state.json")
         self.sudo = ["sudo", "-n"]
+        self.collect_failed = set()
         self.scripts = HERE
         self.log = lambda m: print(m, flush=True)
 
@@ -239,7 +241,21 @@ class Ctx:
         return run(argv, env, timeout, cwd)
 
     def discover(self):
-        return collect_file_items(self.repo) + collect_compose_items(self.repo)
+        items = []
+        for name, fn in (("files", collect_file_items), ("compose", collect_compose_items)):
+            try:
+                items += fn(self.repo)
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+                self.log(f"ERROR {name} drift not collected: {e}")
+                self.collect_failed.add(name)
+        return items
+
+    def dirty(self, item):
+        """True when a repo file the item depends on has uncommitted edits (someone is mid-change): wait for the commit."""
+        if not item.watch:
+            return False
+        rc, out = self.run(["git", "-C", str(self.repo), "status", "--porcelain", "--untracked-files=no", "--", *map(str, item.watch)], timeout=60)
+        return rc == 0 and bool(out.strip())
 
     def busy(self, item):
         fn = BUSY.get(item.project.lower()) if item.project else None
@@ -379,13 +395,18 @@ def reconcile(ctx, items=None):
     st = load_state(ctx.state_path)
     items = ctx.discover() if items is None else items
     live = {i.key for i in items}
+    skip = {"files": "files:", "compose": "compose:"}
+    keep = tuple(skip[n] for n in ctx.collect_failed)
     for k in ("failed", "reported"):
-        st[k] = {a: b for a, b in st[k].items() if a in live}
+        st[k] = {a: b for a, b in st[k].items() if a in live or a.startswith(keep)}
     if not items:
         ctx.log("no drift")
     for item in items:
         if st["failed"].get(item.key) == item.sig:
             ctx.log(f"SKIP {item.key}: failed before with the same repo state, waiting for a new change")
+            continue
+        if item.kind in ("files", "compose") and ctx.dirty(item):
+            ctx.log(f"WAIT {item.key}: uncommitted edits in the repo, waiting for the commit")
             continue
         if item.kind == "report":
             report_once(ctx, st, item, item.title, item.command)
