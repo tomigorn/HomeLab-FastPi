@@ -1,0 +1,13 @@
+# 14 - Host config (fastpi)
+
+| File | Installed to | What |
+|---|---|---|
+| `10-hardening.conf` | `/etc/ssh/sshd_config.d/10-hardening.conf` | `PermitRootLogin no` |
+| `80-forwarding.conf` | `/etc/sysctl.d/80-forwarding.conf` | `ip_forward` and `src_valid_mark` for Docker and the WireGuard VPN (Trixie no longer reads `/etc/sysctl.conf`) |
+
+```bash
+Server/14-Host-Config/install.sh     # install / update, reloads sshd or sysctl only when a file changed
+sudo sshd -T | grep -i permitrootlogin; sysctl net.ipv4.ip_forward net.ipv4.conf.all.src_valid_mark   # check
+```
+
+More host settings: `../7-Host-Tuning.md`.

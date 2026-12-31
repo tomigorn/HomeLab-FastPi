@@ -9,6 +9,8 @@
 | Persistent journal | `Storage=persistent` (RPi default volatile) | `/etc/systemd/journald.conf.d/50-persistent.conf` | logs survived no reboot (FB-01, 2026-11-25); install: `Server/9-Persistent-Journal/` |
 | Authentik memory limits | server 1g, worker 1g, postgresql 512m | `Docker/Authentik/docker-compose.yaml` | had none; set live with `docker update` (no restart) on 2026-10-29 |
 
+SSH hardening and routing sysctl: `Server/14-Host-Config/`.
+
 Apply on a fresh install:
 ```bash
 echo 'vm.swappiness = 30' | sudo tee /etc/sysctl.d/99-swappiness.conf && sudo sysctl --system
