@@ -65,6 +65,18 @@ groups:
             The fair queue in front of llama.cpp (:8080) is not running or not healthy for 10 min: every chat and the coding API fail.
             <code>ssh ai-server-direct 'sudo docker ps -a --filter name=llama-queue'</code>.
 
+      - alert: AiStrataFallback
+        expr: |-
+          max(ai_health_strata_fallback_models) > 0
+            and on() (time() - max(ai_health_updated_timestamp_seconds) < 900)
+        labels:
+          severity: warning
+        annotations:
+          summary: "Strata failed on ai-server, llama.cpp has taken over"
+          description: >-
+            Chat and coding work, but slower; the queue tries Strata again 30 min after the failure.
+            <code>ssh ai-server-direct 'sudo docker logs llama-queue 2>&1 | grep -E "strata|card" | tail'</code>
+
       - alert: AiEccCorrectedErrors
         expr: |-
           max(last_over_time(ai_health_ecc_corrected_24h[24h])) > 0

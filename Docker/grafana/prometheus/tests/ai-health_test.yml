@@ -27,6 +27,7 @@ tests:
       - {eval_time: 50m, alertname: AiWebuiVolumeNotMounted, exp_alerts: []}
       - {eval_time: 50m, alertname: AiBulkNotMounted, exp_alerts: []}
       - {eval_time: 50m, alertname: AiLlamaQueueDown, exp_alerts: []}
+      - {eval_time: 50m, alertname: AiStrataFallback, exp_alerts: []}
       - {eval_time: 50m, alertname: AiEccCorrectedErrors, exp_alerts: []}
       - {eval_time: 50m, alertname: AiEccUncorrectedOrMce, exp_alerts: []}
       - {eval_time: 50m, alertname: AiHealthStale, exp_alerts: []}
@@ -197,3 +198,21 @@ tests:
               description: "rasdaemon logged an uncorrected memory error or a machine-check exception on ai-server (the box can reset under load). Stop GPU and RAM stress. <code>ssh ai-server-direct 'sudo ras-mc-ctl --errors | tail -30'</code>."
       - {eval_time: 2h40m, alertname: AiEccCorrectedErrors, exp_alerts: []}
       - {eval_time: 2h40m, alertname: AiEccUncorrectedOrMce, exp_alerts: []}
+
+  - name: Strata failed once, llama.cpp served its model for 30 min
+    interval: 1m
+    input_series:
+      - series: 'ai_health_updated_timestamp_seconds{instance="n",job="raspberry-pi"}'
+        values: '0+60x60'
+      - series: 'ai_health_strata_fallback_models{instance="n",job="raspberry-pi"}'
+        values: '0x4 1x29 0x25'
+    alert_rule_test:
+      - {eval_time: 3m, alertname: AiStrataFallback, exp_alerts: []}
+      - eval_time: 10m
+        alertname: AiStrataFallback
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Strata failed on ai-server, llama.cpp has taken over"
+              description: "Chat and coding work, but slower; the queue tries Strata again 30 min after the failure. <code>ssh ai-server-direct 'sudo docker logs llama-queue 2>&1 | grep -E \"strata|card\" | tail'</code>"
+      - {eval_time: 40m, alertname: AiStrataFallback, exp_alerts: []}
