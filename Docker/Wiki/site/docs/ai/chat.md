@@ -170,7 +170,7 @@ The AI answers up to 3 requests at once and holds one model at a time. When more
 
 Tap **ⓘ** under an answer to see how long it took, with a picture also which picture model and its time:
 
-`⏱ 112 s · 🎨 Qwen-Image-Edit 95 s · ⚡ 32 tok/s`
+`⏱ 108 s · 🎨 Qwen-Image-Edit 95 s · ⚡ 70 tok/s`
 
 `tok/s` is the writing speed (a token is about ¾ of a word). The line is for you only: the AI never sees it.
 
